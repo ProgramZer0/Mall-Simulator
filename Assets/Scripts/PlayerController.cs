@@ -7,6 +7,9 @@ public class PlayerController3D : NetworkBehaviour
     [Header("Movement")]
     [SerializeField] private float walkSpeed = 4.5f;
     [SerializeField] private float sprintSpeed = 7.0f;
+    [Tooltip("Sprinting only works going forward (W held). On: forward-and-sideways (W+A, W+D) sprints too. " +
+             "Off: only straight ahead.")]
+    [SerializeField] private bool sprintDiagonally = true;
     [SerializeField] private float jumpHeight = 1.2f;
     [SerializeField] private float gravity = -20f;
     [SerializeField] private float airControl = 0.5f;
@@ -65,6 +68,7 @@ public class PlayerController3D : NetworkBehaviour
     private Vector3 cameraStandPos;
     private Vector3 visualStandScale;
     private float crouchAmount; // 0 standing .. 1 crouched
+    private bool crouchToggled; // Crouch set to Toggle in the settings: crouched until pressed again
     private Transform[] lowered;        // what drops with the camera (hand anchor + Lower When Crouching)
     private Vector3[] loweredStandPos;
 
@@ -120,6 +124,10 @@ public class PlayerController3D : NetworkBehaviour
     {
         controller = GetComponent<CharacterController>();
         storeEdit = GetComponent<StoreEditController>();
+        // This controller moves the player; the animation never does. With Apply Root Motion on (an imported
+        // model's Animator has it on by default), a walk clip walks the model off on its own: walking backwards
+        // plays it forwards, so back-and-forth slowly slides the body away from the capsule.
+        foreach (var a in GetComponentsInChildren<Animator>(true)) a.applyRootMotion = false;
         if (controller != null)
         {
             standHeight = controller.height;
@@ -152,6 +160,11 @@ public class PlayerController3D : NetworkBehaviour
         {
             cameraRoot = transform.Find("CameraRoot");
         }
+        // The camera turns with the player, not the body model (which lags behind the look, see BodyTurn): if
+        // it was put under the model, it's moved up to the player (staying exactly where it is).
+        if (cameraRoot != null && cameraRoot.parent != transform)
+            foreach (var a in GetComponentsInChildren<Animator>(true))
+                if (cameraRoot.IsChildOf(a.transform)) { cameraRoot.SetParent(transform, true); break; }
 
         if (cameraRoot != null)
         {
@@ -373,7 +386,20 @@ public class PlayerController3D : NetworkBehaviour
 
         if (IsOwner)
         {
-            bool wants = Input.GetKey(crouchKey) && !UIState.IsMenuOpen && !(storeEdit != null && storeEdit.IsEditing);
+            bool canPress = !UIState.IsMenuOpen && !(storeEdit != null && storeEdit.IsEditing);
+            bool wants;
+            if (GameSettings.CrouchToggle)
+            {
+                // Press to crouch, press again to stand (sprinting stands you up too).
+                if (canPress && Input.GetKeyDown(crouchKey)) crouchToggled = !crouchToggled;
+                if (canPress && crouchToggled && Input.GetKeyDown(KeyCode.LeftShift)) crouchToggled = false;
+                wants = crouchToggled;
+            }
+            else
+            {
+                crouchToggled = false;
+                wants = Input.GetKey(crouchKey) && canPress;
+            }
             // Standing back up needs headroom.
             if (!wants && crouching.Value && !HasHeadroom()) wants = true;
             if (crouching.Value != wants) crouching.Value = wants;
@@ -489,8 +515,9 @@ public class PlayerController3D : NetworkBehaviour
 
         bool crouched = crouching.Value;
         var pushedCart = CartNet.GetPushedBy(OwnerClientId);
+        bool sprintDir = v > 0.1f && (sprintDiagonally || Mathf.Abs(h) < 0.1f); // forward only, never back or sideways
         float targetSpeed = crouched ? crouchSpeed
-                          : allowInput && Input.GetKey(KeyCode.LeftShift) ? sprintSpeed : walkSpeed;
+                          : allowInput && sprintDir && Input.GetKey(KeyCode.LeftShift) ? sprintSpeed : walkSpeed;
 
         Vector3 horizontalVel = new Vector3(velocity.x, 0f, velocity.z);
         Vector3 targetHorizontal = moveDir * targetSpeed;

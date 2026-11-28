@@ -53,6 +53,7 @@ public class CustomerView : MonoBehaviour
         if (view.animator != null)
         {
             view.animator.cullingMode = AnimatorCullingMode.CullCompletely;
+            view.animator.applyRootMotion = false; // the manager moves them, not the clips
             foreach (var p in view.animator.parameters)
                 if (p.nameHash == SpeedId && p.type == AnimatorControllerParameterType.Float) view.hasSpeed = true;
         }
