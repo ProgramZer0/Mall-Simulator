@@ -120,6 +120,10 @@ public class PlayerController3D : NetworkBehaviour
     {
         controller = GetComponent<CharacterController>();
         storeEdit = GetComponent<StoreEditController>();
+        // This controller moves the player; the animation never does. With Apply Root Motion on (an imported
+        // model's Animator has it on by default), a walk clip walks the model off on its own: walking backwards
+        // plays it forwards, so back-and-forth slowly slides the body away from the capsule.
+        foreach (var a in GetComponentsInChildren<Animator>(true)) a.applyRootMotion = false;
         if (controller != null)
         {
             standHeight = controller.height;
