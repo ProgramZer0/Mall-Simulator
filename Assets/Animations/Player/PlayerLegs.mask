@@ -93,6 +93,8 @@ AvatarMask:
     m_Weight: 0
   - m_Path: Armature/Main/LowerSpine/UpperSpine/Neck/head/head_end
     m_Weight: 0
+  - m_Path: head1
+    m_Weight: 0
   - m_Path: Pants
     m_Weight: 0
   - m_Path: Player
