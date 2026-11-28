@@ -65,8 +65,31 @@ public class AnimCues : MonoBehaviour
     [SerializeField] private bool headLook = true;
     [SerializeField, Range(0f, 1f)] private float headWeight = 1f;
     [SerializeField, Range(0f, 1f)] private float bodyWeight = 0.25f;
-    [Tooltip("How far it can turn (0 = not at all, 1 = as far as the look goes).")]
-    [SerializeField, Range(0f, 1f)] private float clamp = 0.6f;
+    [Tooltip("Limits how far the head turns: 0 = as far as the look goes, 0.5 = half way (about 90°), 1 = not at all.")]
+    [SerializeField, Range(0f, 1f)] private float clamp = 0.5f;
+
+    [Header("Body turn (players)")]
+    [Tooltip("The body model lags behind where the player looks (the head turns first, see Head Look): standing " +
+             "still it only turns once the look's this far round (degrees), then turns all the way (the Turn float).")]
+    [SerializeField] private bool bodyTurn = true;
+    [SerializeField, Range(10f, 120f)] private float standingTurnAt = 65f;
+    [Tooltip("How fast the body turns round standing still (degrees/s).")]
+    [SerializeField, Min(30f)] private float standingTurnSpeed = 280f;
+    [Tooltip("Walking: the body follows the look this quickly (higher = tighter), never more than Walk Lag behind.")]
+    [SerializeField, Min(0.5f)] private float walkFollow = 4f;
+    [SerializeField, Range(0f, 90f)] private float walkLag = 30f;
+    [Tooltip("Running (faster than Run Above, m/s): tighter still.")]
+    [SerializeField, Min(0.5f)] private float runFollow = 10f;
+    [SerializeField, Range(0f, 90f)] private float runLag = 10f;
+    [SerializeField, Min(0.5f)] private float runAbove = 5.5f;
+
+    public float StandingTurnAt => standingTurnAt;
+    public float StandingTurnSpeed => standingTurnSpeed;
+    public float WalkFollow => walkFollow;
+    public float WalkLag => walkLag;
+    public float RunFollow => runFollow;
+    public float RunLag => runLag;
+    public float RunAbove => runAbove;
 
     public float HeadWeight => headWeight;
     public float BodyWeight => bodyWeight;
@@ -89,10 +112,12 @@ public class AnimCues : MonoBehaviour
         if (animator == null) animator = GetComponentInChildren<Animator>();
         inventory = GetComponentInParent<PlayerInventoryNet>();
         controller = GetComponentInParent<PlayerController3D>();
-        lastYaw = transform.eulerAngles.y;
+        lastYaw = animator != null ? animator.transform.eulerAngles.y : transform.eulerAngles.y;
         // Head look runs in the Animator's IK pass, on the Animator's own object.
         if (headLook && controller != null && animator != null && animator.isHuman && !animator.TryGetComponent<HeadLookIK>(out _))
             animator.gameObject.AddComponent<HeadLookIK>().Set(this);
+        if (bodyTurn && controller != null && animator != null && !animator.TryGetComponent<BodyTurn>(out _))
+            animator.gameObject.AddComponent<BodyTurn>().Set(this);
         states = new bool[Enum.GetValues(typeof(AnimCue)).Length];
         Map();
         lastPos = transform.position;
@@ -181,12 +206,13 @@ public class AnimCues : MonoBehaviour
             // Movement in its own frame (right +, forward +), and how fast it's turning.
             Vector3 d = transform.position - lastPos;
             d.y = 0f;
-            Vector3 local = Quaternion.Inverse(Quaternion.Euler(0f, transform.eulerAngles.y, 0f)) * (d / dt);
+            Transform body = animator.transform; // the body model (it can lag behind the player's look)
+            Vector3 local = Quaternion.Inverse(Quaternion.Euler(0f, body.eulerAngles.y, 0f)) * (d / dt);
             if (local.magnitude > 20f) local = Vector3.zero; // a teleport
             float k = 1f - Mathf.Exp(-10f * dt);
             moveX = Mathf.Lerp(moveX, local.x, k);
             moveZ = Mathf.Lerp(moveZ, local.z, k);
-            float yaw = transform.eulerAngles.y;
+            float yaw = body.eulerAngles.y;
             float rate = Mathf.DeltaAngle(lastYaw, yaw) / dt;
             lastYaw = yaw;
             turn = Mathf.Lerp(turn, Mathf.Clamp(rate, -720f, 720f), k);

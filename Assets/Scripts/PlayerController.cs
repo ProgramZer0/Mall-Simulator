@@ -159,6 +159,11 @@ public class PlayerController3D : NetworkBehaviour
         {
             cameraRoot = transform.Find("CameraRoot");
         }
+        // The camera turns with the player, not the body model (which lags behind the look, see BodyTurn): if
+        // it was put under the model, it's moved up to the player (staying exactly where it is).
+        if (cameraRoot != null && cameraRoot.parent != transform)
+            foreach (var a in GetComponentsInChildren<Animator>(true))
+                if (cameraRoot.IsChildOf(a.transform)) { cameraRoot.SetParent(transform, true); break; }
 
         if (cameraRoot != null)
         {
