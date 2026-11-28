@@ -259,9 +259,25 @@ public class HeadLookIK : MonoBehaviour
         controller = GetComponentInParent<PlayerController3D>();
     }
 
+    private float since;
+    private bool called, warned;
+
+    // No IK pass ticked on any layer, OnAnimatorIK never comes: say so once.
+    private void Update()
+    {
+        if (called || warned) return;
+        since += Time.deltaTime;
+        if (since < 3f) return;
+        warned = true;
+        Debug.LogWarning($"[HeadLookIK] The head can't turn on '{name}': tick IK Pass on a layer in its Animator " +
+                         "Controller (the top layer that moves the head, so later layers don't undo it).", this);
+    }
+
+    // Any layer with IK Pass ticked (each layer's pass sets it for that layer).
     private void OnAnimatorIK(int layerIndex)
     {
-        if (layerIndex != 0 || cues == null || controller == null || animator == null) return;
+        called = true;
+        if (cues == null || controller == null || animator == null) return;
         var head = animator.GetBoneTransform(HumanBodyBones.Head);
         if (head == null) return;
         weight = Mathf.MoveTowards(weight, 1f, Time.deltaTime * 4f); // faded in (no snap on spawn)
