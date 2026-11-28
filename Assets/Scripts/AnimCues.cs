@@ -278,6 +278,9 @@ public class HeadLookIK : MonoBehaviour
     {
         called = true;
         if (cues == null || controller == null || animator == null) return;
+        // Your own player: no head look. Your head's hidden anyway, and bending the chest down as you look down
+        // would push your shoulders up into the camera. Everyone else sees yours turn.
+        if (controller.IsOwner) { animator.SetLookAtWeight(0f); return; }
         var head = animator.GetBoneTransform(HumanBodyBones.Head);
         if (head == null) return;
         weight = Mathf.MoveTowards(weight, 1f, Time.deltaTime * 4f); // faded in (no snap on spawn)
