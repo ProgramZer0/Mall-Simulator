@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 1c6aebe80fb118e4a95cbb4d55d868aa
+guid: 0e67c40c04e387449b9a877118b92fea
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
@@ -34,11 +34,11 @@ ModelImporter:
     extraUserProperties: []
     clipAnimations:
     - serializedVersion: 16
-      name: Idle
+      name: right turn
       takeName: mixamo.com
       internalID: -203655887218126122
       firstFrame: 0
-      lastFrame: 281
+      lastFrame: 49
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
