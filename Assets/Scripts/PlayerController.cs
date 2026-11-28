@@ -112,6 +112,15 @@ public class PlayerController3D : NetworkBehaviour
     [SerializeField, Min(0f)] private float lookDownForward = 0.25f;
     [Tooltip("...and this far forward looking straight ahead (in front of the face, so it doesn't clip it).")]
     [SerializeField, Min(0f)] private float cameraForward = 0f;
+    [Tooltip("The camera's height follows the body model's neck (from the animations: a crouch-walk held higher " +
+             "than the crouch idle, bending down), instead of a fixed drop when crouching. Smoothed, so steps don't bob it.")]
+    [SerializeField] private bool cameraFollowsHead = true;
+    [Tooltip("How slowly it follows (seconds): higher is smoother. About 0.3 takes out the steps but keeps crouching snappy.")]
+    [SerializeField, Range(0.05f, 1f)] private float headFollowSmoothing = 0.3f;
+    [Tooltip("How much of the step-by-step bob is kept (0 = none, 1 = all of it).")]
+    [SerializeField, Range(0f, 1f)] private float headBob = 0f;
+    [Tooltip("Never further than this (meters) from where the fixed crouch would put it (an odd pose can't throw it far).")]
+    [SerializeField, Min(0f)] private float headFollowMax = 0.4f;
 
     private CharacterController controller;
     private Camera playerCamera;
@@ -359,7 +368,56 @@ public class PlayerController3D : NetworkBehaviour
         if (cameraRoot == null) return;
         float drop = (standHeight - crouchHeight) * crouchAmount;
         float down = Mathf.Clamp01(pitch / 90f); // 0 ahead (or up) .. 1 straight down
-        cameraRoot.localPosition = cameraStandPos - Vector3.up * drop + Vector3.forward * (cameraForward + lookDownForward * down);
+        float y = cameraStandPos.y - drop + HeadFollow(drop);
+        cameraRoot.localPosition = new Vector3(cameraStandPos.x, y, cameraStandPos.z) +
+                                   Vector3.forward * (cameraForward + lookDownForward * down);
+    }
+
+    // Camera following the neck: how far the neck is from where it is standing still (learned while standing
+    // idle), smoothed, minus what the fixed crouch drop already does.
+    private Animator bodyAnimator;
+    private Transform neck;
+    private bool neckLooked, neckKnown;
+    private float neckStand, neckLevel, headOffset;
+    private int neckLastFrame = -1;
+
+    private float HeadFollow(float drop)
+    {
+        if (!cameraFollowsHead) return 0f;
+        if (!neckLooked)
+        {
+            neckLooked = true;
+            foreach (var a in GetComponentsInChildren<Animator>(true))
+            {
+                if (!a.isHuman) continue;
+                bodyAnimator = a;
+                neck = a.GetBoneTransform(HumanBodyBones.Neck) ?? a.GetBoneTransform(HumanBodyBones.Head);
+                break;
+            }
+        }
+        if (neck == null || bodyAnimator == null || !bodyAnimator.isActiveAndEnabled) return 0f;
+        if (Time.frameCount == neckLastFrame) return headOffset; // once a frame (it's placed from look and crouch)
+        neckLastFrame = Time.frameCount;
+
+        float h = transform.InverseTransformPoint(neck.position).y;
+        float dt = Time.deltaTime;
+        // Where the neck sits standing still (not crouched, not moving): what the camera's set up for.
+        Vector3 v = controller != null ? controller.velocity : Vector3.zero;
+        v.y = 0f;
+        bool standingIdle = crouchAmount < 0.01f && v.sqrMagnitude < 0.04f && Time.timeSinceLevelLoad > 0.5f;
+        if (standingIdle)
+        {
+            neckStand = neckKnown ? Mathf.Lerp(neckStand, h, 1f - Mathf.Exp(-2f * dt)) : h;
+            if (!neckKnown) neckLevel = h;
+            neckKnown = true;
+        }
+        if (!neckKnown) return headOffset = 0f; // not stood still yet: the fixed crouch for now
+
+        neckLevel = Mathf.Lerp(neckLevel, h, 1f - Mathf.Exp(-dt / headFollowSmoothing)); // the steps taken out
+        float shown = neckLevel + (h - neckLevel) * headBob;
+        float offset = (shown - neckStand) + drop; // the fixed drop is already applied
+        headOffset = Mathf.Clamp(offset, -headFollowMax, headFollowMax);
+        return headOffset;
     }
 
     /* ========================= CROUCH ========================= */
