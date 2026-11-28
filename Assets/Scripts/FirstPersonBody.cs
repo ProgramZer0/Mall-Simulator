@@ -16,10 +16,15 @@ public class FirstPersonBody : MonoBehaviour
     [SerializeField] private Transform headBone;
     [Tooltip("Meshes you shouldn't see on your own player (they still cast shadows).")]
     [SerializeField] private Renderer[] hide = new Renderer[0];
+    [Tooltip("The shrunk head is also pushed this far back and down (meters), so the neck and shoulder faces it " +
+             "drags along stretch away behind the camera, not in front of it when you look down.")]
+    [SerializeField, Min(0f)] private float tuckHeadBack = 0.35f;
 
     private NetworkObject net;
     private Transform head;
     private Vector3 headScale = Vector3.one;
+    private Vector3 headPos;
+    private Transform player;
     private bool hidden;
 
     private void Awake()
@@ -31,7 +36,8 @@ public class FirstPersonBody : MonoBehaviour
             var animator = GetComponent<Animator>();
             if (animator != null && animator.isHuman) head = animator.GetBoneTransform(HumanBodyBones.Head);
         }
-        if (head != null) headScale = head.localScale;
+        if (head != null) { headScale = head.localScale; headPos = head.localPosition; }
+        player = net != null ? net.transform : transform;
     }
 
     private bool Mine => net != null && net.IsSpawned && net.IsOwner;
@@ -44,13 +50,25 @@ public class FirstPersonBody : MonoBehaviour
             hidden = mine;
             foreach (var r in hide)
                 if (r != null) r.shadowCastingMode = mine ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
-            if (!mine && head != null) head.localScale = headScale;
+            if (!mine && head != null) Restore();
         }
-        if (mine && hideHead && head != null) head.localScale = Vector3.one * 0.001f;
+        if (mine && hideHead && head != null)
+        {
+            head.localScale = Vector3.one * 0.001f;
+            // From where it was (the Animator only turns bones, so it's put back from its own spot each frame).
+            Vector3 back = (-player.forward - player.up * 0.5f).normalized * tuckHeadBack;
+            head.localPosition = headPos + (head.parent != null ? head.parent.InverseTransformVector(back) : back);
+        }
+    }
+
+    private void Restore()
+    {
+        head.localScale = headScale;
+        head.localPosition = headPos;
     }
 
     private void OnDisable()
     {
-        if (head != null) head.localScale = headScale;
+        if (head != null) Restore();
     }
 }
