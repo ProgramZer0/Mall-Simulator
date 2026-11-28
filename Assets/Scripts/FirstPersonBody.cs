@@ -7,6 +7,10 @@ using UnityEngine.Rendering;
 /// (next to its Animator). On your own player only, the head bone is shrunk to nothing every frame (after the
 /// animation), and anything listed in Hide (hair, a hat, glasses, a separate head mesh) only casts shadows.
 /// Everyone else sees the whole body as normal.
+///
+/// The clean way: a second, headless body mesh in the same FBX (skinned to the same armature, so the one Animator
+/// moves both). Put the full body in Hide and the headless one in First Person Only, and untick Hide Head:
+/// you see the headless body (no shadow from it), everyone else sees the full one, and your shadow has a head.
 /// </summary>
 public class FirstPersonBody : MonoBehaviour
 {
@@ -16,6 +20,8 @@ public class FirstPersonBody : MonoBehaviour
     [SerializeField] private Transform headBone;
     [Tooltip("Meshes you shouldn't see on your own player (they still cast shadows).")]
     [SerializeField] private Renderer[] hide = new Renderer[0];
+    [Tooltip("Meshes only you see on your own player (a headless body): no shadow, and hidden for everyone else.")]
+    [SerializeField] private Renderer[] firstPersonOnly = new Renderer[0];
     [Tooltip("The shrunk head is also pushed this far back and down (meters), so the neck and shoulder faces it " +
              "drags along stretch away behind the camera, not in front of it when you look down.")]
     [SerializeField, Min(0f)] private float tuckHeadBack = 0.35f;
@@ -25,7 +31,7 @@ public class FirstPersonBody : MonoBehaviour
     private Vector3 headScale = Vector3.one;
     private Vector3 headPos;
     private Transform player;
-    private bool hidden;
+    private int shown = -1; // -1 not set yet, 0 everyone else's view, 1 your own
 
     private void Awake()
     {
@@ -45,11 +51,17 @@ public class FirstPersonBody : MonoBehaviour
     private void LateUpdate()
     {
         bool mine = Mine;
-        if (mine != hidden)
+        if (shown != (mine ? 1 : 0))
         {
-            hidden = mine;
+            shown = mine ? 1 : 0;
             foreach (var r in hide)
                 if (r != null) r.shadowCastingMode = mine ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+            foreach (var r in firstPersonOnly)
+                if (r != null)
+                {
+                    r.enabled = mine;
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                }
             if (!mine && head != null) Restore();
         }
         if (mine && hideHead && head != null)
