@@ -68,6 +68,7 @@ public class PlayerController3D : NetworkBehaviour
     private Vector3 cameraStandPos;
     private Vector3 visualStandScale;
     private float crouchAmount; // 0 standing .. 1 crouched
+    private bool crouchToggled; // Crouch set to Toggle in the settings: crouched until pressed again
     private Transform[] lowered;        // what drops with the camera (hand anchor + Lower When Crouching)
     private Vector3[] loweredStandPos;
 
@@ -385,7 +386,20 @@ public class PlayerController3D : NetworkBehaviour
 
         if (IsOwner)
         {
-            bool wants = Input.GetKey(crouchKey) && !UIState.IsMenuOpen && !(storeEdit != null && storeEdit.IsEditing);
+            bool canPress = !UIState.IsMenuOpen && !(storeEdit != null && storeEdit.IsEditing);
+            bool wants;
+            if (GameSettings.CrouchToggle)
+            {
+                // Press to crouch, press again to stand (sprinting stands you up too).
+                if (canPress && Input.GetKeyDown(crouchKey)) crouchToggled = !crouchToggled;
+                if (canPress && crouchToggled && Input.GetKeyDown(KeyCode.LeftShift)) crouchToggled = false;
+                wants = crouchToggled;
+            }
+            else
+            {
+                crouchToggled = false;
+                wants = Input.GetKey(crouchKey) && canPress;
+            }
             // Standing back up needs headroom.
             if (!wants && crouching.Value && !HasHeadroom()) wants = true;
             if (crouching.Value != wants) crouching.Value = wants;

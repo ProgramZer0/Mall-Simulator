@@ -14,6 +14,8 @@ public static class GameSettings
     /// <summary>Multiplier on the player's look speed (1 = as set on the player).</summary>
     public static float MouseSensitivity { get; private set; } = 1f;
     public static bool InvertY { get; private set; }
+    /// <summary>Crouch: press to crouch, press again to stand (off: hold).</summary>
+    public static bool CrouchToggle { get; private set; }
     /// <summary>Degrees; 0 = the camera's own.</summary>
     public static float FieldOfView { get; private set; }
     public static int Quality { get; private set; } = -1;
@@ -35,6 +37,7 @@ public static class GameSettings
         MasterVolume = PlayerPrefs.GetFloat("set.volume", 1f);
         MouseSensitivity = PlayerPrefs.GetFloat("set.mouse", 1f);
         InvertY = PlayerPrefs.GetInt("set.invertY", 0) != 0;
+        CrouchToggle = PlayerPrefs.GetInt("set.crouchToggle", 0) != 0;
         FieldOfView = PlayerPrefs.GetFloat("set.fov", 0f);
         Quality = PlayerPrefs.GetInt("set.quality", QualitySettings.GetQualityLevel());
         VSync = PlayerPrefs.GetInt("set.vsync", QualitySettings.vSyncCount > 0 ? 1 : 0) != 0;
@@ -46,6 +49,7 @@ public static class GameSettings
     public static void SetMasterVolume(float v) { MasterVolume = Mathf.Clamp01(v); PlayerPrefs.SetFloat("set.volume", MasterVolume); Done(); }
     public static void SetMouseSensitivity(float v) { MouseSensitivity = Mathf.Clamp(v, 0.1f, 4f); PlayerPrefs.SetFloat("set.mouse", MouseSensitivity); Done(); }
     public static void SetInvertY(bool v) { InvertY = v; PlayerPrefs.SetInt("set.invertY", v ? 1 : 0); Done(); }
+    public static void SetCrouchToggle(bool v) { CrouchToggle = v; PlayerPrefs.SetInt("set.crouchToggle", v ? 1 : 0); Done(); }
     public static void SetFieldOfView(float v) { FieldOfView = v <= 0f ? 0f : Mathf.Clamp(v, 50f, 110f); PlayerPrefs.SetFloat("set.fov", FieldOfView); Done(); }
     public static void SetQuality(int v) { Quality = Mathf.Clamp(v, 0, QualitySettings.names.Length - 1); PlayerPrefs.SetInt("set.quality", Quality); Done(); }
     public static void SetVSync(bool v) { VSync = v; PlayerPrefs.SetInt("set.vsync", v ? 1 : 0); Done(); }

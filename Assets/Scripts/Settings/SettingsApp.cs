@@ -49,6 +49,7 @@ public class SettingsApp : MonoBehaviour, IPhoneApp
         Header("Controls");
         SliderRow("Mouse sensitivity", () => $"{GameSettings.MouseSensitivity:0.00}×", 0.1f, 4f, GameSettings.MouseSensitivity, GameSettings.SetMouseSensitivity);
         ButtonRow("Invert mouse Y", () => GameSettings.InvertY ? "On" : "Off", () => GameSettings.SetInvertY(!GameSettings.InvertY));
+        ButtonRow("Crouch", () => GameSettings.CrouchToggle ? "Toggle" : "Hold", () => GameSettings.SetCrouchToggle(!GameSettings.CrouchToggle));
 
         Header("Display");
         float fov = GameSettings.FieldOfView > 0f ? GameSettings.FieldOfView : CurrentFov();
