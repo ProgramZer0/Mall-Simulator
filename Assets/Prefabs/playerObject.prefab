@@ -161,6 +161,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   walkSpeed: 4.5
   sprintSpeed: 8.5
+  sprintDiagonally: 1
   jumpHeight: 1.2
   gravity: -20
   airControl: 0.5
@@ -578,7 +579,15 @@ MonoBehaviour:
   headLook: 1
   headWeight: 1
   bodyWeight: 0.25
-  clamp: 0.6
+  clamp: 0.706
+  bodyTurn: 1
+  standingTurnAt: 65
+  standingTurnSpeed: 280
+  walkFollow: 4
+  walkLag: 30
+  runFollow: 10
+  runLag: 10
+  runAbove: 5.5
 --- !u!1 &7920827406789152242
 GameObject:
   m_ObjectHideFlags: 0
