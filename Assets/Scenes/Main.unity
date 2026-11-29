@@ -15457,6 +15457,7 @@ MonoBehaviour:
   thinkBudgetMs: 2
   looks:
   - {fileID: 8397184041790153882, guid: 20323380f48a86742b9c13e7a25f04d6, type: 3}
+  - {fileID: 947337866027354163, guid: 8ecfa7272326dcb4ca5b6845c9ccc136, type: 3}
   childLooks:
   - {fileID: 919132149155446097, guid: a44ff19dc79a6e44ca4710b06aeacc92, type: 3}
   childScale: 0.464
