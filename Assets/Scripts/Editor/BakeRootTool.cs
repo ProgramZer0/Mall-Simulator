@@ -8,7 +8,8 @@ using UnityEngine;
 /// Sets the root settings on every clip in the selected model files (or every model file in the selected
 /// folders) in one go, instead of clip by clip:
 /// - Root Transform Rotation: Bake Into Pose, Based Upon Original.
-/// - Root Transform Position (Y): Bake Into Pose, Based Upon Feet, Offset 0 (feet on the floor).
+/// - Root Transform Position (Y): Bake Into Pose, Based Upon Original, Offset 0 (the height as animated; Feet
+///   makes the body bounce as the feet swap).
 /// - Root Transform Position (XZ): left as it is, unless you use the "+ XZ" item (for In Place clips only;
 ///   a clip that travels would then drift off the capsule).
 /// Right-click in the Project window: Mall Sim > Animation.
@@ -54,8 +55,8 @@ public static class BakeRootTool
                     c.lockRootRotation = true;      // Bake Into Pose
                     c.keepOriginalOrientation = true; // Based Upon Original
                     c.lockRootHeightY = true;
-                    c.keepOriginalPositionY = false;
-                    c.heightFromFeet = true;        // Based Upon Feet
+                    c.keepOriginalPositionY = true;  // Based Upon Original (Feet pins the lowest foot each frame:
+                    c.heightFromFeet = false;        // the body bounces as the feet swap)
                     c.heightOffset = 0f;
                     if (xz)
                     {
