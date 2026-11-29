@@ -45,6 +45,7 @@ public class CustomerView : MonoBehaviour
 
         var view = go.AddComponent<CustomerView>();
         view.Id = id;
+        view.plain = prefab == null;
         view.lift = lift;
         view.target = position;
         view.targetYaw = yaw;
@@ -148,6 +149,57 @@ public class CustomerView : MonoBehaviour
     }
 
     private GameObject pushed;
+    private bool plain; // a stand-in capsule (no look): keeps its own color
+
+    private static MaterialPropertyBlock tint;
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), ColorId = Shader.PropertyToID("_Color");
+
+    /// <summary>
+    /// Colors: meshes called "Shirt" and "Pants" (when clothes), and the skin ones (named in Skin Parts, or every
+    /// other mesh of the look when it's empty) tinted the skin tone. Tints the material's base color, so those
+    /// materials want a white or light base color.
+    /// </summary>
+    public void SetOutfit(Color skin, bool clothes, Color shirt, Color pants, string[] skinParts)
+    {
+        if (plain) return;
+        var renderers = GetComponentsInChildren<Renderer>(true);
+        // Skin: the meshes named in Skin Parts; none named, ones called Body, Head or Skin; none of those either,
+        // every mesh but the clothes.
+        bool named = skinParts != null && skinParts.Length > 0;
+        bool guessed = false;
+        if (!named)
+            foreach (var r in renderers) if (LooksLikeSkin(r.gameObject.name)) { guessed = true; break; }
+        foreach (var r in renderers)
+        {
+            if (r is not SkinnedMeshRenderer && r is not MeshRenderer) continue;
+            string n = r.gameObject.name;
+            if (n == "Shirt" || n == "Pants")
+            {
+                if (clothes) Tint(r, n == "Shirt" ? shirt : pants);
+                continue;
+            }
+            bool isSkin;
+            if (named)
+            {
+                isSkin = false;
+                foreach (var part in skinParts) if (!string.IsNullOrEmpty(part) && n == part) { isSkin = true; break; }
+            }
+            else isSkin = !guessed || LooksLikeSkin(n);
+            if (isSkin) Tint(r, skin);
+        }
+    }
+
+    private static bool LooksLikeSkin(string n) =>
+        n == "Body" || n == "Head" || n == "Skin" || n.EndsWith("_Body") || n.EndsWith("_Head");
+
+    private static void Tint(Renderer r, Color c)
+    {
+        tint ??= new MaterialPropertyBlock();
+        r.GetPropertyBlock(tint);
+        tint.SetColor(BaseColorId, c);
+        tint.SetColor(ColorId, c);
+        r.SetPropertyBlock(tint);
+    }
 
     /// <summary>
     /// Something pushed in front of them (a stroller): at a child called "PushAnchor" if the look has one,

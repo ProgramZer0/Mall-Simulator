@@ -102,4 +102,34 @@ public class CustomerPersonality : ScriptableObject
     }
 
     public string Name => string.IsNullOrEmpty(displayName) ? name : displayName;
+
+    [Header("Outfit")]
+    [Tooltip("The color of their \"Shirt\" (each one a little different, see Outfit Variation). Clear (alpha 0): " +
+             "picked from this personality's name, so every personality gets its own.")]
+    public Color shirtColor = Color.clear;
+    [Tooltip("The color of their \"Pants\". Clear: a darker shade of the shirt color.")]
+    public Color pantsColor = Color.clear;
+    [Tooltip("How much each customer's colors vary from the above (0 = all exactly the same).")]
+    [Range(0f, 0.3f)] public float outfitVariation = 0.06f;
+
+    /// <summary>A shirt and pants color for one customer (host side; sent to everyone packed).</summary>
+    public (Color shirt, Color pants) PickOutfit()
+    {
+        uint hash = 2166136261u; // the same every run (string.GetHashCode isn't always)
+        foreach (char ch in Name) hash = unchecked((hash ^ ch) * 16777619u);
+        float hue = (hash % 1000u) / 1000f;
+        Color shirt = shirtColor.a > 0f ? shirtColor : Color.HSVToRGB(hue, 0.6f, 0.85f);
+        Color pants = pantsColor.a > 0f ? pantsColor : Color.HSVToRGB(hue, 0.45f, 0.4f);
+        return (Vary(shirt), Vary(pants));
+    }
+
+    private Color Vary(Color c)
+    {
+        if (outfitVariation <= 0f) return c;
+        Color.RGBToHSV(c, out float h, out float s, out float v);
+        h = Mathf.Repeat(h + UnityEngine.Random.Range(-outfitVariation, outfitVariation) * 0.5f, 1f);
+        s = Mathf.Clamp01(s + UnityEngine.Random.Range(-outfitVariation, outfitVariation));
+        v = Mathf.Clamp01(v + UnityEngine.Random.Range(-outfitVariation, outfitVariation));
+        return Color.HSVToRGB(h, s, v);
+    }
 }
