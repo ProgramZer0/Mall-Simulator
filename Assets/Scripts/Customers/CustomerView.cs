@@ -157,9 +157,9 @@ public class CustomerView : MonoBehaviour
     /// <summary>
     /// Colors: meshes called "Shirt" and "Pants" (when clothes), and the skin ones (named in Skin Parts, or every
     /// other mesh of the look when it's empty) tinted the skin tone. Tints the material's base color, so those
-    /// materials want a white or light base color.
+    /// materials want a white or light base color. Meshes starting "Shoe" get the shoe color.
     /// </summary>
-    public void SetOutfit(Color skin, bool clothes, Color shirt, Color pants, string[] skinParts)
+    public void SetOutfit(Color skin, bool clothes, Color shirt, Color pants, Color shoes, string[] skinParts)
     {
         if (plain) return;
         var renderers = GetComponentsInChildren<Renderer>(true);
@@ -176,6 +176,11 @@ public class CustomerView : MonoBehaviour
             if (n == "Shirt" || n == "Pants")
             {
                 if (clothes) Tint(r, n == "Shirt" ? shirt : pants);
+                continue;
+            }
+            if (n.StartsWith("Shoe")) // Shoes, Shoe_L, Shoe_R...
+            {
+                Tint(r, shoes);
                 continue;
             }
             bool isSkin;
