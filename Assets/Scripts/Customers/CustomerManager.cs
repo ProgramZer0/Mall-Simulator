@@ -239,6 +239,14 @@ public partial class CustomerManager : NetworkBehaviour
     [Tooltip("Which of a look's meshes are skin (by name). Empty: ones called Body, Head or Skin; if it has none, every " +
              "mesh but Shirt and Pants.")]
     [SerializeField] private string[] skinParts = new string[0];
+    [Tooltip("Shoe colors (meshes whose name starts \"Shoe\"): each customer gets one of these at random (the same on " +
+             "every machine). Mostly the usual ones, a few loud ones.")]
+    [SerializeField] private Color[] shoeColors =
+    {
+        new(0.08f, 0.08f, 0.08f), new(0.08f, 0.08f, 0.08f), new(0.92f, 0.92f, 0.9f), new(0.92f, 0.92f, 0.9f),
+        new(0.36f, 0.24f, 0.15f), new(0.55f, 0.4f, 0.26f), new(0.45f, 0.45f, 0.47f), new(0.15f, 0.2f, 0.38f),
+        new(0.75f, 0.15f, 0.15f), new(0.2f, 0.55f, 0.85f),
+    };
     [Tooltip("Skin tones: each customer gets a random point along this.")]
     [SerializeField] private Gradient skinTones = DefaultSkinTones();
 
@@ -3153,7 +3161,10 @@ public partial class CustomerManager : NetworkBehaviour
             h ^= h >> 13;
             Color skin = skinTones.Evaluate((h % 1000u) / 999f);
             bool clothes = outfit != 0;
-            views[id].SetOutfit(skin, clothes, Unpack565(outfit >> 16), Unpack565(outfit & 0xFFFF), skinParts);
+            uint s = unchecked((uint)id * 40503u + 0x9E3779B9u);
+            s ^= s >> 15;
+            Color shoes = shoeColors != null && shoeColors.Length > 0 ? shoeColors[s % (uint)shoeColors.Length] : Color.gray;
+            views[id].SetOutfit(skin, clothes, Unpack565(outfit >> 16), Unpack565(outfit & 0xFFFF), shoes, skinParts);
         }
         StrollerForNewView(id);
     }
