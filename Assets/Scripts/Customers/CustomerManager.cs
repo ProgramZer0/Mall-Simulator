@@ -233,6 +233,36 @@ public partial class CustomerManager : NetworkBehaviour
     [Tooltip("Each bag gets a random color from the Paint Palette (the same on every machine). Off: the bag's own colors.")]
     [SerializeField] private bool randomBagColors = true;
     [SerializeField, Min(0)] private int maxBags = 3;
+    [Tooltip("Color the looks' \"Shirt\" and \"Pants\" by personality (CustomerPersonality > Outfit), and the rest " +
+             "a random skin tone. Their materials want a white (or light) base color: it's tinted.")]
+    [SerializeField] private bool outfitColors = true;
+    [Tooltip("Which of a look's meshes are skin (by name). Empty: ones called Body, Head or Skin; if it has none, every " +
+             "mesh but Shirt and Pants.")]
+    [SerializeField] private string[] skinParts = new string[0];
+    [Tooltip("Skin tones: each customer gets a random point along this.")]
+    [SerializeField] private Gradient skinTones = DefaultSkinTones();
+
+    private static Gradient DefaultSkinTones()
+    {
+        var g = new Gradient();
+        g.SetKeys(new[]
+        {
+            new GradientColorKey(new Color(0.98f, 0.85f, 0.74f), 0f),
+            new GradientColorKey(new Color(0.92f, 0.74f, 0.60f), 0.2f),
+            new GradientColorKey(new Color(0.80f, 0.59f, 0.43f), 0.4f),
+            new GradientColorKey(new Color(0.63f, 0.43f, 0.29f), 0.6f),
+            new GradientColorKey(new Color(0.45f, 0.29f, 0.19f), 0.8f),
+            new GradientColorKey(new Color(0.30f, 0.19f, 0.12f), 1f),
+        }, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+        return g;
+    }
+
+    // Shirt and pants colors packed (RGB 5-6-5 each: shirt high, pants low). 0: none (the look's own colors).
+    private static uint PackOutfit(Color shirt, Color pants) => (Pack565(shirt) << 16) | Pack565(pants);
+    private static uint Pack565(Color c) =>
+        ((uint)Mathf.RoundToInt(Mathf.Clamp01(c.r) * 31f) << 11) | ((uint)Mathf.RoundToInt(Mathf.Clamp01(c.g) * 63f) << 5) |
+        (uint)Mathf.RoundToInt(Mathf.Clamp01(c.b) * 31f);
+    private static Color Unpack565(uint v) => new(((v >> 11) & 31) / 31f, ((v >> 5) & 63) / 63f, (v & 31) / 31f);
 
     [Header("Reactions")]
     [Tooltip("Show reactions over customers' heads (for tuning). Off: players have to work out from sales why " +
@@ -434,6 +464,7 @@ public partial class CustomerManager : NetworkBehaviour
         public ushort id;
         public CustomerPersonality personality;
         public byte look;
+        public uint outfit;         // shirt and pants colors, packed (0: the look's own)
         public Vector3 pos;
         public float yaw;
         public float speed;
@@ -986,10 +1017,16 @@ public partial class CustomerManager : NetworkBehaviour
             c.budgetCents = 0; // their parent buys for them
             c.wants = 0;
         }
+        if (outfitColors && c.personality != null)
+        {
+            var (shirt, pants) = c.personality.PickOutfit();
+            c.outfit = PackOutfit(shirt, pants);
+            if (c.outfit == 0) c.outfit = 1;
+        }
         customers.Add(c);
         byId[c.id] = c;
-        MakeView(c.id, c.look, c.pos, c.yaw);
-        ArriveRpc(new[] { c.id }, new[] { c.look }, new[] { c.pos }, new[] { PackYaw(c.yaw) });
+        MakeView(c.id, c.look, c.pos, c.yaw, c.outfit);
+        ArriveRpc(new[] { c.id }, new[] { c.look }, new[] { c.pos }, new[] { PackYaw(c.yaw) }, new[] { c.outfit });
         if (visit != null && visit.IsOpen && entrances.TryGetValue(visit, out var ways) && ways.Count > 0)
         {
             c.mustEnter = visit;
@@ -3042,20 +3079,21 @@ public partial class CustomerManager : NetworkBehaviour
     }
 
     [Rpc(SendTo.NotServer)]
-    private void ArriveRpc(ushort[] ids, byte[] lookIds, Vector3[] positions, byte[] yaws) =>
-        ReceiveArrivals(ids, lookIds, positions, yaws);
+    private void ArriveRpc(ushort[] ids, byte[] lookIds, Vector3[] positions, byte[] yaws, uint[] outfits) =>
+        ReceiveArrivals(ids, lookIds, positions, yaws, outfits);
 
     [Rpc(SendTo.SpecifiedInParams)]
-    private void EveryoneRpc(ushort[] ids, byte[] lookIds, Vector3[] positions, byte[] yaws, byte[] bags, RpcParams rpcParams)
+    private void EveryoneRpc(ushort[] ids, byte[] lookIds, Vector3[] positions, byte[] yaws, byte[] bags, uint[] outfits, RpcParams rpcParams)
     {
-        ReceiveArrivals(ids, lookIds, positions, yaws);
+        ReceiveArrivals(ids, lookIds, positions, yaws, outfits);
         for (int i = 0; i < ids.Length && i < bags.Length; i++) if (bags[i] > 0) SetBags(ids[i], bags[i]);
     }
 
-    private void ReceiveArrivals(ushort[] ids, byte[] lookIds, Vector3[] positions, byte[] yaws)
+    private void ReceiveArrivals(ushort[] ids, byte[] lookIds, Vector3[] positions, byte[] yaws, uint[] outfits)
     {
         for (int i = 0; i < ids.Length; i++)
-            MakeView(ids[i], i < lookIds.Length ? lookIds[i] : (byte)0, positions[i], i < yaws.Length ? UnpackYaw(yaws[i]) : 0f);
+            MakeView(ids[i], i < lookIds.Length ? lookIds[i] : (byte)0, positions[i], i < yaws.Length ? UnpackYaw(yaws[i]) : 0f,
+                     outfits != null && i < outfits.Length ? outfits[i] : 0u);
     }
 
     [Rpc(SendTo.NotServer)]
@@ -3076,6 +3114,7 @@ public partial class CustomerManager : NetworkBehaviour
             var positions = new Vector3[n];
             var yaws = new byte[n];
             var bags = new byte[n];
+            var outfits = new uint[n];
             for (int k = 0; k < n; k++)
             {
                 var c = customers[start + k];
@@ -3084,15 +3123,16 @@ public partial class CustomerManager : NetworkBehaviour
                 positions[k] = c.pos;
                 yaws[k] = PackYaw(c.yaw);
                 bags[k] = c.bags;
+                outfits[k] = c.outfit;
             }
-            EveryoneRpc(ids, lookIds, positions, yaws, bags, RpcTarget.Single(clientId, RpcTargetUse.Temp));
+            EveryoneRpc(ids, lookIds, positions, yaws, bags, outfits, RpcTarget.Single(clientId, RpcTargetUse.Temp));
         }
         foreach (var c in customers) // lost children and their families: marked for them too
             if (c.mark != 0) MarkRpc(c.id, c.mark, RpcTarget.Single(clientId, RpcTargetUse.Temp));
         SendCases(clientId);
     }
 
-    private void MakeView(ushort id, byte look, Vector3 pos, float yaw)
+    private void MakeView(ushort id, byte look, Vector3 pos, float yaw, uint outfit = 0)
     {
         if (views.TryGetValue(id, out var old) && old != null) { old.SetTarget(pos, yaw, snap: true); return; }
         bool child = (look & ChildLook) != 0;
@@ -3104,6 +3144,15 @@ public partial class CustomerManager : NetworkBehaviour
         // and moving hundreds of children of one parent is slower.
         views[id] = CustomerView.Create(id, prefab, pos, yaw, null, child && !childModel ? childScale : 1f);
         views[id].IsChild = child;
+        if (outfitColors && !IsCourierLook(look)) // (the delivery guy keeps his own look)
+        {
+            // Skin from their id (the same on every machine); clothes as the host picked (not the delivery guy's uniform).
+            uint h = unchecked((uint)id * 2654435761u);
+            h ^= h >> 13;
+            Color skin = skinTones.Evaluate((h % 1000u) / 999f);
+            bool clothes = outfit != 0;
+            views[id].SetOutfit(skin, clothes, Unpack565(outfit >> 16), Unpack565(outfit & 0xFFFF), skinParts);
+        }
         StrollerForNewView(id);
     }
 
