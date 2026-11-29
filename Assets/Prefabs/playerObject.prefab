@@ -188,6 +188,10 @@ MonoBehaviour:
   cameraRoot: {fileID: 132065522334657198}
   lookDownForward: 0.25
   cameraForward: 0
+  cameraFollowsHead: 1
+  headFollowSmoothing: 0.177
+  headBob: 0
+  headFollowMax: 0.7
   freeLookButton: 1
   freeLookMaxAngle: 150
   freeLookReturnSpeed: 540
