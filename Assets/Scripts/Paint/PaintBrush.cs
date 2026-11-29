@@ -240,9 +240,8 @@ public class PaintBrush : NetworkBehaviour
         Transform holdAt = hand != null ? hand : inventory != null ? inventory.HandAnchor : null;
         if (on && handVisual == null && handVisualPrefab != null && holdAt != null)
         {
-            handVisual = Instantiate(handVisualPrefab, holdAt);
-            handVisual.transform.localPosition = handOffset;
-            handVisual.transform.localRotation = Quaternion.Euler(handRotation);
+            handVisual = Instantiate(handVisualPrefab);
+            Attach.To(handVisual.transform, holdAt, handOffset, Quaternion.Euler(handRotation)); // its own size
             if (IsOwner) HeldItemBlocker.Add(handVisual, transform, inventory.HeldItemBlockedBy);
             PaintHand();
         }

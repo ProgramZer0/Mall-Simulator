@@ -20,6 +20,13 @@ public partial class CustomerManager
              "child called \"PushAnchor\" on the customer look to place it exactly.")]
     [SerializeField] private GameObject strollerPrefab;
 
+    [Tooltip("After a store, customers walk Happy (satisfaction at least this) or Unhappy (below Unhappy Below) for " +
+             "Mood Seconds: the Happy / Unhappy Bools. Satisfaction: about +0.25 a thing bought, +0.2 for paying, " +
+             "minus for sold out, too dear, waiting.")]
+    [SerializeField] private float happyAbove = 0.4f;
+    [SerializeField] private float unhappyBelow = 0f;
+    [SerializeField, Min(0f)] private float moodSeconds = 90f;
+
     private readonly HashSet<ushort> strollers = new(); // every machine: who has one (for views made later)
 
     // Between stores: maybe stop at a spot nearby (vendor cart, bench), or (a group's leader) stop to chat.
@@ -157,8 +164,24 @@ public partial class CustomerManager
 
     // Called every think: pulled away from a bench or a chat by something else (the mall closing, a
     // store shutting): up off the seat, done talking.
+    private void SetMood(Customer c, float satisfaction)
+    {
+        if (c.courier) return;
+        sbyte mood = satisfaction >= happyAbove ? (sbyte)1 : satisfaction < unhappyBelow ? (sbyte)-1 : (sbyte)0;
+        if (mood != c.mood)
+        {
+            if (c.mood == 1) Act(c, AnimCue.Happy, false);
+            if (c.mood == -1) Act(c, AnimCue.Unhappy, false);
+            if (mood == 1) Act(c, AnimCue.Happy);
+            if (mood == -1) Act(c, AnimCue.Unhappy);
+            c.mood = mood;
+        }
+        c.moodUntil = Time.time + moodSeconds;
+    }
+
     private void CheckMallLife(Customer c)
     {
+        if (c.mood != 0 && Time.time >= c.moodUntil) SetMood(c, (happyAbove + unhappyBelow) * 0.5f); // back to neither
         if (c.spot != null && c.mode != Mode.AtSpot)
         {
             if (c.spot.SpotKind == MallSpot.Kind.Seat) Act(c, AnimCue.Sitting, false);

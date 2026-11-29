@@ -26,6 +26,8 @@ public enum AnimCue
     Sitting,         // customer (Bool): sitting on a bench (a Seat MallSpot)
     Talking,         // customer (Bool): a group stopped in the hallway chatting
     PushingStroller, // customer (Bool): a parent pushing a stroller
+    Happy,           // customer (Bool): pleased with the last store (a while after leaving it)
+    Unhappy,         // customer (Bool): put out by the last store
 }
 
 /// <summary>

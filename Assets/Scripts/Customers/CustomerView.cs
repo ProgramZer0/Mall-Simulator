@@ -141,7 +141,7 @@ public class CustomerView : MonoBehaviour
         foreach (var c in model.GetComponentsInChildren<Collider>(true)) Destroy(c);
         var t = model.transform;
         Transform anchor = FindChild(transform, "CarryAnchor");
-        if (anchor != null) { t.SetParent(anchor, false); t.localPosition = Vector3.zero; return; }
+        if (anchor != null) { Attach.To(t, anchor, Vector3.zero, t.localRotation, transform); return; }
         var me = transform;
         Vector3 feet = me.position - Vector3.up * lift;
         t.SetPositionAndRotation(feet + Vector3.up * 1.0f + me.forward * 0.4f, me.rotation * t.rotation);
@@ -215,7 +215,7 @@ public class CustomerView : MonoBehaviour
         foreach (var b in model.GetComponentsInChildren<Rigidbody>(true)) Destroy(b);
         var t = model.transform;
         Transform anchor = FindChild(transform, "PushAnchor");
-        if (anchor != null) { t.SetParent(anchor, false); t.localPosition = Vector3.zero; t.localRotation = Quaternion.identity; return; }
+        if (anchor != null) { Attach.To(t, anchor, transform); return; }
         var me = transform;
         Vector3 feet = me.position - Vector3.up * lift;
         t.SetPositionAndRotation(feet + me.forward * 0.75f, me.rotation * t.rotation);
@@ -249,8 +249,7 @@ public class CustomerView : MonoBehaviour
             var t = bag.transform;
             if (anchor != null)
             {
-                t.SetParent(anchor, false);
-                t.localPosition = new Vector3(0f, 0f, 0.08f * i);
+                Attach.To(t, anchor, new Vector3(0f, 0f, 0.08f * i), t.localRotation, transform);
             }
             else
             {
