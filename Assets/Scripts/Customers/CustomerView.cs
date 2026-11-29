@@ -45,7 +45,7 @@ public class CustomerView : MonoBehaviour
 
         var view = go.AddComponent<CustomerView>();
         view.Id = id;
-        view.plain = prefab == null;
+        view.plain = look == null;
         view.lift = lift;
         view.target = position;
         view.targetYaw = yaw;
