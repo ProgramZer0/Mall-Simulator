@@ -493,7 +493,10 @@ public class CheckoutCounter : NetworkBehaviour
         bool cheap = kind == Kind.Cheap;
         if (cheap && s.phase == Phase.AwaitingPayment && s.method == PayMethod.Card) // (cash works as on any counter)
             return s.moneyTaken == 0 ? "Paying by card: take the card" : s.keypadEntered == 0 || s.keypadCents != s.totalCents
-                ? $"Paying by card: type the total ({FormatAmount(s.totalCents)}) on the keypad and press Enter" : "Paying by card: swipe it in the card reader";
+                ? (s.keypadCents > 0 && s.keypadEntered == 0
+                    ? $"Paying by card: typed {FormatAmount(s.keypadCents)} of {FormatAmount(s.totalCents)}, then press Enter"
+                    : $"Paying by card: type the total ({FormatAmount(s.totalCents)}) on the keypad and press Enter")
+                : "Paying by card: swipe it in the card reader";
         if (s.phase == Phase.AwaitingPayment)
             return s.method == PayMethod.Card
                 ? (s.moneyTaken == 0 ? "Paying by card: take the card" : "Paying by card: swipe it in the card reader")
@@ -928,6 +931,14 @@ public class CheckoutCounter : NetworkBehaviour
             position.y = hit.point.y;
     }
 
+    // Cheap counter, card: what's typed so far, right where you're looking.
+    private static string CardTyping(State s)
+    {
+        if (s.keypadCents == 0 && s.keypadEntered == 0) return "Type the total, then Enter";
+        if (s.keypadEntered != 0) return $"Entered {FormatAmount(s.keypadCents)}: doesn't match, Clear and try again";
+        return $"Typed {FormatAmount(s.keypadCents)}   (Enter when it's {FormatAmount(s.totalCents)})";
+    }
+
     [Rpc(SendTo.Everyone)]
     private void MessageRpc(string text)
     {
@@ -967,7 +978,7 @@ public class CheckoutCounter : NetworkBehaviour
             else if (s.phase == Phase.Scanning) info = items.Count > 0 ? "Scan items" : "Next customer, please";
             else if (s.method == PayMethod.Card)
                 info = s.moneyTaken == 0 ? "Card"
-                     : kind == Kind.Cheap && (s.keypadEntered == 0 || s.keypadCents != s.totalCents) ? "Type the total, then Enter"
+                     : kind == Kind.Cheap && (s.keypadEntered == 0 || s.keypadCents != s.totalCents) ? CardTyping(s)
                      : "Swipe the card";
             else if (s.keypadEntered != 0)
                 info = s.keypadCents >= s.totalCents
