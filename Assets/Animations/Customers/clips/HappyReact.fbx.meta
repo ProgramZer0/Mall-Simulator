@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 65088188cb0ab5c4b9f5b3bb14e93337
+guid: d1c4b3622153f084897ea6f8908264ca
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
@@ -34,19 +34,19 @@ ModelImporter:
     extraUserProperties: []
     clipAnimations:
     - serializedVersion: 16
-      name: Customer Running
+      name: HappyReact
       takeName: mixamo.com
       internalID: -203655887218126122
       firstFrame: 0
-      lastFrame: 30
+      lastFrame: 73
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
-      loopTime: 1
-      loopBlend: 1
+      loopTime: 0
+      loopBlend: 0
       loopBlendOrientation: 0
       loopBlendPositionY: 0
       loopBlendPositionXZ: 0
@@ -283,13 +283,13 @@ ModelImporter:
     - name: Tibia.l
       parentName: Femar.l
       position: {x: -0.000000004656613, y: 0.36245406, z: 0.000000017695129}
-      rotation: {x: -0.012577971, y: -0.005033771, z: -0.18080233, w: 0.98342615}
+      rotation: {x: -0.012577949, y: -0.005033774, z: -0.18080233, w: 0.98342615}
       scale: {x: 1.0000021, y: 1.0000002, z: 1.000001}
     - name: Foot.l
       parentName: Tibia.l
-      position: {x: 0.000000007450581, y: 0.5732403, z: 0.000000019790605}
-      rotation: {x: -0.071846284, y: 0.017381584, z: 0.72663605, w: 0.6830345}
-      scale: {x: 1.0000012, y: 1.0000011, z: 1.0000014}
+      position: {x: -0.000000006519258, y: 0.5732403, z: 0.000000019790605}
+      rotation: {x: -0.07184631, y: 0.017381601, z: 0.72663605, w: 0.6830345}
+      scale: {x: 1.0000011, y: 1.0000011, z: 1.0000014}
     - name: Foot.l_end
       parentName: Foot.l
       position: {x: -0, y: 0.18248142, z: 0}
@@ -307,7 +307,7 @@ ModelImporter:
       scale: {x: 1.0000025, y: 1.000003, z: 1.0000023}
     - name: Foot.r
       parentName: Tibia.r
-      position: {x: -0.000000007450581, y: 0.5732403, z: 0.000000019790605}
+      position: {x: 0.000000006519258, y: 0.5732403, z: 0.000000019790605}
       rotation: {x: -0.07184636, y: -0.017381612, z: -0.726636, w: 0.6830345}
       scale: {x: 1.0000001, y: 1.0000011, z: 1.0000008}
     - name: Foot.r_end
