@@ -73,15 +73,8 @@ public partial class CustomerManager
             if (s.SpotKind == MallSpot.Kind.Seat) c.pos = new Vector3(point.position.x, c.pos.y, point.position.z); // on the seat
             c.yaw = point.eulerAngles.y;
             c.dirty = true;
-            if (s.SpotKind == MallSpot.Kind.Seat) Act(c, AnimCue.Sitting);
-            else Act(c, AnimCue.Browse);
-            c.nextBrowse = Time.time + Random.Range(2.5f, 4f);
+            if (s.SpotKind == MallSpot.Kind.Seat) Act(c, AnimCue.Sitting); // (Browse: CheckMallLife)
             return;
-        }
-        if (s.SpotKind == MallSpot.Kind.Browse && Time.time >= c.nextBrowse)
-        {
-            c.nextBrowse = Time.time + Random.Range(2.5f, 4f);
-            Act(c, AnimCue.Browse); // picking something else up to look at
         }
         if (Time.time >= c.until) LeaveSpot(c);
     }
@@ -182,6 +175,14 @@ public partial class CustomerManager
     private void CheckMallLife(Customer c)
     {
         if (c.mood != 0 && Time.time >= c.moodUntil) SetMood(c, (happyAbove + unhappyBelow) * 0.5f); // back to neither
+        // Browse is a Bool: on the whole time they're looking at a shelf or a vendor cart, off however they stop.
+        bool browse = c.mode == Mode.Looking ||
+                      (c.mode == Mode.AtSpot && c.spot != null && c.spot.SpotKind == MallSpot.Kind.Browse && c.until > 0f);
+        if (browse != c.browsing)
+        {
+            c.browsing = browse;
+            Act(c, AnimCue.Browse, browse);
+        }
         if (c.spot != null && c.mode != Mode.AtSpot)
         {
             if (c.spot.SpotKind == MallSpot.Kind.Seat) Act(c, AnimCue.Sitting, false);

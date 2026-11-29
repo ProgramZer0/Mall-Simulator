@@ -559,7 +559,7 @@ public partial class CustomerManager : NetworkBehaviour
         public bool courier;           // the delivery guy (counts toward neither)
         public MallSpot spot;          // the vendor cart / bench they're at (or heading for)
         public int spotIndex;
-        public float nextBrowse;
+        public bool browsing;          // the Browse Bool is on (looking at a shelf, a vendor cart)
         public bool chatting;          // (a group's leader) the group's Talking is on
 
         // Lost children (see CustomerLostChild.cs)
@@ -1561,8 +1561,7 @@ public partial class CustomerManager : NetworkBehaviour
             case Mode.ToShelf:
                 if (c.arrived)
                 {
-                    c.mode = Mode.Looking;
-                    Act(c, AnimCue.Browse);
+                    c.mode = Mode.Looking; // (Browse goes on: CheckMallLife)
                     c.until = Time.time + Random.Range(lookSeconds.x, lookSeconds.y);
                     Face(c, c.targetPoint);
                 }

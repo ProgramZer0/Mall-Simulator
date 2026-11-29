@@ -11,7 +11,7 @@ public enum AnimCue
     PickUp, PutDown, Stock, TakeStock, Paint, Scan, PriceScan,
     // Player: states (Bools), kept up to date on every machine
     Holding, CarryingCrate, PushingCart, UsingPhone,
-    // Customers: moments (Triggers)
+    // Customers: moments (Triggers; Browse is a Bool: on the whole time they look at a shelf or vendor cart)
     Browse, TakeItem, Pay, ReactHappy, ReactUnhappy,
     // Customers: states (Bools)
     Running, Lost,
