@@ -518,6 +518,8 @@ public partial class CustomerManager : NetworkBehaviour
         public Entrance entrance;
         public float satisfaction;
         public float moodCheckedAt;  // broken things nearby: last checked
+        public sbyte mood;           // after a store: 1 Happy, -1 Unhappy, 0 neither (the walk shows it)
+        public float moodUntil;
         public float brokenNear;     // ...how many (weighted)
         public bool sawBroken;       // ...reacted to them in this store
         public int shelvesSeen;
@@ -2558,6 +2560,7 @@ public partial class CustomerManager : NetworkBehaviour
         var plot = c.store;
         AbandonStore(c);
         c.satisfaction = satisfaction;
+        SetMood(c, satisfaction);
         c.mode = Mode.Leaving;
         if (plot == null || !PathTo(c, c.entrance.outside)) FinishStore(c);
     }

@@ -136,9 +136,8 @@ public class PlayerInventoryNet : NetworkBehaviour
         if (next == 0) return;
         if (ItemCatalog.Instance != null && ItemCatalog.Instance.TryGet(next, out var def) && def.HandVisualPrefab != null)
         {
-            currentHandVisual = Instantiate(def.HandVisualPrefab, handAnchor);
-            currentHandVisual.transform.localPosition = Vector3.zero;
-            currentHandVisual.transform.localRotation = Quaternion.identity;
+            currentHandVisual = Instantiate(def.HandVisualPrefab);
+            Attach.To(currentHandVisual.transform, handAnchor); // its own size, even on a scaled hand bone
             PaintHandVisual();
             if (handFaded) ApplyHandFade(); // still placing / stocking: the new one starts see-through too
             // Your own held item gets a body, so walls push you back instead of it poking through.
