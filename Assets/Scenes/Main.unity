@@ -15382,6 +15382,9 @@ MonoBehaviour:
   groupChatSeconds: {x: 10, y: 25}
   strollerChance: 0.04
   strollerPrefab: {fileID: 0}
+  happyAbove: 0.4
+  unhappyBelow: 0
+  moodSeconds: 90
   maxCustomers: 325
   maxShoppersEver: 550
   maxPeople: 700
@@ -15466,6 +15469,17 @@ MonoBehaviour:
   maxBags: 3
   outfitColors: 1
   skinParts: []
+  shoeColors:
+  - {r: 0.08, g: 0.08, b: 0.08, a: 1}
+  - {r: 0.08, g: 0.08, b: 0.08, a: 1}
+  - {r: 0.92, g: 0.92, b: 0.9, a: 1}
+  - {r: 0.92, g: 0.92, b: 0.9, a: 1}
+  - {r: 0.36, g: 0.24, b: 0.15, a: 1}
+  - {r: 0.55, g: 0.4, b: 0.26, a: 1}
+  - {r: 0.45, g: 0.45, b: 0.47, a: 1}
+  - {r: 0.15, g: 0.2, b: 0.38, a: 1}
+  - {r: 0.75, g: 0.15, b: 0.15, a: 1}
+  - {r: 0.2, g: 0.55, b: 0.85, a: 1}
   skinTones:
     serializedVersion: 2
     key0: {r: 0.98, g: 0.85, b: 0.74, a: 1}
@@ -36579,7 +36593,7 @@ Transform:
   m_GameObject: {fileID: 1130473806}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: -0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 4, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -70313,7 +70327,7 @@ Transform:
   m_GameObject: {fileID: 5413596982855605768}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: -0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 4, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
