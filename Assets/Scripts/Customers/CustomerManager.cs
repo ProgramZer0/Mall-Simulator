@@ -573,6 +573,7 @@ public partial class CustomerManager : NetworkBehaviour
         public bool browsing;          // the Browse Bool is on (looking at a shelf, a vendor cart)
         public bool chatting;
         public float nextSpotCheck;
+        public float nextAreaCheck;  // (debug) standing somewhere customers mustn't be?
         public List<MallSpot> spotsPassed; // each spot's chance is rolled once as they pass it (until a new goal)          // (a group's leader) the group's Talking is on
 
         // Lost children (see CustomerLostChild.cs)
@@ -1235,6 +1236,8 @@ public partial class CustomerManager : NetworkBehaviour
         if (moved.sqrMagnitude > 1e-6f) c.yaw = Mathf.LerpAngle(c.yaw, Quaternion.LookRotation(moved).eulerAngles.y, 1f - Mathf.Exp(-dt * 12f));
         c.pos = next;
         c.dirty = true;
+
+        if (logDecisions && Time.time >= c.nextAreaCheck) WatchNoWalk(c);
 
         // Stuck (wedged on a corner, in a crowd): no less path left for 2 s → a new path from here.
         float pathLeft = FlatDistance(c.pos, c.corners[c.corner]) + RemainingAfter(c);
@@ -3198,6 +3201,25 @@ public partial class CustomerManager : NetworkBehaviour
     private void Log(Customer c, string what)
     {
         if (logDecisions) Debug.Log($"[Customers] #{c.id} {what}", this);
+    }
+
+    // (Debug, with Log Decisions.) Standing on floor customers mustn't use (a No Walk zone, a staff or locked
+    // doorway), or with the path ahead crossing it: logged (twice a second at most) with how they're moving.
+    private void WatchNoWalk(Customer c)
+    {
+        c.nextAreaCheck = Time.time + 0.5f;
+        int banned = (1 << CustomerNavMesh.StaffArea) | (1 << CustomerNavMesh.LockedArea);
+        if (NavMesh.SamplePosition(c.pos, out var here, 0.25f, NavMesh.AllAreas) && (here.mask & banned) != 0 &&
+            !NavMesh.SamplePosition(c.pos, out _, 0.25f, CustomerNavMesh.CustomerMask))
+            Log(c, $"is INSIDE a No Walk / staff area at {c.pos:F1} ({c.mode}, corner {c.corner}/{c.corners.Count}, " +
+                   $"squeezing {Time.time < c.squeezeUntil}, riding {c.riding})");
+        for (int i = Mathf.Max(1, c.corner); i < c.corners.Count; i++)
+            if (NavMesh.Raycast(c.corners[i - 1], c.corners[i], out var hit, CustomerNavMesh.CustomerMask) &&
+                FlatDistance(hit.position, c.corners[i]) > 0.3f)
+            {
+                Log(c, $"path crosses floor customers can't use: {c.corners[i - 1]:F1} → {c.corners[i]:F1}, blocked at {hit.position:F1}");
+                break;
+            }
     }
 
     private void OnDrawGizmos()
