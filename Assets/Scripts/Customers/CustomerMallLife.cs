@@ -65,6 +65,7 @@ public partial class CustomerManager
             c.spotsPassed ??= new List<MallSpot>(4);
             if (c.spotsPassed.Contains(s)) continue;
             c.spotsPassed.Add(s);
+            if (s.SpotKind == MallSpot.Kind.Seat && strollers.Contains(c.id)) continue; // pushing a stroller: no sitting
             if (Random.value >= s.Chance) continue;
             if (s.SpotKind == MallSpot.Kind.Seat && c.group != null && c.group.members.Count > 1)
             {
@@ -76,7 +77,7 @@ public partial class CustomerManager
         return false;
     }
 
-    // A group's party leader at a bench: everyone with them who can sits (children first); with too few
+    // A group's party leader at a bench: the adults with them sit (children and anyone with a stroller stand by); with too few
     // seats, any adult left over takes the rest off for a while and brings them back here.
     private bool SitGroup(Customer leader, MallSpot s)
     {
@@ -87,7 +88,7 @@ public partial class CustomerManager
         // Adults sit; children never do (they stand by whoever they're with).
         var party = new List<Customer>();
         foreach (var m in g.members)
-            if (m != leader && !m.child && Root(m) == leader && m.mode == Mode.Follow) party.Add(m);
+            if (m != leader && !m.child && !strollers.Contains(m.id) && Root(m) == leader && m.mode == Mode.Follow) party.Add(m);
         var sitters = new List<Customer> { leader };
         var standing = new List<Customer>();
         foreach (var m in party) (sitters.Count < free ? sitters : standing).Add(m);
@@ -191,7 +192,7 @@ public partial class CustomerManager
             float dist = s.Nearest(c.pos, out float dy);
             if (Mathf.Abs(dy) > 2f) continue;
             if (dist > s.Range || dist >= bestD) continue;
-            if (s.SpotKind == MallSpot.Kind.Seat && c.group != null) continue; // groups don't split up to sit
+            if (s.SpotKind == MallSpot.Kind.Seat && (c.group != null || strollers.Contains(c.id))) continue; // groups sit while passing
             best = s;
             bestD = dist;
         }
