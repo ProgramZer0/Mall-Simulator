@@ -180,8 +180,8 @@ public class StoreAppealSettings : MonoBehaviour
         if (alsoFromResources || personalities.Count == 0)
         {
             int before = personalities.Count;
-            foreach (var p in Resources.LoadAll<CustomerPersonality>("Customer Personalities"))
-                if (p != null && !personalities.Contains(p)) personalities.Add(p);
+            foreach (var found in Resources.LoadAll<CustomerPersonality>("Customer Personalities"))
+                if (found != null && !personalities.Contains(found)) personalities.Add(found);
             if (personalities.Count > before)
                 Debug.Log($"[StoreAppealSettings] {personalities.Count - before} personalities added from " +
                           "Resources/Customer Personalities.", this);
