@@ -35,14 +35,17 @@ public partial class CustomerManager : NetworkBehaviour
     [SerializeField, Min(0)] private int maxPeople = 600;
     [Tooltip("New customers per minute while there's room (only while at least one store is open).")]
     [SerializeField] private float arrivalsPerMinute = 30f;
-    [Tooltip("Customers bring a little more money the longer the mall's been going: this much more an hour (0.1 = " +
-             "+10% an hour)...")]
-    [SerializeField, Min(0f)] private float budgetGrowthPerHour = 0.1f;
+    [Tooltip("Customers bring a little more money the longer the mall's been going: every this many hours " +
+             "(of the mall running)...")]
+    [SerializeField, Min(0.05f)] private float budgetGrowthEveryHours = 3f;
+    [Tooltip("...this much more (0.1 = +10% each time)...")]
+    [SerializeField, Min(0f)] private float budgetGrowthStep = 0.1f;
     [Tooltip("...up to this much more in all (0.5 = +50%).")]
     [SerializeField, Min(0f)] private float budgetGrowthMax = 0.5f;
 
     /// <summary>How much more customers bring now than at the start (1 = the same).</summary>
-    public float BudgetGrowth => 1f + Mathf.Min(budgetGrowthMax, budgetGrowthPerHour * Time.timeSinceLevelLoad / 3600f);
+    public float BudgetGrowth =>
+        1f + Mathf.Min(budgetGrowthMax, budgetGrowthStep * Mathf.Floor(Time.timeSinceLevelLoad / (3600f * budgetGrowthEveryHours)));
     [Tooltip("Bystanders (Bystander personalities, and groups led by one) come on top of Max Customers, up to " +
              "this many at once, to fill the halls. They never shop, so they cost less than shoppers.")]
     [SerializeField] private int maxBystanders = 60;
