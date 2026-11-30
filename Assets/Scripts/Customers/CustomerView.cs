@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -231,10 +232,13 @@ public class CustomerView : MonoBehaviour
     /// Show this many shopping bags: at a child called "BagAnchor" if the look has one, else at their
     /// right side; each extra bag hangs a little further along. No prefab: a small paper-bag box.
     /// </summary>
-    public void SetBags(int count, GameObject prefab, bool randomColors = false)
+    public void SetBags(int count, GameObject prefab, bool randomColors = false, Vector3 turn = default)
     {
         while (bags.Count > count) { Destroy(bags[^1]); bags.RemoveAt(bags.Count - 1); }
         Transform anchor = FindChild(transform, "BagAnchor");
+        if (anchor == null && count > 0 && warnedNoAnchor.Add(name))
+            Debug.LogWarning($"[CustomerView] '{name}' has no child called \"BagAnchor\": bags are held at its side and don't " +
+                             "move with the hand. Add one under the (exposed) hand bone.", this);
         while (bags.Count < count)
         {
             int i = bags.Count;
@@ -254,7 +258,11 @@ public class CustomerView : MonoBehaviour
             var t = bag.transform;
             if (anchor != null)
             {
-                Attach.To(t, anchor, new Vector3(0f, 0f, 0.08f * i), t.localRotation, transform);
+                // Hanging from the hand: follows the hand every frame, but stays upright and turned the way they
+                // face (a hand bone's axes are anything: parenting under it turned bags upside down).
+                t.SetParent(transform, false);
+                (hanger ??= gameObject.AddComponent<BagHanger>()).Set(anchor, transform, turn);
+                hanger.Add(t);
             }
             else
             {
@@ -287,8 +295,47 @@ public class CustomerView : MonoBehaviour
 
     private static Transform FindChild(Transform root, string name)
     {
-        foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name == name) return t;
+        foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            if (string.Equals(t.name, name, System.StringComparison.OrdinalIgnoreCase)) return t;
         return null;
+    }
+
+    private static readonly HashSet<string> warnedNoAnchor = new();
+    private BagHanger hanger;
+
+    /// <summary>
+    /// Bags hanging from a customer's hand: each frame (after the animation) at the BagAnchor, side by side,
+    /// upright and facing the way the customer faces, plus Bag Turn. Only on customers with bags.
+    /// </summary>
+    private sealed class BagHanger : MonoBehaviour
+    {
+        private Transform anchor, root;
+        private Quaternion turn = Quaternion.identity;
+        private readonly List<(Transform t, Quaternion own)> hung = new();
+
+        public void Set(Transform hand, Transform body, Vector3 extraTurn)
+        {
+            anchor = hand;
+            root = body;
+            turn = Quaternion.Euler(extraTurn);
+        }
+
+        public void Add(Transform bag) => hung.Add((bag, bag.localRotation)); // its prefab's own turn (Blender's -90)
+
+        private void LateUpdate()
+        {
+            hung.RemoveAll(h => h.t == null);
+            if (hung.Count == 0 || anchor == null || root == null) return;
+            Quaternion face = Quaternion.Euler(0f, root.eulerAngles.y, 0f);
+            Vector3 at = anchor.position;
+            float scale = root.lossyScale.y; // a child's look is smaller: so's the spacing
+            for (int i = 0; i < hung.Count; i++)
+            {
+                var (t, own) = hung[i];
+                t.SetPositionAndRotation(at + face * new Vector3(0.07f * i * scale, 0f, (0.1f * i - 0.05f * (hung.Count - 1)) * scale),
+                                         face * turn * own);
+            }
+        }
     }
 
     /// <summary>Where the customer is now (the view eases there).</summary>

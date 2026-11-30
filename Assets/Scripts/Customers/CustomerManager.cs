@@ -232,6 +232,9 @@ public partial class CustomerManager : NetworkBehaviour
     [SerializeField] private GameObject bagPrefab;
     [Tooltip("Each bag gets a random color from the Paint Palette (the same on every machine). Off: the bag's own colors.")]
     [SerializeField] private bool randomBagColors = true;
+    [Tooltip("Turns the bags (degrees), if they hang the wrong way round: they're kept upright and facing the way " +
+             "the customer faces, then turned by this. E.g. (0, 90, 0) or (0, 180, 0).")]
+    [SerializeField] private Vector3 bagTurn = Vector3.zero;
     [SerializeField, Min(0)] private int maxBags = 3;
     [Tooltip("Color the looks' \"Shirt\" and \"Pants\" by personality (CustomerPersonality > Outfit), and the rest " +
              "a random skin tone. Their materials want a white (or light) base color: it's tinted.")]
@@ -2625,7 +2628,7 @@ public partial class CustomerManager : NetworkBehaviour
 
     private void SetBags(ushort id, byte count)
     {
-        if (views.TryGetValue(id, out var v) && v != null) v.SetBags(count, bagPrefab, randomBagColors);
+        if (views.TryGetValue(id, out var v) && v != null) v.SetBags(count, bagPrefab, randomBagColors, bagTurn);
     }
 
     /* ========================= THEFT ========================= */
