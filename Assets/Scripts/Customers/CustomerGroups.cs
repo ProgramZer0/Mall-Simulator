@@ -29,6 +29,13 @@ public partial class CustomerManager
         public Vector3 meetSpot;
 
         public bool lostOnce; // a child of theirs has already been lost this visit
+
+        // Not enough seats on a bench for them all: some sat, the rest went off for a while.
+        public bool benchSplit;
+        public Customer benchSitter;  // the one who sat (the others come back to them)
+        public MallSpot benchSpot;
+        public float benchMeetBy;
+        public Vector3 benchStand;    // where the others come back to
     }
 
     private bool groupsLoaded;
@@ -558,6 +565,7 @@ public partial class CustomerManager
     private void ThinkMeeting(Customer c)
     {
         var g = c.group;
+        if (g.benchSplit) return; // back at the bench: whoever's sitting there takes them back (CustomerMallLife)
         bool allHere = true;
         foreach (var m in g.members)
             if (m.follow == null && (!m.meeting || !m.arrived)) { allHere = false; break; }

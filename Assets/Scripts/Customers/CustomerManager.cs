@@ -562,6 +562,7 @@ public partial class CustomerManager : NetworkBehaviour
         public int handed;             // things in their basket that others in the group handed them to pay for
         public StorePlot waitFor;      // the store they're waiting outside of
         public bool meeting;           // a family that split: waiting at the meeting spot
+        public Customer sitWith;       // sitting with their group: whoever they sat down with (up when they get up)
         public StorePlot partyStore;   // (leading a party) the store they're in, and how it's going for them
         public float partyMood;
         public bool lingering;         // a bystander standing around at a spot they strolled to
@@ -1629,6 +1630,7 @@ public partial class CustomerManager : NetworkBehaviour
         if (c.hallEnd) { c.hallEnd = false; c.endUntil = 0f; }
         if (FollowInstead(c)) return; // in a group: the leader chooses
         if (FamilyPlans(c)) return;   // a family splitting up, or meeting again
+        if (BenchPlans(c)) return;    // some of the group sat down: back to them when it's time
 
         // A bystander just walks the halls (until it's time to go).
         bool bystander = IsBystander(c);

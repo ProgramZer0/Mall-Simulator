@@ -27,6 +27,11 @@ public partial class CustomerManager
     [Tooltip("After a store, customers walk Happy (satisfaction at least this) or Unhappy (below Unhappy Below) for " +
              "Mood Seconds: the Happy / Unhappy Bools. Satisfaction: about +0.25 a thing bought, +0.2 for paying, " +
              "minus for sold out, too dear, waiting.")]
+    [Tooltip("A group at a bench without a seat for each of them: those who can't sit go off for this long " +
+             "(seconds, random between), then come back to the bench.")]
+    [SerializeField] private Vector2 benchSplitSeconds = new(40f, 90f);
+    [Tooltip("The ones sitting wait this long at most (after their own time's up) for the others to come back.")]
+    [SerializeField, Min(0f)] private float benchWaitSeconds = 90f;
     [SerializeField] private float happyAbove = 0.4f;
     [SerializeField] private float unhappyBelow = 0f;
     [SerializeField, Min(0f)] private float moodSeconds = 90f;
@@ -43,7 +48,6 @@ public partial class CustomerManager
         foreach (var s in MallSpot.All)
         {
             if (s == null || !s.For(bystander)) continue;
-            if (s.SpotKind == MallSpot.Kind.Seat && c.group != null) continue;
             // By its points, not the object it's on (a seating area's root can be anywhere).
             float dist = s.Nearest(c.pos, out float dy);
             if (Mathf.Abs(dy) > 2f || dist > Mathf.Min(s.Range, 8f)) continue;
@@ -51,9 +55,102 @@ public partial class CustomerManager
             if (c.spotsPassed.Contains(s)) continue;
             c.spotsPassed.Add(s);
             if (Random.value >= s.Chance) continue;
+            if (s.SpotKind == MallSpot.Kind.Seat && c.group != null && c.group.members.Count > 1)
+            {
+                if (SitGroup(c, s)) return true;
+                continue;
+            }
             if (GoToSpot(c, s)) return true;
         }
         return false;
+    }
+
+    // A group's party leader at a bench: everyone with them who can sits (children first); with too few
+    // seats, any adult left over takes the rest off for a while and brings them back here.
+    private bool SitGroup(Customer leader, MallSpot s)
+    {
+        var g = leader.group;
+        if (g.benchSplit) return false; // already split over a bench
+        int free = s.FreeCount;
+        if (free <= 0) return false;
+        var party = new List<Customer>();
+        foreach (var m in g.members)
+            if (m != leader && Root(m) == leader && m.mode == Mode.Follow) party.Add(m);
+        party.Sort((a, b) => b.child.CompareTo(a.child)); // children sit first
+        var sitters = new List<Customer> { leader };
+        var standing = new List<Customer>();
+        foreach (var m in party) (sitters.Count < free ? sitters : standing).Add(m);
+
+        // Someone standing to take the others off? (Only children left over: they just stand by.)
+        Customer other = null;
+        foreach (var m in standing) if (!m.child) { other = m; break; }
+
+        if (!GoToSpot(leader, s)) return false;
+        for (int i = 1; i < sitters.Count; i++)
+        {
+            var m = sitters[i];
+            if (!s.TryTake(m.id, out int index)) continue;
+            if (!PathTo(m, StandSpot(s.Point(index).position))) { s.Release(m.id); continue; }
+            m.spot = s;
+            m.spotIndex = index;
+            m.mode = Mode.AtSpot;
+            m.until = 0f;
+            m.sitWith = leader;
+        }
+        if (other != null)
+        {
+            g.benchSplit = true;
+            g.benchSitter = leader;
+            g.benchSpot = s;
+            g.benchMeetBy = Time.time + Random.Range(Mathf.Min(benchSplitSeconds.x, benchSplitSeconds.y), Mathf.Max(benchSplitSeconds.x, benchSplitSeconds.y));
+            g.benchStand = StandSpot(s.Point(0).position);
+            other.follow = null;
+            other.partyStore = null;
+            foreach (var m in standing) if (m != other && m.child) m.follow = other; // the children left go with them
+            other.mode = Mode.Wander;
+            PickGoal(other);
+            Log(leader, $"group sits at '{s.name}' ({sitters.Count} of {party.Count + 1}): #{other.id} takes the rest off, back in {g.benchMeetBy - Time.time:0} s");
+        }
+        else Log(leader, $"group sits at '{s.name}' ({sitters.Count} of {party.Count + 1})");
+        return true;
+    }
+
+    // The ones who went off from a bench: when it's time, back to it (they wait there; the sitter takes them back).
+    private bool BenchPlans(Customer c)
+    {
+        var g = c.group;
+        if (g == null || !g.benchSplit || c.follow != null || c == g.benchSitter) return false;
+        if (g.benchSitter == null || g.benchSitter.group != g) { g.benchSplit = false; return false; } // they've gone
+        if (Time.time < g.benchMeetBy) return false;
+        c.mode = Mode.Wait;
+        c.meeting = true;
+        c.waitFor = null;
+        c.goalStore = null;
+        c.until = Time.time + benchWaitSeconds + 60f;
+        if (!PathTo(c, Near(g.benchStand, 1.5f, null))) c.arrived = true;
+        Log(c, "heading back to the bench");
+        return true;
+    }
+
+    // The one who sat: are the others back (or have they waited long enough)? Then the group's one again.
+    private bool BenchReunite(Customer c, bool timeUp)
+    {
+        var g = c.group;
+        if (g == null || !g.benchSplit || g.benchSitter != c) return true;
+        bool allBack = true;
+        foreach (var m in g.members)
+            if (m != c && m.follow == null && (!m.meeting || !m.arrived)) { allBack = false; break; }
+        if (!allBack && !timeUp) return false;
+        foreach (var m in g.members)
+        {
+            if (m == c || m.follow != null) continue;
+            m.follow = c;
+            m.meeting = false;
+            if (m.mode == Mode.Wait) { m.mode = Mode.Follow; m.arrived = true; m.nextThink = Time.time; }
+        }
+        g.benchSplit = false;
+        Log(c, allBack ? "the group's back together at the bench" : "the group's back together (stopped waiting at the bench)");
+        return true;
     }
 
     private bool GoToSpot(Customer c, MallSpot s)
@@ -108,6 +205,12 @@ public partial class CustomerManager
     {
         var s = c.spot;
         if (s == null) { LeaveSpot(c); return; }
+        // Sat with their group: up when whoever they sat with gets up.
+        if (c.sitWith != null && (c.sitWith.mode != Mode.AtSpot || c.sitWith.spot != s || !byId.ContainsKey(c.sitWith.id)))
+        {
+            StandUp(c);
+            return;
+        }
         if (!c.arrived) return;
         var point = s.Point(c.spotIndex);
         if (c.until <= 0f)
@@ -120,7 +223,26 @@ public partial class CustomerManager
             if (s.SpotKind == MallSpot.Kind.Seat) Act(c, AnimCue.Sitting); // (Browse: CheckMallLife)
             return;
         }
+        if (c.sitWith != null) return; // up with the others
+        // Some of their group went off: they stay sat until they're back (or have waited long enough).
+        if (c.group != null && c.group.benchSplit && c.group.benchSitter == c &&
+            !BenchReunite(c, Time.time >= c.until + benchWaitSeconds)) return;
         if (Time.time >= c.until) LeaveSpot(c);
+    }
+
+    // Up off the bench and back with their group.
+    private void StandUp(Customer c)
+    {
+        if (c.spot != null)
+        {
+            if (c.spot.SpotKind == MallSpot.Kind.Seat) Act(c, AnimCue.Sitting, false);
+            c.spot.Release(c.id);
+        }
+        c.spot = null;
+        c.sitWith = null;
+        c.mode = Mode.Follow;
+        c.arrived = true;
+        c.nextThink = Time.time;
     }
 
     private void LeaveSpot(Customer c)
@@ -198,6 +320,8 @@ public partial class CustomerManager
     {
         if (c.spot != null) c.spot.Release(c.id);
         c.spot = null;
+        c.sitWith = null;
+        if (c.group != null && c.group.benchSitter == c) c.group.benchSplit = false; // the others carry on alone
         if (strollers.Remove(c.id)) StrollerRpc(c.id, false); // the id may be used again
     }
 
