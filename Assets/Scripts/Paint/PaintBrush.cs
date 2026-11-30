@@ -347,7 +347,7 @@ public class PaintBrush : NetworkBehaviour
         else
         {
             var piece = t.GetComponentInParent<BuiltWallPiece>();
-            var panel = piece == null ? t.GetComponentInParent<StoreWallPanel>() : null;
+            var panel = piece == null ? WallKitRow.PanelOf(t) : null;
             var plot = piece != null ? piece.Plot : panel != null && panel.Plot != null ? panel.Plot
                      : mall != null ? mall.GetPlotAt(hit.point + hit.normal * 0.05f) : null;
             if (plot == null) plot = FindStorefrontOwner(t);

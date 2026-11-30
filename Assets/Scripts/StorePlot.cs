@@ -168,6 +168,8 @@ public class StorePlot : NetworkBehaviour
         new(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
     // Each wall panel's color, by its place in Wall Panels.
     private NetworkList<byte> wallPanelPaints;
+    // Each wall panel's wall kit (WallModule id, 0 = the plain panel), by its place in Wall Panels.
+    private NetworkList<byte> wallPanelKits;
 
     // The owners closed the store (doors shut, no customers). Separate from renovating.
     private readonly NetworkVariable<bool> closedByOwner =
@@ -255,6 +257,8 @@ public class StorePlot : NetworkBehaviour
             null, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         wallPanelPaints = new NetworkList<byte>(
             null, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        wallPanelKits = new NetworkList<byte>(
+            null, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         if (wallPanels != null)
             for (int i = 0; i < wallPanels.Length; i++) if (wallPanels[i] != null) wallPanels[i].Bind(this, i);
 
@@ -338,7 +342,10 @@ public class StorePlot : NetworkBehaviour
         frontPaints.OnListChanged += OnFrontPaintChanged;
         floorPaint.OnValueChanged += OnFloorPaintChanged;
         wallPanelPaints.OnListChanged += OnWallPanelPaintChanged;
+        wallPanelKits.OnListChanged += OnWallPanelKitsChanged;
         if (IsServer) while (wallPanelPaints.Count < (wallPanels?.Length ?? 0)) wallPanelPaints.Add(0);
+        if (IsServer) while (wallPanelKits.Count < (wallPanels?.Length ?? 0)) wallPanelKits.Add(0);
+        ApplyWallPanelKits();
         ApplyWallPanelPaint();
         RebuildBuiltWalls();
         ApplyFrontWall();
@@ -365,6 +372,7 @@ public class StorePlot : NetworkBehaviour
         frontPaints.OnListChanged -= OnFrontPaintChanged;
         floorPaint.OnValueChanged -= OnFloorPaintChanged;
         wallPanelPaints.OnListChanged -= OnWallPanelPaintChanged;
+        wallPanelKits.OnListChanged -= OnWallPanelKitsChanged;
         if (builtWallRoot != null) Destroy(builtWallRoot.gameObject);
         builtWallRoot = null;
         Changed -= OnAnyChange;
@@ -1447,6 +1455,123 @@ public class StorePlot : NetworkBehaviour
     }
 
     private void OnWallPanelPaintChanged(NetworkListEvent<byte> e) => ApplyWallPanelPaint();
+
+    /* ---- wall kits on the store's own walls (its wall panels) ---- */
+
+    /// <summary>A wall panel's kit (its WallModule id), 0 = the plain panel.</summary>
+    public int GetWallPanelKit(int index) =>
+        index >= 0 && index < wallPanelKits.Count ? wallPanelKits[index] : 0;
+
+    /// <summary>Its kit's name, or "plain wall".</summary>
+    public string GetWallPanelKitName(int index)
+    {
+        int id = GetWallPanelKit(index);
+        return id != 0 && FrontWallCatalog.TryGet(id, out var m) ? m.DisplayName : "plain wall";
+    }
+
+    /// <summary>Host: put a kit up on one wall panel (0: back to the plain panel).</summary>
+    public bool ServerTrySetWallPanelKit(int index, int moduleId)
+    {
+        if (!IsServer || !TryGetWallPanel(index, out _) || moduleId < 0 || moduleId > 255) return false;
+        if (moduleId != 0 && (!FrontWallCatalog.TryGet(moduleId, out var m) || !m.OnStoreWalls)) return false;
+        while (wallPanelKits.Count <= index) wallPanelKits.Add(0);
+        if (wallPanelKits[index] == moduleId) return false;
+        wallPanelKits[index] = (byte)moduleId;
+        return true;
+    }
+
+    private void OnWallPanelKitsChanged(NetworkListEvent<byte> e) => ApplyWallPanelKits();
+
+    private readonly Dictionary<int, int> shownPanelKits = new(); // panel → the kit its row was built from
+
+    private void ApplyWallPanelKits()
+    {
+        if (wallPanels == null) return;
+        for (int i = 0; i < wallPanels.Length; i++)
+        {
+            var panel = wallPanels[i];
+            if (panel == null) continue;
+            int id = GetWallPanelKit(i);
+            shownPanelKits.TryGetValue(i, out int shown);
+            if (id == shown && (id == 0) == (panel.KitRow == null)) continue;
+            shownPanelKits[i] = id;
+            if (id == 0 || !FrontWallCatalog.TryGet(id, out var prefab)) { panel.SetKitRow(null); continue; }
+            panel.SetKitRow(BuildPanelRow(prefab, panel));
+        }
+    }
+
+    // A kit tiled along a store wall panel: as many tiles as fit (each squeezed a little to fill the length),
+    // scaled to the wall's height, backs against the wall (the panel's back), facing into the store. The tiles
+    // are the wall now (walls layer, so things hang on them); a tile without colliders gets one box over the row.
+    private GameObject BuildPanelRow(WallModule prefab, StoreWallPanel panel)
+    {
+        Transform pt = panel.transform;
+        Quaternion facing = Quaternion.LookRotation(Vector3.ProjectOnPlane(pt.forward, Vector3.up).normalized, Vector3.up);
+        Vector3 along = facing * Vector3.right;
+        Vector3 size = pt.lossyScale; // the panel is a scaled cube: x long, y high, z thin
+        float length = Mathf.Abs(size.x), height = Mathf.Abs(size.y);
+        Vector3 back = pt.position - facing * Vector3.forward * (Mathf.Abs(size.z) * 0.5f); // the wall's face, middle
+
+        Quaternion fix = prefab.transform.localRotation;
+        Quaternion rot = facing * fix;
+        var first = MakeModuleCopy(prefab, back, rot);
+        Vector3 tile = WallModule.GeometryBoundsIn(first, back, facing).size;
+        if (tile.z > tile.x)
+        {
+            rot = facing * Quaternion.Euler(0f, 90f, 0f) * fix;
+            first.transform.rotation = rot;
+            tile = WallModule.GeometryBoundsIn(first, back, facing).size;
+        }
+        if (prefab.FlipTile)
+        {
+            rot = Quaternion.AngleAxis(180f, Vector3.up) * rot;
+            first.transform.rotation = rot;
+        }
+        if (tile.x < 1e-3f || tile.y < 1e-3f) { Destroy(first); return null; }
+
+        int count = Mathf.Max(1, Mathf.RoundToInt(length / tile.x));
+        float squeeze = length / (count * tile.x), step = length / count, heightScale = height / tile.y;
+        Vector3 localAlong = first.transform.InverseTransformDirection(along);
+        Vector3 localUp = first.transform.InverseTransformDirection(Vector3.up);
+        int axis = Biggest(localAlong), upAxis = Biggest(localUp);
+
+        var root = new GameObject($"{prefab.name} ({displayName} wall {panel.Index})");
+        root.transform.SetPositionAndRotation(back, facing);
+        root.transform.SetParent(pt.parent, true);
+        int layer = panel.gameObject.layer;
+        for (int i = 0; i < count; i++)
+        {
+            var copy = i == 0 ? first : MakeModuleCopy(prefab, back, rot);
+            copy.name = $"{prefab.name} tile {i + 1}";
+            if (copy.TryGetComponent<WallModule>(out var wm)) wm.IsReplacement = true;
+            foreach (var cut in copy.GetComponentsInChildren<CuttableWall>(true)) Destroy(cut); // no windows here (yet)
+            Vector3 scale = copy.transform.localScale;
+            scale[axis] *= squeeze;
+            if (upAxis != axis) scale[upAxis] *= heightScale;
+            copy.transform.localScale = scale;
+            // In place: centered on its stretch of the wall, standing on the floor, back to the wall.
+            Bounds b = WallModule.GeometryBoundsIn(copy, back, facing);
+            Vector3 want = new(-length * 0.5f + (i + 0.5f) * step, 0f, b.size.z * 0.5f);
+            Vector3 have = b.center;
+            Vector3 bottomNow = new(have.x, have.y - b.size.y * 0.5f, have.z);
+            Vector3 bottomWant = new(want.x, -height * 0.5f, want.z);
+            copy.transform.position += facing * (bottomWant - bottomNow);
+            copy.transform.SetParent(root.transform, true);
+            foreach (var t in copy.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
+        }
+        if (root.GetComponentsInChildren<Collider>(true).Length == 0)
+        {
+            Bounds all = WallModule.GeometryBoundsIn(root, back, facing);
+            var box = root.AddComponent<BoxCollider>();
+            box.center = all.center;
+            box.size = all.size;
+            root.layer = layer;
+        }
+        return root;
+    }
+
+    private static int Biggest(Vector3 v) =>
+        Mathf.Abs(v.x) >= Mathf.Abs(v.y) && Mathf.Abs(v.x) >= Mathf.Abs(v.z) ? 0 : Mathf.Abs(v.y) >= Mathf.Abs(v.z) ? 1 : 2;
 
     private void ApplyWallPanelPaint()
     {

@@ -1,0 +1,17 @@
+using UnityEngine;
+
+/// <summary>On a wall kit's row over a store wall panel: clicks and the brush find the panel through it.</summary>
+public class WallKitRow : MonoBehaviour
+{
+    public StoreWallPanel Panel;
+
+    /// <summary>The panel under a collider: the panel itself, or a kit row over it.</summary>
+    public static StoreWallPanel PanelOf(Transform t)
+    {
+        if (t == null) return null;
+        var panel = t.GetComponentInParent<StoreWallPanel>();
+        if (panel != null) return panel;
+        var row = t.GetComponentInParent<WallKitRow>();
+        return row != null ? row.Panel : null;
+    }
+}

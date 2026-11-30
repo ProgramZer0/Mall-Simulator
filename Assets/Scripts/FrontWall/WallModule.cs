@@ -38,6 +38,12 @@ public class WallModule : MonoBehaviour
     [Tooltip("(When Tile is off.) Stretch it to the length and height of the section it replaces (its " +
              "thickness stays). Off: it keeps its own size and is only centered on the section.")]
     [SerializeField] private bool fitToSection = true;
+    [Header("Where its kit can go")]
+    [Tooltip("On a storefront section.")]
+    [SerializeField] private bool onStorefront = true;
+    [Tooltip("On the store's own walls (its Wall Panels, made by Make Wall Panels): tiled along each wall, scaled to " +
+             "its height, back against the wall. Each wall is changed on its own.")]
+    [SerializeField] private bool onStoreWalls;
 
     public int ModuleId => moduleId;
     public string DisplayName => displayName;
@@ -47,6 +53,8 @@ public class WallModule : MonoBehaviour
     public bool FitToSection => fitToSection;
     public bool Tile => tile;
     public bool FlipTile => flipTile;
+    public bool OnStorefront => onStorefront;
+    public bool OnStoreWalls => onStoreWalls;
 
     /// <summary>
     /// Make a store's plain storefront wall (a CuttableWall in its Storefront Walls) a section front wall
