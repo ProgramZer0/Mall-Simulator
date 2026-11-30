@@ -269,6 +269,6 @@ MonoBehaviour:
     pickupClip: {fileID: 0}
     placeClip: {fileID: 0}
   keepName: 0
-  autoName: Wall Kit
+  autoName: Wooden Stakes Wall Kit
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
