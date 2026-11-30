@@ -84,17 +84,16 @@ public partial class CustomerManager
         if (g.benchSplit) return false; // already split over a bench
         int free = s.FreeCount;
         if (free <= 0) return false;
+        // Adults sit; children never do (they stand by whoever they're with).
         var party = new List<Customer>();
         foreach (var m in g.members)
-            if (m != leader && Root(m) == leader && m.mode == Mode.Follow) party.Add(m);
-        party.Sort((a, b) => b.child.CompareTo(a.child)); // children sit first
+            if (m != leader && !m.child && Root(m) == leader && m.mode == Mode.Follow) party.Add(m);
         var sitters = new List<Customer> { leader };
         var standing = new List<Customer>();
         foreach (var m in party) (sitters.Count < free ? sitters : standing).Add(m);
 
-        // Someone standing to take the others off? (Only children left over: they just stand by.)
-        Customer other = null;
-        foreach (var m in standing) if (!m.child) { other = m; break; }
+        // An adult left standing goes off for a while (with any children following them).
+        Customer other = standing.Count > 0 ? standing[0] : null;
 
         if (!GoToSpot(leader, s)) return false;
         for (int i = 1; i < sitters.Count; i++)
@@ -117,7 +116,7 @@ public partial class CustomerManager
             g.benchStand = StandSpot(s.Point(0).position);
             other.follow = null;
             other.partyStore = null;
-            foreach (var m in standing) if (m != other && m.child) m.follow = other; // the children left go with them
+            foreach (var m in standing) if (m != other) m.follow = other; // the other adults left go with them
             other.mode = Mode.Wander;
             PickGoal(other);
             Log(leader, $"group sits at '{s.name}' ({sitters.Count} of {party.Count + 1}): #{other.id} takes the rest off, back in {g.benchMeetBy - Time.time:0} s");
