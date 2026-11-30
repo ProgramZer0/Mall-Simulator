@@ -562,6 +562,10 @@ public partial class CustomerManager : NetworkBehaviour
         public int handed;             // things in their basket that others in the group handed them to pay for
         public StorePlot waitFor;      // the store they're waiting outside of
         public bool meeting;           // a family that split: waiting at the meeting spot
+        public byte seatPhase;         // a seat: 0 walking up, 1 turning round, 2 sitting down, 3 sat, 4 getting up
+        public float seatStart;
+        public Vector3 seatFrom, seatTo;
+        public bool seatThenFollow;    // getting up: back to following (sat with their group), else on their way
         public Customer sitWith;       // sitting with their group: whoever they sat down with (up when they get up)
         public StorePlot partyStore;   // (leading a party) the store they're in, and how it's going for them
         public float partyMood;
@@ -743,7 +747,11 @@ public partial class CustomerManager : NetworkBehaviour
             GatherPlayers();
         }
         using (WalkMarker.Auto())
-            foreach (var c in customers) Walk(c, dt);
+            foreach (var c in customers)
+            {
+                Walk(c, dt);
+                if (c.seatPhase is 1 or 2 or 4 && c.mode == Mode.AtSpot) SeatMotion(c, dt);
+            }
 
         // Decisions, a few customers a frame, within the budget.
         var thinking = ThinkMarker.Auto();
@@ -1504,7 +1512,7 @@ public partial class CustomerManager : NetworkBehaviour
         float maxStep = 1.2f * dt;
         foreach (var c in customers)
         {
-            if (!c.arrived) continue;
+            if (!c.arrived || c.seatPhase != 0) continue; // (sat, or sitting down: they stay on their seat)
             if ((c.mode == Mode.ToQueue || c.mode == Mode.Queued) && float.IsFinite(c.queueSpot.x))
             {
                 // In line: hold their place (others ease away from them instead), stepping back if moved off it.
