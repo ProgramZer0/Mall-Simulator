@@ -1142,10 +1142,10 @@ public partial class CustomerManager : NetworkBehaviour
             float total = FlatDistance(start, end), full = Vector3.Distance(start, end);
             float flatSpeed = full > 1e-3f ? escalator.Speed * total / full : escalator.Speed;
             Vector3 here = new(c.pos.x, end.y, c.pos.z);
-            Vector3 next = Vector3.MoveTowards(here, end, flatSpeed * dt);
-            float done = total > 1e-3f ? 1f - FlatDistance(next, end) / total : 1f;
-            next.y = escalator.SurfaceY(next, Mathf.Lerp(start.y, end.y, done));
-            c.pos = next;
+            Vector3 ride = Vector3.MoveTowards(here, end, flatSpeed * dt);
+            float done = total > 1e-3f ? 1f - FlatDistance(ride, end) / total : 1f;
+            ride.y = escalator.SurfaceY(ride, Mathf.Lerp(start.y, end.y, done));
+            c.pos = ride;
             Vector3 flat = end - c.pos;
             flat.y = 0f;
             if (flat.sqrMagnitude > 1e-4f) c.yaw = Mathf.LerpAngle(c.yaw, Quaternion.LookRotation(flat).eulerAngles.y, 1f - Mathf.Exp(-dt * 8f));
