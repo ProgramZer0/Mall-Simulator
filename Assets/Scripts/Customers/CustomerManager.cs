@@ -1215,7 +1215,11 @@ public partial class CustomerManager : NetworkBehaviour
         Vector3 next = c.pos + step;
         float along = left > 1e-4f ? Mathf.Clamp01(Vector3.Dot(step, dir) / left) : 1f;
         next.y = Mathf.Lerp(c.pos.y, to.y, along); // height follows the path (stairs, ramps)
-        if (NavMesh.Raycast(c.pos, next, out var hit, CustomerNavMesh.CustomerMask))
+        // Blocked right where they stand, yet the step lands on their floor: they're grazing an edge the path
+        // runs along (a path hugs corners, e.g. onto an escalator by its kept-out steps). Not a wall: step on.
+        // (Every 2 s they were "stuck" there, until the nudge.)
+        if (NavMesh.Raycast(c.pos, next, out var hit, CustomerNavMesh.CustomerMask) &&
+            !(hit.distance < 0.03f && NavMesh.SamplePosition(next, out _, 0.05f, CustomerNavMesh.CustomerMask)))
         {
             // Hit an edge (a wall, a shelf corner): slide along it instead of stopping.
             Vector3 slide = Vector3.ProjectOnPlane(step, hit.normal);
@@ -3215,8 +3219,9 @@ public partial class CustomerManager : NetworkBehaviour
             Log(c, $"is INSIDE a No Walk / staff area at {c.pos:F1} ({c.mode}, corner {c.corner}/{c.corners.Count}, " +
                    $"squeezing {Time.time < c.squeezeUntil}, riding {c.riding})");
         for (int i = Mathf.Max(1, c.corner); i < c.corners.Count; i++)
-            if (NavMesh.Raycast(c.corners[i - 1], c.corners[i], out var hit, CustomerNavMesh.CustomerMask) &&
-                FlatDistance(hit.position, c.corners[i]) > 0.3f)
+            if (!Escalator.TryRide(c.corners[i - 1], c.corners[i], out _) && // an escalator's link isn't on the floor
+                NavMesh.Raycast(c.corners[i - 1], c.corners[i], out var hit, CustomerNavMesh.CustomerMask) &&
+                hit.distance > 0.05f && FlatDistance(hit.position, c.corners[i]) > 0.3f)
             {
                 Log(c, $"path crosses floor customers can't use: {c.corners[i - 1]:F1} → {c.corners[i]:F1}, blocked at {hit.position:F1}");
                 break;

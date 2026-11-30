@@ -29,6 +29,9 @@ public class Escalator : MonoBehaviour
     [SerializeField, Min(0.05f)] private float speed = 0.6f;
     [Tooltip("How wide the way across is for customers (meters).")]
     [SerializeField, Min(0.3f)] private float width = 1f;
+    [Tooltip("Customers get on and off this far out from Bottom and Top (meters, along the escalator), on the landing " +
+             "and clear of the steps' edge.")]
+    [SerializeField, Min(0f)] private float landingOffset = 0.4f;
     [Tooltip("Optional: a looping hum/rumble, played from the middle of the steps (3D).")]
     [SerializeField] private AudioClip humLoop;
     [SerializeField, Range(0f, 1f)] private float humVolume = 0.4f;
@@ -79,8 +82,13 @@ public class Escalator : MonoBehaviour
     {
         if (bottom == null || top == null) return;
         if (NavMesh.IsLinkValid(link)) NavMesh.RemoveLink(link);
-        startOnFloor = NavMesh.SamplePosition(Start, out var s, 2f, CustomerNavMesh.CustomerMask);
-        endOnFloor = NavMesh.SamplePosition(End, out var e, 2f, CustomerNavMesh.CustomerMask);
+        // A little out from the steps (onto the landing proper), so the link's ends aren't on the very edge of
+        // the steps' kept-out floor: a path onto it then ran along that edge and customers snagged there.
+        Vector3 dir = End - Start;
+        dir.y = 0f;
+        dir = dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector3.zero;
+        startOnFloor = NavMesh.SamplePosition(Start - dir * landingOffset, out var s, 2f, CustomerNavMesh.CustomerMask);
+        endOnFloor = NavMesh.SamplePosition(End + dir * landingOffset, out var e, 2f, CustomerNavMesh.CustomerMask);
         linkStart = startOnFloor ? s.position : Start;
         linkEnd = endOnFloor ? e.position : End;
         link = NavMesh.AddLink(new NavMeshLinkData
