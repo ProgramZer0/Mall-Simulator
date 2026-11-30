@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1935de5f9b8ced64eac44570e09d675c, type: 3}
+  m_Name: Party Planner
+  m_EditorClassIdentifier: Assembly-CSharp::CustomerPersonality
+  displayName: Party Planner
+  description: Stocking up for a party: drinks, snacks, sodas. Buys lots of cheap things.
+  spawnWeight: 0.6
+  bystander: 0
+  likes:
+  - category: Liquor
+    weight: 1.8
+  - category: Snacks
+    weight: 1.5
+  - category: Sodas
+    weight: 1.2
+  - category: Food Drinks
+    weight: 1.0
+  otherThings: 0.15
+  priceSensitivity: 1.4
+  exoticLove: 0.6
+  looksMatter: 0.6
+  curiosity: 0.15
+  colorTastes:
+  - color: White
+  - color: Charcoal
+  - color: Red
+    weight: 0.3
+  - color: Orange
+    weight: 0.3
+  - color: Yellow
+    weight: 0.3
+  - color: Green
+  - color: Teal
+  - color: Blue
+  - color: Purple
+  - color: Pink
+  - color: Brown
+  - color: Beige
+  - color: Magenta
+  - color: Lavender
+  - color: Gold
+  - color: Silver
+  - color: DeepBlue
+  - color: Turqours
+  knowsTheMall: 0.6
+  budgetDollars: {x: 30, y: 220}
+  wantItems: {x: 2, y: 6}
+  shopliftChance: 0.03
+  cashChance: 0.6
+  shirtColor: {r: 0, g: 0, b: 0, a: 0}
+  pantsColor: {r: 0, g: 0, b: 0, a: 0}
+  outfitVariation: 0.06

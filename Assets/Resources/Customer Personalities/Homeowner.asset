@@ -17,7 +17,7 @@ MonoBehaviour:
   spawnWeight: 1
   bystander: 0
   likes:
-  - category: Appliance
+  - category: Appliances
     weight: 1.5
   otherThings: 0.2
   priceSensitivity: 1.2

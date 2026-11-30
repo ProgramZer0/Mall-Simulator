@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1935de5f9b8ced64eac44570e09d675c, type: 3}
+  m_Name: Home Cook
+  m_EditorClassIdentifier: Assembly-CSharp::CustomerPersonality
+  displayName: Home Cook
+  description: Loves the kitchen: pans, pots, food, and the odd appliance.
+  spawnWeight: 0.8
+  bystander: 0
+  likes:
+  - category: Kitchenware
+    weight: 1.8
+  - category: Food Drinks
+    weight: 1.0
+  - category: Appliances
+    weight: 0.8
+  otherThings: 0.15
+  priceSensitivity: 1.2
+  exoticLove: 0.5
+  looksMatter: 0.8
+  curiosity: 0.15
+  colorTastes:
+  - color: White
+    weight: 0.3
+  - color: Charcoal
+  - color: Red
+    weight: 0.3
+  - color: Orange
+  - color: Yellow
+  - color: Green
+  - color: Teal
+    weight: 0.2
+  - color: Blue
+  - color: Purple
+  - color: Pink
+  - color: Brown
+  - color: Beige
+  - color: Magenta
+  - color: Lavender
+  - color: Gold
+  - color: Silver
+  - color: DeepBlue
+  - color: Turqours
+  knowsTheMall: 0.6
+  budgetDollars: {x: 30, y: 350}
+  wantItems: {x: 1, y: 4}
+  shopliftChance: 0.02
+  cashChance: 0.5
+  shirtColor: {r: 0, g: 0, b: 0, a: 0}
+  pantsColor: {r: 0, g: 0, b: 0, a: 0}
+  outfitVariation: 0.06

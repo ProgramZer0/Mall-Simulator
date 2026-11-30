@@ -16,7 +16,12 @@ MonoBehaviour:
   kind: 2
   spawnWeight: 1
   size: {x: 2, y: 2}
-  personalities: []
+  personalities:
+  - {fileID: 11400000, guid: 9446a80c49784ee281d3c6bb19c1a970, type: 2}
+  - {fileID: 11400000, guid: d32e7b6a44d54254a4c220ea3d1e3886, type: 2}
+  - {fileID: 11400000, guid: cd40254913914871a1d60291475ee705, type: 2}
+  - {fileID: 11400000, guid: f9d4834832964ccb8e1183944b7fe317, type: 2}
+  - {fileID: 11400000, guid: 32a768bd95304dc88733b9f1d789ff1c, type: 2}
   adults: {x: 1, y: 2}
   children: {x: 1, y: 2}
   childPersonalities:
