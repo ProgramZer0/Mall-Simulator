@@ -15787,6 +15787,10 @@ MonoBehaviour:
   strollerTurn: {x: 0, y: 0, z: 0}
   benchSplitSeconds: {x: 40, y: 90}
   benchWaitSeconds: 90
+  seatApproach: 0.55
+  sitTurnSpeed: 300
+  sitDownSeconds: 0.7
+  standUpSeconds: 0.7
   happyAbove: 0.4
   unhappyBelow: 0
   moodSeconds: 90

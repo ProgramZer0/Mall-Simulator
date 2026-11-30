@@ -24,9 +24,7 @@ public partial class CustomerManager
              "the parent faces, then turned by this. E.g. (0, 180, 0), or (0, 90, 0).")]
     [SerializeField] private Vector3 strollerTurn = Vector3.zero;
 
-    [Tooltip("After a store, customers walk Happy (satisfaction at least this) or Unhappy (below Unhappy Below) for " +
-             "Mood Seconds: the Happy / Unhappy Bools. Satisfaction: about +0.25 a thing bought, +0.2 for paying, " +
-             "minus for sold out, too dear, waiting.")]
+
     [Tooltip("A group at a bench without a seat for each of them: those who can't sit go off for this long " +
              "(seconds, random between), then come back to the bench.")]
     [SerializeField] private Vector2 benchSplitSeconds = new(40f, 90f);
@@ -43,6 +41,9 @@ public partial class CustomerManager
     [SerializeField, Min(0f)] private float sitDownSeconds = 0.7f;
     [Tooltip("How long getting up takes (seconds): Sitting goes off, and they're eased forward off the seat.")]
     [SerializeField, Min(0f)] private float standUpSeconds = 0.7f;
+    [Tooltip("After a store, customers walk Happy (satisfaction at least this) or Unhappy (below Unhappy Below) for " +
+         "Mood Seconds: the Happy / Unhappy Bools. Satisfaction: about +0.25 a thing bought, +0.2 for paying, " +
+         "minus for sold out, too dear, waiting.")]
     [SerializeField] private float happyAbove = 0.4f;
     [SerializeField] private float unhappyBelow = 0f;
     [SerializeField, Min(0f)] private float moodSeconds = 90f;
