@@ -140,6 +140,28 @@ public class Escalator : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// The height of the escalator's surface under a point (what someone riding it stands on), else the
+    /// straight-line height given: the steps run flat at each end before they tilt, so a straight line
+    /// from landing to landing dips under them there (riders vanished into the steps).
+    /// </summary>
+    public float SurfaceY(Vector3 p, float lineY)
+    {
+        float lo = Mathf.Min(Start.y, End.y) - 0.3f, hi = Mathf.Max(Start.y, End.y) + 0.3f;
+        int n = Physics.RaycastNonAlloc(new Vector3(p.x, lineY + 1.5f, p.z), Vector3.down, surfaceHits, 3f, ~0,
+                                        QueryTriggerInteraction.Ignore);
+        float best = float.NegativeInfinity;
+        for (int i = 0; i < n; i++)
+        {
+            var h = surfaceHits[i];
+            if (h.collider is CharacterController || h.collider.attachedRigidbody != null) continue; // a player, a cart
+            if (h.point.y > best) best = h.point.y; // the top one (the steps, not the floor under them)
+        }
+        return best > float.NegativeInfinity ? Mathf.Clamp(best, lo, hi) : lineY;
+    }
+
+    private static readonly RaycastHit[] surfaceHits = new RaycastHit[8];
+
     public Bounds StepsBounds => steps != null ? steps.bounds : new Bounds(transform.position, Vector3.zero);
 
     /// <summary>Is this stretch of a path (From → To) this escalator's way across? (Customers ride it.)</summary>
