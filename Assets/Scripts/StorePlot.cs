@@ -103,6 +103,9 @@ public class StorePlot : NetworkBehaviour
     [Tooltip("The store's floor renderers, painted with the paint brush (2). The floor's collider must be " +
              "on the same object or a child of it, so clicks find it. Leave empty if the floor can't be painted.")]
     [SerializeField] private Renderer[] floorRenderers;
+    [Tooltip("The store's own walls as paintable panels (each its own color). Made by Tools > Mall Sim > Stores > " +
+             "Make Wall Panels: no need to fill this by hand.")]
+    [SerializeField] private StoreWallPanel[] wallPanels = new StoreWallPanel[0];
 
     [Header("Doors")]
     [Tooltip("Door objects for this store (e.g. the door inside each doorway). With a DoorMotion they " +
@@ -163,6 +166,8 @@ public class StorePlot : NetworkBehaviour
     private NetworkList<int> frontPaints;
     private readonly NetworkVariable<byte> floorPaint =
         new(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+    // Each wall panel's color, by its place in Wall Panels.
+    private NetworkList<byte> wallPanelPaints;
 
     // The owners closed the store (doors shut, no customers). Separate from renovating.
     private readonly NetworkVariable<bool> closedByOwner =
@@ -248,6 +253,10 @@ public class StorePlot : NetworkBehaviour
             null, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         frontPaints = new NetworkList<int>(
             null, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        wallPanelPaints = new NetworkList<byte>(
+            null, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        if (wallPanels != null)
+            for (int i = 0; i < wallPanels.Length; i++) if (wallPanels[i] != null) wallPanels[i].Bind(this, i);
 
         // Walls the owners built in edit mode.
         builtWalls = new NetworkList<BuiltWall>(
@@ -328,6 +337,9 @@ public class StorePlot : NetworkBehaviour
         builtWalls.OnListChanged += OnBuiltWallsChanged;
         frontPaints.OnListChanged += OnFrontPaintChanged;
         floorPaint.OnValueChanged += OnFloorPaintChanged;
+        wallPanelPaints.OnListChanged += OnWallPanelPaintChanged;
+        if (IsServer) while (wallPanelPaints.Count < (wallPanels?.Length ?? 0)) wallPanelPaints.Add(0);
+        ApplyWallPanelPaint();
         RebuildBuiltWalls();
         ApplyFrontWall();
         ApplyFloorPaint();
@@ -352,6 +364,7 @@ public class StorePlot : NetworkBehaviour
         builtWalls.OnListChanged -= OnBuiltWallsChanged;
         frontPaints.OnListChanged -= OnFrontPaintChanged;
         floorPaint.OnValueChanged -= OnFloorPaintChanged;
+        wallPanelPaints.OnListChanged -= OnWallPanelPaintChanged;
         if (builtWallRoot != null) Destroy(builtWallRoot.gameObject);
         builtWallRoot = null;
         Changed -= OnAnyChange;
@@ -1411,6 +1424,37 @@ public class StorePlot : NetworkBehaviour
         if (IsServer && PaintPalette.IsValid(id)) floorPaint.Value = id;
     }
 
+    /// <summary>A wall panel's paint color (0 = its own).</summary>
+    public byte GetWallPanelPaint(int index) =>
+        index >= 0 && index < wallPanelPaints.Count ? wallPanelPaints[index] : (byte)0;
+
+    public bool TryGetWallPanel(int index, out StoreWallPanel panel)
+    {
+        panel = wallPanels != null && index >= 0 && index < wallPanels.Length ? wallPanels[index] : null;
+        return panel != null && panel.isActiveAndEnabled;
+    }
+
+    public void ServerPaintWallPanel(int index, byte id)
+    {
+        if (!IsServer || !PaintPalette.IsValid(id) || wallPanels == null || index < 0 || index >= wallPanels.Length) return;
+        while (wallPanelPaints.Count <= index) wallPanelPaints.Add(0);
+        wallPanelPaints[index] = id;
+    }
+
+    public void PreviewWallPanelPaint(int index, byte id)
+    {
+        if (TryGetWallPanel(index, out var p)) p.Apply(id);
+    }
+
+    private void OnWallPanelPaintChanged(NetworkListEvent<byte> e) => ApplyWallPanelPaint();
+
+    private void ApplyWallPanelPaint()
+    {
+        if (wallPanels == null) return;
+        for (int i = 0; i < wallPanels.Length; i++)
+            if (wallPanels[i] != null) wallPanels[i].Apply(GetWallPanelPaint(i));
+    }
+
     private void OnFrontPaintChanged(NetworkListEvent<int> e) => ApplyFrontPaint();
     private void OnFloorPaintChanged(byte before, byte now) => ApplyFloorPaint();
 
@@ -1426,6 +1470,7 @@ public class StorePlot : NetworkBehaviour
     {
         ApplyFrontPaint();
         ApplyFloorPaint();
+        ApplyWallPanelPaint();
     }
 
     private void ApplyFrontPaint() => ApplyFrontPaint(-1, 0, 0);
@@ -2566,6 +2611,10 @@ public class StorePlot : NetworkBehaviour
             foreach (var w in walls)
                 if (w != null) w.SetActive(!open);
         }
+        // Wall panels on false walls go with them.
+        if (wallPanels != null)
+            foreach (var p in wallPanels)
+                if (p != null && p.showWith != null) p.gameObject.SetActive(p.showWith.activeSelf);
     }
 
     /// <summary>For-sale walls while unowned; owner-only visuals for the owner's screen only.</summary>
