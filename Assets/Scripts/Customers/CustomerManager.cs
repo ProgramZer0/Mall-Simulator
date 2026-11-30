@@ -1238,7 +1238,8 @@ public partial class CustomerManager : NetworkBehaviour
 
         // Stuck (wedged on a corner, in a crowd): no less path left for 2 s → a new path from here.
         float pathLeft = FlatDistance(c.pos, c.corners[c.corner]) + RemainingAfter(c);
-        if (pathLeft < c.bestLeft - 0.3f) { c.bestLeft = pathLeft; c.stuckSince = Time.time; c.stuckRepaths = 0; }
+        if (c.bestLeft == float.MaxValue) { c.bestLeft = pathLeft; c.stuckSince = Time.time; } // a new path: where they start
+        else if (pathLeft < c.bestLeft - 0.3f) { c.bestLeft = pathLeft; c.stuckSince = Time.time; c.stuckRepaths = 0; } // real progress
         else if (Time.time - c.stuckSince > 2f)
         {
             stuckEvents++;
