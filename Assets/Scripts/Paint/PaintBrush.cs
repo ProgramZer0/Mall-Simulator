@@ -54,7 +54,7 @@ public class PaintBrush : NetworkBehaviour
     private bool wheelOpen;
     private byte wheelHover;
 
-    private enum Kind { None, Item, Wall, Front, Floor }
+    private enum Kind { None, Item, Wall, Front, Floor, Panel } // Panel: a store's own wall (targetZone: which)
     private Kind targetKind;
     private ItemPickupNet targetItem;
     private int targetZone;
@@ -193,6 +193,7 @@ public class PaintBrush : NetworkBehaviour
                 break;
             case Kind.Front: targetPlot.PreviewFrontPaint(targetModule, targetZone, color); break;
             case Kind.Floor: targetPlot.PreviewFloorPaint(color); break;
+            case Kind.Panel: targetPlot.PreviewWallPanelPaint(targetZone, color); break;
         }
     }
 
@@ -215,6 +216,7 @@ public class PaintBrush : NetworkBehaviour
                 break;
             case Kind.Front:
             case Kind.Floor:
+            case Kind.Panel:
                 if (previewPlot != null) previewPlot.ShowPaint();
                 break;
         }
@@ -345,7 +347,9 @@ public class PaintBrush : NetworkBehaviour
         else
         {
             var piece = t.GetComponentInParent<BuiltWallPiece>();
-            var plot = piece != null ? piece.Plot : mall != null ? mall.GetPlotAt(hit.point + hit.normal * 0.05f) : null;
+            var panel = piece == null ? t.GetComponentInParent<StoreWallPanel>() : null;
+            var plot = piece != null ? piece.Plot : panel != null && panel.Plot != null ? panel.Plot
+                     : mall != null ? mall.GetPlotAt(hit.point + hit.normal * 0.05f) : null;
             if (plot == null) plot = FindStorefrontOwner(t);
             if (plot == null) return;
             if (!plot.IsAuthorized(OwnerClientId)) { prompt = "Not your store"; return; }
@@ -359,6 +363,15 @@ public class PaintBrush : NetworkBehaviour
                 current = wall.paint;
                 fee = palette.WallFee(wall.Length);
                 what = $"Wall ({wall.Length:0.0} m)";
+            }
+            else if (panel != null && panel.Plot == plot && panel.Index >= 0)
+            {
+                targetKind = Kind.Panel;
+                targetZone = panel.Index;
+                targetObject = panel.gameObject;
+                current = plot.GetWallPanelPaint(panel.Index);
+                fee = palette.WallFee(panel.Length);
+                what = $"Wall ({panel.Length:0.0} m)";
             }
             else if (plot.TryGetFrontZoneAt(t, hit.point, out targetModule, out targetZone, out string part))
             {
@@ -434,6 +447,7 @@ public class PaintBrush : NetworkBehaviour
             case Kind.Wall: RequestPaintWallRpc(targetPlot.PlotId, targetWall.id, color); break;
             case Kind.Front: RequestPaintFrontRpc(targetPlot.PlotId, targetModule, targetZone, color); break;
             case Kind.Floor: RequestPaintFloorRpc(targetPlot.PlotId, color); break;
+            case Kind.Panel: RequestPaintPanelRpc(targetPlot.PlotId, targetZone, color); break;
         }
     }
 
@@ -503,6 +517,19 @@ public class PaintBrush : NetworkBehaviour
         if (!ServerPay(palette.FloorFee)) { DLog("Host: can't pay."); return; }
         plot.ServerPaintFloor(paint);
         DLog($"Host: painted the floor {PaintPalette.NameOf(paint)}.");
+    }
+
+    [Rpc(SendTo.Server)]
+    private void RequestPaintPanelRpc(int plotId, int index, byte paint, RpcParams rpcParams = default)
+    {
+        if (MallManager.Instance == null || !MallManager.Instance.TryGetPlot(plotId, out var plot)) { DLog($"Host: store {plotId} not found."); return; }
+        if (!plot.TryGetWallPanel(index, out var panel)) { DLog($"Host: wall panel {index} not found."); return; }
+        if (plot.GetWallPanelPaint(index) == paint) { DLog($"Host: wall panel {index} is already {PaintPalette.NameOf(paint)}."); return; }
+        if (!ServerCanPaint(rpcParams, plot, paint, panel.transform.position, out var palette, panel.Length * 0.5f)) return;
+        if (!ColorRules.AllowsPlain(paint, Team, out string why)) { DLog($"Host: not allowed: {why}."); return; }
+        if (!ServerPay(palette.WallFee(panel.Length))) { DLog("Host: can't pay."); return; }
+        plot.ServerPaintWallPanel(index, paint);
+        DLog($"Host: painted wall panel {index} {PaintPalette.NameOf(paint)}.");
     }
 
     // The sender is this player, the store is theirs (and not being edited), the color is real, and
