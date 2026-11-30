@@ -35,6 +35,8 @@ public class StoreAppealSettings : MonoBehaviour
 
     [Header("Customers")]
     public List<CustomerPersonality> personalities = new();
+    [Tooltip("Also use every personality in Resources/Customer Personalities that isn't in the list above.")]
+    public bool alsoFromResources = true;
 
     [Serializable]
     public class RarityScore
@@ -172,13 +174,16 @@ public class StoreAppealSettings : MonoBehaviour
         }
         Instance = this;
 
-        // None set up yet: use the test ones (Resources/Customer Personalities) so customers can come.
+        // Every personality in Resources/Customer Personalities joins the list too (Also From Resources), so a
+        // new one only has to be made there.
         personalities.RemoveAll(p => p == null);
-        if (personalities.Count == 0)
+        if (alsoFromResources || personalities.Count == 0)
         {
-            personalities.AddRange(Resources.LoadAll<CustomerPersonality>("Customer Personalities"));
-            if (personalities.Count > 0)
-                Debug.Log($"[StoreAppealSettings] No Personalities set: using the {personalities.Count} test ones in " +
+            int before = personalities.Count;
+            foreach (var p in Resources.LoadAll<CustomerPersonality>("Customer Personalities"))
+                if (p != null && !personalities.Contains(p)) personalities.Add(p);
+            if (personalities.Count > before)
+                Debug.Log($"[StoreAppealSettings] {personalities.Count - before} personalities added from " +
                           "Resources/Customer Personalities.", this);
         }
     }

@@ -4,7 +4,8 @@ rows = list(csv.DictReader(open(SRC, encoding='utf-8-sig')))
 cols = list(rows[0].keys())
 
 TIER_MULT = {'Cheap':1.0,'Basic':1.6,'Standard':2.5,'Advanced':4.0,'Luxury':7.0}
-TIER_MARGIN = {'Cheap':1.7,'Basic':1.8,'Standard':1.9,'Advanced':2.0,'Luxury':2.2}
+TIER_MARGIN = {'Cheap':2.4,'Basic':2.5,'Standard':2.6,'Advanced':2.8,'Luxury':3.0}  # MSRP at least 2.4x cost, more in higher tiers
+MIN_MARGIN = 2.4
 TIER_DELIV = {'Cheap':45,'Basic':60,'Standard':75,'Advanced':90,'Luxury':120}
 BRANDS = {'Captura':('Advanced',1.15,'Captura franchise line'), 'Persona':('Advanced',1.1,'Persona franchise line'),
           'Shanne':('Standard',1.0,'Shanne brand line (no franchise)'), 'Addis':('Advanced',1.3,'Addis franchise (rare)')}
@@ -20,9 +21,9 @@ def tier_of(cs):
 
 def msrp_round(x):
     if x < 1: return round(x*4)/4
-    if x < 10: return math.floor(x)+0.99 if x-math.floor(x)>0.2 else max(0.99, math.floor(x)-0.01)
-    if x < 100: return round(x)-0.01 if round(x)>x-0.5 else round(x)+0.99
-    return round(x/5)*5 - 0.01
+    if x < 10: return math.ceil(x) - 0.01
+    if x < 100: return math.ceil(x) - 0.01
+    return math.ceil(x/5)*5 - 0.01
 
 # Cheap-tier wholesale cost (dollars per one) and margin group, by type keyword (first match wins).
 BASE = [
@@ -62,8 +63,9 @@ NAMED = {  # by item name: cheap-tier cost, group
  'Office Table':(70,'furniture'),'Side Table':(30,'furniture'),'Toy':(25,'toys'),'Air Hockey':(250,'furniture'),
  'Training Item':(180,'sports'),
 }
-MARGIN_GROUP = {'clothing':1.0,'shoes':1.0,'cosmetics':1.25,'electronics':0.75,'food':0.9,'accessories':1.05,'toys':1.0,
-                'sports':0.95,'hardware':0.9,'kitchen':0.95,'misc':1.0,'books':1.05,'furniture':0.95}
+# Only ever raises the margin (MSRP stays at least 2.4x): cosmetics, books and bags run a little richer.
+MARGIN_GROUP = {'clothing':1.0,'shoes':1.0,'cosmetics':1.15,'electronics':1.0,'food':1.0,'accessories':1.05,'toys':1.0,
+                'sports':1.0,'hardware':1.0,'kitchen':1.0,'misc':1.0,'books':1.05,'furniture':1.0}
 # Store fixtures: what players pay (customers don't buy them). MSRP: resale between players (cost x 1.25).
 FIXTURES = {
  'Shelf 1':(120,90),'Shelf 2':(80,90),'Shelf 3':(50,75),'Shelf 4':(70,75),'Shelf 5':(40,60),'Shelf 6':(250,120),
@@ -119,7 +121,8 @@ for r in rows:
     if rare: mult *= 1.5; margin *= 1.15
     cost = base * mult
     price = max(1, int(round(cost)))
-    msrp = msrp_round(max(price * margin, price + 0.5))
+    margin = max(MIN_MARGIN, margin)
+    msrp = msrp_round(price * margin)
     # delivery: by tier, size and kind
     dl = TIER_DELIV[tier] if not brand else 90
     sc = r['size_class']

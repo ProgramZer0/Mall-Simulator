@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1935de5f9b8ced64eac44570e09d675c, type: 3}
+  m_Name: Bookworm
+  m_EditorClassIdentifier: Assembly-CSharp::CustomerPersonality
+  displayName: Bookworm
+  description: Browses slowly, buys books and odd little things. Notices a nice store.
+  spawnWeight: 0.6
+  bystander: 0
+  likes:
+  - category: books
+    weight: 2
+  - category: Random
+    weight: 0.6
+  otherThings: 0.2
+  priceSensitivity: 1.3
+  exoticLove: 0.8
+  looksMatter: 1.2
+  curiosity: 0.3
+  colorTastes:
+  - color: White
+  - color: Charcoal
+  - color: Red
+  - color: Orange
+  - color: Yellow
+  - color: Green
+  - color: Teal
+  - color: Blue
+  - color: Purple
+  - color: Pink
+  - color: Brown
+    weight: 0.4
+  - color: Beige
+    weight: 0.4
+  - color: Magenta
+  - color: Lavender
+  - color: Gold
+  - color: Silver
+  - color: DeepBlue
+    weight: 0.3
+  - color: Turqours
+  knowsTheMall: 0.4
+  budgetDollars: {x: 15, y: 90}
+  wantItems: {x: 1, y: 4}
+  shopliftChance: 0.01
+  cashChance: 0.6
+  shirtColor: {r: 0, g: 0, b: 0, a: 0}
+  pantsColor: {r: 0, g: 0, b: 0, a: 0}
+  outfitVariation: 0.06

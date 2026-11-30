@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1935de5f9b8ced64eac44570e09d675c, type: 3}
+  m_Name: Tech Fan
+  m_EditorClassIdentifier: Assembly-CSharp::CustomerPersonality
+  displayName: Tech Fan
+  description: Wants the latest gadgets. Saves up for one good thing, knows what it should cost.
+  spawnWeight: 0.8
+  bystander: 0
+  likes:
+  - category: Electronics
+    weight: 2
+  - category: TVs
+    weight: 1.5
+  otherThings: 0.1
+  priceSensitivity: 1.0
+  exoticLove: 1.0
+  looksMatter: 0.6
+  curiosity: 0.1
+  colorTastes:
+  - color: White
+    weight: 0.3
+  - color: Charcoal
+    weight: 0.5
+  - color: Red
+  - color: Orange
+  - color: Yellow
+  - color: Green
+  - color: Teal
+  - color: Blue
+  - color: Purple
+  - color: Pink
+  - color: Brown
+  - color: Beige
+  - color: Magenta
+  - color: Lavender
+  - color: Gold
+  - color: Silver
+    weight: 0.5
+  - color: DeepBlue
+  - color: Turqours
+  knowsTheMall: 0.7
+  budgetDollars: {x: 120, y: 1200}
+  wantItems: {x: 1, y: 2}
+  shopliftChance: 0.02
+  cashChance: 0.2
+  shirtColor: {r: 0, g: 0, b: 0, a: 0}
+  pantsColor: {r: 0, g: 0, b: 0, a: 0}
+  outfitVariation: 0.06

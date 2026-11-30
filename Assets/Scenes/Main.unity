@@ -15446,7 +15446,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   maxLevel: 50
   firstLevelXp: 100
-  levelXpGrowth: 1.3
+  levelXpGrowth: 1.1
   happyCustomerXp: 10
   unhappyCustomerXp: 5
   xpPerProfitDollar: 0.1

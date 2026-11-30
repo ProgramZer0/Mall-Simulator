@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1935de5f9b8ced64eac44570e09d675c, type: 3}
+  m_Name: Gym Rat
+  m_EditorClassIdentifier: Assembly-CSharp::CustomerPersonality
+  displayName: Gym Rat
+  description: Weights, sports gear and something to eat after. Will pay for good equipment.
+  spawnWeight: 0.7
+  bystander: 0
+  likes:
+  - category: Workout
+    weight: 2
+  - category: Sports
+    weight: 1.5
+  - category: Sports Shorts
+    weight: 1.0
+  - category: Snacks
+    weight: 0.6
+  otherThings: 0.1
+  priceSensitivity: 0.9
+  exoticLove: 0.4
+  looksMatter: 0.6
+  curiosity: 0.1
+  colorTastes:
+  - color: White
+  - color: Charcoal
+    weight: 0.4
+  - color: Red
+    weight: 0.3
+  - color: Orange
+  - color: Yellow
+  - color: Green
+  - color: Teal
+  - color: Blue
+    weight: 0.3
+  - color: Purple
+  - color: Pink
+    weight: -0.2
+  - color: Brown
+  - color: Beige
+  - color: Magenta
+  - color: Lavender
+  - color: Gold
+  - color: Silver
+  - color: DeepBlue
+  - color: Turqours
+  knowsTheMall: 0.7
+  budgetDollars: {x: 40, y: 450}
+  wantItems: {x: 1, y: 3}
+  shopliftChance: 0.03
+  cashChance: 0.5
+  shirtColor: {r: 0, g: 0, b: 0, a: 0}
+  pantsColor: {r: 0, g: 0, b: 0, a: 0}
+  outfitVariation: 0.06
