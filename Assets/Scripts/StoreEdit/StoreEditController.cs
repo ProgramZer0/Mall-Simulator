@@ -773,6 +773,27 @@ public class StoreEditController : NetworkBehaviour
             return;
         }
 
+        if (TryPickWallPanel(ray, out int panelIndex))
+        {
+            Deselect();
+            int kit = editPlot.GetWallPanelKit(panelIndex);
+            if (kit != 0 && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
+            {
+                int hung = CountHungOnPanel(panelIndex);
+                if (hung > 0) ShowEditMessage($"Take the {hung} thing{(hung == 1 ? "" : "s")} hung on this wall off first.");
+                else
+                {
+                    RequestRemovePanelKitRpc(panelIndex);
+                    ShowEditMessage($"{editPlot.GetWallPanelKitName(panelIndex)} taken down: it's back in a box nearby.");
+                }
+            }
+            else
+                ShowEditMessage(kit != 0
+                    ? $"This wall is {editPlot.GetWallPanelKitName(panelIndex)}. Shift+click to take it down (back in a box), or click another wall kit box, then this."
+                    : "To change this wall, click a wall kit box (bought in the shop), then this.");
+            return;
+        }
+
         Deselect();
     }
 
@@ -854,13 +875,28 @@ public class StoreEditController : NetworkBehaviour
             return;
         }
 
+        // A store wall (one of its wall panels) under the mouse, if the kit can go on those.
+        if (TryPickWallPanel(ray, out int panelIndex))
+        {
+            selectedSlot = -1;
+            UpdateApplyingPanelKit(def, module, panelIndex);
+            return;
+        }
+
+        string where = module.OnStorefront && module.OnStoreWalls ? "a section of your storefront or one of your store's walls"
+                     : module.OnStoreWalls ? "one of your store's walls" : "a section of your storefront";
         if (!TryPickFrontSlot(ray, out int slot))
         {
             selectedSlot = -1;
-            kitInfo = $"{module.DisplayName}: click a section of your storefront";
+            kitInfo = $"{module.DisplayName}: click {where}";
             return;
         }
         selectedSlot = slot; // outlined
+        if (!module.OnStorefront)
+        {
+            kitInfo = $"{module.DisplayName} goes on your store's walls, not the storefront";
+            return;
+        }
 
         string why = null;
         int hung = CountHungOnFrontSlot(slot);
@@ -888,6 +924,63 @@ public class StoreEditController : NetworkBehaviour
         StopApplyingKit(FrontWallKit.TryFindKitItem(old, out _)
             ? $"{module.DisplayName} put up. The old front is back in a box nearby."
             : $"{module.DisplayName} put up.");
+    }
+
+    // A kit picked and one of the store's walls under the mouse: click to put it up on that wall.
+    private void UpdateApplyingPanelKit(ItemDef def, WallModule module, int index)
+    {
+        string why = null;
+        int now = editPlot.GetWallPanelKit(index);
+        if (!module.OnStoreWalls) why = $"{module.DisplayName} only goes on the storefront";
+        else if (now == module.ModuleId) why = $"This wall is already {module.DisplayName}";
+        else
+        {
+            int hung = CountHungOnPanel(index);
+            if (hung > 0) why = $"Take the {hung} thing{(hung == 1 ? "" : "s")} hung on this wall off first";
+        }
+        kitInfo = why ?? $"Click: put up {module.DisplayName} on this wall (now {editPlot.GetWallPanelKitName(index)})";
+        if (!Input.GetMouseButtonDown(0) || why != null) return;
+        RequestApplyPanelKitRpc(index, kitBox.NetworkObjectId);
+        StopApplyingKit(now != 0 && FrontWallKit.TryFindKitItem(now, out _)
+            ? $"{module.DisplayName} put up. The old wall kit is back in a box nearby."
+            : $"{module.DisplayName} put up.");
+    }
+
+    // One of this store's walls (a wall panel, or the kit over one) under the mouse.
+    private bool TryPickWallPanel(Ray ray, out int index)
+    {
+        index = -1;
+        if (editPlot == null) return false;
+        var hits = Physics.RaycastAll(ray, 500f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        foreach (var hit in hits)
+        {
+            if (editPlot.IsStorefrontCover(hit.collider.transform)) continue;
+            var panel = WallKitRow.PanelOf(hit.collider.transform);
+            if (panel == null || panel.Plot != editPlot || panel.Index < 0) return false;
+            index = panel.Index;
+            return true;
+        }
+        return false;
+    }
+
+    // Things hung on one of the store's walls (as edited here): a new kit's surface is somewhere else.
+    private int CountHungOnPanel(int index)
+    {
+        if (!editPlot.TryGetWallPanel(index, out var panel)) return 0;
+        bool IsWall(Collider c) => c.transform.IsChildOf(panel.transform) ||
+                                   (panel.KitRow != null && c.transform.IsChildOf(panel.KitRow.transform));
+        float floor = editPlot.FloorHeight;
+        int n = 0;
+        void Check(EditLocalItem item)
+        {
+            if (item == null || !item.gameObject.activeInHierarchy || item.Opening != null) return;
+            Transform t = item.transform;
+            if (PlacementCheck.IsHungAgainst(item.Def, t.position, t.rotation, floor, IsWall)) n++;
+        }
+        foreach (var item in localItems) Check(item);
+        foreach (var item in addedItems) Check(item);
+        return n;
     }
 
     /* ========================= CLICK-AND-DRAG ========================= */
@@ -2807,6 +2900,35 @@ public class StoreEditController : NetworkBehaviour
         // The old type goes back in a box (if there's a kit for it), near that section.
         if (FrontWallKit.TryFindKitItem(old, out var oldKit))
             plot.ServerQueueBoxOnSave(oldKit.id, 0, plot.GetFrontSlotBounds(slot).center);
+    }
+
+    /// <summary>Host: put up a wall kit (from a box in the store) on one of the store's own walls.</summary>
+    [Rpc(SendTo.Server)]
+    private void RequestApplyPanelKitRpc(int index, ulong boxId, RpcParams rpcParams = default)
+    {
+        if (rpcParams.Receive.SenderClientId != OwnerClientId || MallManager.Instance == null) return;
+        var plot = MallManager.Instance.GetPlotEditedBy(OwnerClientId);
+        if (plot == null || !plot.TryGetBoxInStore(boxId, out var box) || !plot.TryGetWallPanel(index, out var panel)) return;
+        if (ItemCatalog.Instance == null || !ItemCatalog.Instance.TryGet(box.ContainedItemId, out var def) ||
+            !FrontWallKit.TryGetModule(def, out var module) || !module.OnStoreWalls) return;
+        int old = plot.GetWallPanelKit(index);
+        if (!plot.ServerTrySetWallPanelKit(index, module.ModuleId)) return;
+        box.NetworkObject.Despawn(true);
+        if (old != 0 && FrontWallKit.TryFindKitItem(old, out var oldKit))
+            plot.ServerQueueBoxOnSave(oldKit.id, 0, panel.transform.position + panel.transform.forward * 0.6f);
+    }
+
+    /// <summary>Host: take a wall kit down off one of the store's walls; it goes back in a box nearby.</summary>
+    [Rpc(SendTo.Server)]
+    private void RequestRemovePanelKitRpc(int index, RpcParams rpcParams = default)
+    {
+        if (rpcParams.Receive.SenderClientId != OwnerClientId || MallManager.Instance == null) return;
+        var plot = MallManager.Instance.GetPlotEditedBy(OwnerClientId);
+        if (plot == null || !plot.TryGetWallPanel(index, out var panel)) return;
+        int old = plot.GetWallPanelKit(index);
+        if (old == 0 || !plot.ServerTrySetWallPanelKit(index, 0)) return;
+        if (FrontWallKit.TryFindKitItem(old, out var oldKit))
+            plot.ServerQueueBoxOnSave(oldKit.id, 0, panel.transform.position + panel.transform.forward * 0.6f);
     }
 
     [Rpc(SendTo.Server)]

@@ -24,6 +24,11 @@ public class StoreWallPanel : MonoBehaviour
     public float Length => length;
 
     private Renderer rend;
+    private Collider col;
+    private byte paint;
+
+    /// <summary>The wall kit's tiles shown over it (built by its store), or null: the plain panel.</summary>
+    public GameObject KitRow { get; private set; }
 
     public void Bind(StorePlot plot, int index)
     {
@@ -31,9 +36,41 @@ public class StoreWallPanel : MonoBehaviour
         Index = index;
     }
 
+    /// <summary>Its color (0 = its own), on the panel and on a kit's tiles over it.</summary>
     public void Apply(byte paint)
     {
+        this.paint = paint;
         if (rend == null) rend = GetComponent<Renderer>();
         if (rend != null) PaintPalette.Apply(rend, -1, paint);
+        if (KitRow != null)
+            foreach (var r in KitRow.GetComponentsInChildren<Renderer>(true)) PaintPalette.Apply(r, -1, paint);
+    }
+
+    /// <summary>Show a kit's row instead of the plain panel (null: the panel again). The old row is removed.</summary>
+    public void SetKitRow(GameObject row)
+    {
+        if (KitRow != null && KitRow != row) Destroy(KitRow);
+        KitRow = row;
+        if (rend == null) rend = GetComponent<Renderer>();
+        if (col == null) col = GetComponent<Collider>();
+        if (rend != null) rend.enabled = row == null;
+        if (col != null) col.enabled = row == null;
+        if (row != null)
+        {
+            row.AddComponent<WallKitRow>().Panel = this;
+            row.SetActive(gameObject.activeInHierarchy);
+            Apply(paint);
+        }
+    }
+
+    // A false wall's panel goes with it: so does its kit.
+    private void OnDisable()
+    {
+        if (KitRow != null) KitRow.SetActive(false);
+    }
+
+    private void OnEnable()
+    {
+        if (KitRow != null) KitRow.SetActive(true);
     }
 }
