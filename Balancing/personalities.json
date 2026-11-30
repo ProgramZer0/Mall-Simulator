@@ -1,0 +1,984 @@
+[
+{"asset": "Assets/customers/Default.asset", "data": {
+    "MonoBehaviour": {
+        "m_Enabled": true,
+        "m_EditorHideFlags": 0,
+        "m_Name": "Default",
+        "m_EditorClassIdentifier": "Assembly-CSharp::CustomerPersonality",
+        "displayName": "Shopper",
+        "description": "",
+        "spawnWeight": 1.0,
+        "bystander": false,
+        "likes": [],
+        "otherThings": 0.20000000298023225,
+        "priceSensitivity": 1.0,
+        "exoticLove": 0.5,
+        "looksMatter": 1.0,
+        "curiosity": 0.10000000149011612,
+        "colorTastes": [
+            {
+                "color": "White",
+                "weight": 0.0
+            },
+            {
+                "color": "Charcoal",
+                "weight": 0.0
+            },
+            {
+                "color": "Red",
+                "weight": 0.0
+            },
+            {
+                "color": "Orange",
+                "weight": 0.0
+            },
+            {
+                "color": "Yellow",
+                "weight": 0.0
+            },
+            {
+                "color": "Green",
+                "weight": 0.0
+            },
+            {
+                "color": "Teal",
+                "weight": 0.0
+            },
+            {
+                "color": "Blue",
+                "weight": 0.0
+            },
+            {
+                "color": "Purple",
+                "weight": 0.0
+            },
+            {
+                "color": "Pink",
+                "weight": 0.0
+            },
+            {
+                "color": "Brown",
+                "weight": 0.0
+            },
+            {
+                "color": "Beige",
+                "weight": 0.0
+            },
+            {
+                "color": "Magenta",
+                "weight": 0.0
+            },
+            {
+                "color": "Lavender",
+                "weight": 0.0
+            },
+            {
+                "color": "Gold",
+                "weight": 0.0
+            },
+            {
+                "color": "Silver",
+                "weight": 0.0
+            },
+            {
+                "color": "DeepBlue",
+                "weight": 0.0
+            },
+            {
+                "color": "Turqours",
+                "weight": 0.0
+            }
+        ],
+        "knowsTheMall": 0.30000001192092898,
+        "budgetDollars": {
+            "x": 20.0,
+            "y": 150.0
+        },
+        "wantItems": {
+            "x": 1,
+            "y": 4
+        },
+        "shopliftChance": 0.019999999552965165,
+        "cashChance": 0.5,
+        "shirtColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+        },
+        "pantsColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+        },
+        "outfitVariation": 0.05999999865889549
+    }
+}},
+{"asset": "Assets/Resources/Customer Groups/Kid.asset", "data": {
+    "MonoBehaviour": {
+        "m_Enabled": true,
+        "m_EditorHideFlags": 0,
+        "m_Name": "Kid",
+        "m_EditorClassIdentifier": "Assembly-CSharp::CustomerPersonality",
+        "displayName": "Kid",
+        "description": "Comes with a parent (never alone). Loves toys and treats, doesn't care what things cost.",
+        "spawnWeight": 0.0,
+        "bystander": false,
+        "likes": [
+            {
+                "category": "Toys",
+                "weight": 1.5
+            },
+            {
+                "category": "Candy",
+                "weight": 1.2000000476837159
+            }
+        ],
+        "otherThings": 0.15000000596046449,
+        "priceSensitivity": 0.0,
+        "exoticLove": 1.0,
+        "looksMatter": 1.5,
+        "curiosity": 0.30000001192092898,
+        "colorTastes": [
+            {
+                "color": "White",
+                "weight": 0.0
+            },
+            {
+                "color": "Charcoal",
+                "weight": 0.0
+            },
+            {
+                "color": "Red",
+                "weight": 0.0
+            },
+            {
+                "color": "Orange",
+                "weight": 0.0
+            },
+            {
+                "color": "Yellow",
+                "weight": 0.0
+            },
+            {
+                "color": "Green",
+                "weight": 0.0
+            },
+            {
+                "color": "Teal",
+                "weight": 0.0
+            },
+            {
+                "color": "Blue",
+                "weight": 0.0
+            },
+            {
+                "color": "Purple",
+                "weight": 0.0
+            },
+            {
+                "color": "Pink",
+                "weight": 0.0
+            },
+            {
+                "color": "Brown",
+                "weight": 0.0
+            },
+            {
+                "color": "Beige",
+                "weight": 0.0
+            },
+            {
+                "color": "Magenta",
+                "weight": 0.0
+            },
+            {
+                "color": "Lavender",
+                "weight": 0.0
+            },
+            {
+                "color": "Gold",
+                "weight": 0.0
+            },
+            {
+                "color": "Silver",
+                "weight": 0.0
+            },
+            {
+                "color": "DeepBlue",
+                "weight": 0.0
+            },
+            {
+                "color": "Turqours",
+                "weight": 0.0
+            }
+        ],
+        "knowsTheMall": 0.10000000149011612,
+        "budgetDollars": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "wantItems": {
+            "x": 0,
+            "y": 0
+        },
+        "shopliftChance": 0.0,
+        "cashChance": 0.5,
+        "shirtColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+        },
+        "pantsColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+        },
+        "outfitVariation": 0.05999999865889549
+    }
+}},
+{"asset": "Assets/Resources/Customer Personalities/Bargain Hunter.asset", "data": {
+    "MonoBehaviour": {
+        "m_Enabled": true,
+        "m_EditorHideFlags": 0,
+        "m_Name": "Bargain Hunter",
+        "m_EditorClassIdentifier": "Assembly-CSharp::CustomerPersonality",
+        "displayName": "Bargain Hunter",
+        "description": "Hunts for deals. Buys several cheap things and walks out if prices are high.",
+        "spawnWeight": 2.0,
+        "bystander": false,
+        "likes": [
+            {
+                "category": "Clothing",
+                "weight": 0.800000011920929
+            },
+            {
+                "category": "shoes",
+                "weight": 0.6000000238418579
+            }
+        ],
+        "otherThings": 0.30000001192092898,
+        "priceSensitivity": 2.0,
+        "exoticLove": 0.20000000298023225,
+        "looksMatter": 0.5,
+        "curiosity": 0.15000000596046449,
+        "colorTastes": [
+            {
+                "color": "White",
+                "weight": 0.0
+            },
+            {
+                "color": "Charcoal",
+                "weight": 0.0
+            },
+            {
+                "color": "Red",
+                "weight": 0.0
+            },
+            {
+                "color": "Orange",
+                "weight": 0.0
+            },
+            {
+                "color": "Yellow",
+                "weight": 0.0
+            },
+            {
+                "color": "Green",
+                "weight": 0.0
+            },
+            {
+                "color": "Teal",
+                "weight": 0.0
+            },
+            {
+                "color": "Blue",
+                "weight": 0.0
+            },
+            {
+                "color": "Purple",
+                "weight": 0.0
+            },
+            {
+                "color": "Pink",
+                "weight": 0.0
+            },
+            {
+                "color": "Brown",
+                "weight": 0.0
+            },
+            {
+                "color": "Beige",
+                "weight": 0.0
+            },
+            {
+                "color": "Magenta",
+                "weight": 0.0
+            },
+            {
+                "color": "Lavender",
+                "weight": 0.0
+            },
+            {
+                "color": "Gold",
+                "weight": 0.0
+            },
+            {
+                "color": "Silver",
+                "weight": 0.0
+            },
+            {
+                "color": "DeepBlue",
+                "weight": 0.0
+            },
+            {
+                "color": "Turqours",
+                "weight": 0.0
+            }
+        ],
+        "knowsTheMall": 0.30000001192092898,
+        "budgetDollars": {
+            "x": 15.0,
+            "y": 60.0
+        },
+        "wantItems": {
+            "x": 2,
+            "y": 5
+        },
+        "shopliftChance": 0.05999999865889549,
+        "cashChance": 0.5,
+        "shirtColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+        },
+        "pantsColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+        },
+        "outfitVariation": 0.05999999865889549
+    }
+}},
+{"asset": "Assets/Resources/Customer Personalities/Fashionista.asset", "data": {
+    "MonoBehaviour": {
+        "m_Enabled": true,
+        "m_EditorHideFlags": 0,
+        "m_Name": "Fashionista",
+        "m_EditorClassIdentifier": "Assembly-CSharp::CustomerPersonality",
+        "displayName": "Fashionista",
+        "description": "Follows trends, cares how a store looks, will pay for style.",
+        "spawnWeight": 1.0,
+        "bystander": false,
+        "likes": [
+            {
+                "category": "Clothing",
+                "weight": 1.5
+            },
+            {
+                "category": "shoes",
+                "weight": 1.5
+            }
+        ],
+        "otherThings": 0.10000000149011612,
+        "priceSensitivity": 0.6000000238418579,
+        "exoticLove": 1.2000000476837159,
+        "looksMatter": 1.7999999523162842,
+        "curiosity": 0.10000000149011612,
+        "colorTastes": [
+            {
+                "color": "White",
+                "weight": 0.0
+            },
+            {
+                "color": "Charcoal",
+                "weight": 0.0
+            },
+            {
+                "color": "Red",
+                "weight": 0.0
+            },
+            {
+                "color": "Orange",
+                "weight": 0.0
+            },
+            {
+                "color": "Yellow",
+                "weight": 0.0
+            },
+            {
+                "color": "Green",
+                "weight": 0.0
+            },
+            {
+                "color": "Teal",
+                "weight": 0.0
+            },
+            {
+                "color": "Blue",
+                "weight": 0.0
+            },
+            {
+                "color": "Purple",
+                "weight": 0.0
+            },
+            {
+                "color": "Pink",
+                "weight": 0.0
+            },
+            {
+                "color": "Brown",
+                "weight": 0.0
+            },
+            {
+                "color": "Beige",
+                "weight": 0.0
+            },
+            {
+                "color": "Magenta",
+                "weight": 0.0
+            },
+            {
+                "color": "Lavender",
+                "weight": 0.0
+            },
+            {
+                "color": "Gold",
+                "weight": 0.0
+            },
+            {
+                "color": "Silver",
+                "weight": 0.0
+            },
+            {
+                "color": "DeepBlue",
+                "weight": 0.0
+            },
+            {
+                "color": "Turqours",
+                "weight": 0.0
+            }
+        ],
+        "knowsTheMall": 0.5,
+        "budgetDollars": {
+            "x": 80.0,
+            "y": 300.0
+        },
+        "wantItems": {
+            "x": 1,
+            "y": 4
+        },
+        "shopliftChance": 0.019999999552965165,
+        "cashChance": 0.5,
+        "shirtColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+        },
+        "pantsColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+        },
+        "outfitVariation": 0.05999999865889549
+    }
+}},
+{"asset": "Assets/Resources/Customer Personalities/Homeowner.asset", "data": {
+    "MonoBehaviour": {
+        "m_Enabled": true,
+        "m_EditorHideFlags": 0,
+        "m_Name": "Homeowner",
+        "m_EditorClassIdentifier": "Assembly-CSharp::CustomerPersonality",
+        "displayName": "Homeowner",
+        "description": "Here for appliances. Careful with money, buys one or two big things.",
+        "spawnWeight": 1.0,
+        "bystander": false,
+        "likes": [
+            {
+                "category": "Appliance",
+                "weight": 1.5
+            }
+        ],
+        "otherThings": 0.20000000298023225,
+        "priceSensitivity": 1.2000000476837159,
+        "exoticLove": 0.30000001192092898,
+        "looksMatter": 0.699999988079071,
+        "curiosity": 0.10000000149011612,
+        "colorTastes": [
+            {
+                "color": "White",
+                "weight": 0.0
+            },
+            {
+                "color": "Charcoal",
+                "weight": 0.0
+            },
+            {
+                "color": "Red",
+                "weight": 0.0
+            },
+            {
+                "color": "Orange",
+                "weight": 0.0
+            },
+            {
+                "color": "Yellow",
+                "weight": 0.0
+            },
+            {
+                "color": "Green",
+                "weight": 0.0
+            },
+            {
+                "color": "Teal",
+                "weight": 0.0
+            },
+            {
+                "color": "Blue",
+                "weight": 0.0
+            },
+            {
+                "color": "Purple",
+                "weight": 0.0
+            },
+            {
+                "color": "Pink",
+                "weight": 0.0
+            },
+            {
+                "color": "Brown",
+                "weight": 0.0
+            },
+            {
+                "color": "Beige",
+                "weight": 0.0
+            },
+            {
+                "color": "Magenta",
+                "weight": 0.0
+            },
+            {
+                "color": "Lavender",
+                "weight": 0.0
+            },
+            {
+                "color": "Gold",
+                "weight": 0.0
+            },
+            {
+                "color": "Silver",
+                "weight": 0.0
+            },
+            {
+                "color": "DeepBlue",
+                "weight": 0.0
+            },
+            {
+                "color": "Turqours",
+                "weight": 0.0
+            }
+        ],
+        "knowsTheMall": 0.800000011920929,
+        "budgetDollars": {
+            "x": 200.0,
+            "y": 1500.0
+        },
+        "wantItems": {
+            "x": 1,
+            "y": 2
+        },
+        "shopliftChance": 0.004999999888241291,
+        "cashChance": 0.5,
+        "shirtColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+        },
+        "pantsColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+        },
+        "outfitVariation": 0.05999999865889549
+    }
+}},
+{"asset": "Assets/Resources/Customer Personalities/Mall Walker.asset", "data": {
+    "MonoBehaviour": {
+        "m_Enabled": true,
+        "m_EditorHideFlags": 0,
+        "m_Name": "Mall Walker",
+        "m_EditorClassIdentifier": "Assembly-CSharp::CustomerPersonality",
+        "displayName": "Mall Walker",
+        "description": "Here for a walk. Strolls the halls, stops for a while here and there, never goes into a store.",
+        "spawnWeight": 0.6000000238418579,
+        "bystander": true,
+        "likes": [],
+        "otherThings": 0.0,
+        "priceSensitivity": 1.0,
+        "exoticLove": 0.0,
+        "looksMatter": 0.0,
+        "curiosity": 0.0,
+        "colorTastes": [
+            {
+                "color": "White",
+                "weight": 0.0
+            },
+            {
+                "color": "Charcoal",
+                "weight": 0.0
+            },
+            {
+                "color": "Red",
+                "weight": 0.0
+            },
+            {
+                "color": "Orange",
+                "weight": 0.0
+            },
+            {
+                "color": "Yellow",
+                "weight": 0.0
+            },
+            {
+                "color": "Green",
+                "weight": 0.0
+            },
+            {
+                "color": "Teal",
+                "weight": 0.0
+            },
+            {
+                "color": "Blue",
+                "weight": 0.0
+            },
+            {
+                "color": "Purple",
+                "weight": 0.0
+            },
+            {
+                "color": "Pink",
+                "weight": 0.0
+            },
+            {
+                "color": "Brown",
+                "weight": 0.0
+            },
+            {
+                "color": "Beige",
+                "weight": 0.0
+            },
+            {
+                "color": "Magenta",
+                "weight": 0.0
+            },
+            {
+                "color": "Lavender",
+                "weight": 0.0
+            },
+            {
+                "color": "Gold",
+                "weight": 0.0
+            },
+            {
+                "color": "Silver",
+                "weight": 0.0
+            },
+            {
+                "color": "DeepBlue",
+                "weight": 0.0
+            },
+            {
+                "color": "Turqours",
+                "weight": 0.0
+            }
+        ],
+        "knowsTheMall": 0.5,
+        "budgetDollars": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "wantItems": {
+            "x": 0,
+            "y": 0
+        },
+        "shopliftChance": 0.0,
+        "cashChance": 0.5,
+        "shirtColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+        },
+        "pantsColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+        },
+        "outfitVariation": 0.05999999865889549
+    }
+}},
+{"asset": "Assets/Resources/Customer Personalities/Sneakerhead.asset", "data": {
+    "MonoBehaviour": {
+        "m_Enabled": true,
+        "m_EditorHideFlags": 0,
+        "m_Name": "Sneakerhead",
+        "m_EditorClassIdentifier": "Assembly-CSharp::CustomerPersonality",
+        "displayName": "Sneakerhead",
+        "description": "Lives for shoes, especially rare ones. Doesn't mind paying.",
+        "spawnWeight": 0.699999988079071,
+        "bystander": false,
+        "likes": [
+            {
+                "category": "shoes",
+                "weight": 2.0
+            },
+            {
+                "category": "Clothing",
+                "weight": 0.5
+            }
+        ],
+        "otherThings": 0.05000000074505806,
+        "priceSensitivity": 0.800000011920929,
+        "exoticLove": 2.0,
+        "looksMatter": 0.800000011920929,
+        "curiosity": 0.05000000074505806,
+        "colorTastes": [
+            {
+                "color": "White",
+                "weight": 0.0
+            },
+            {
+                "color": "Charcoal",
+                "weight": 0.0
+            },
+            {
+                "color": "Red",
+                "weight": 0.0
+            },
+            {
+                "color": "Orange",
+                "weight": 0.0
+            },
+            {
+                "color": "Yellow",
+                "weight": 0.0
+            },
+            {
+                "color": "Green",
+                "weight": 0.0
+            },
+            {
+                "color": "Teal",
+                "weight": 0.0
+            },
+            {
+                "color": "Blue",
+                "weight": 0.0
+            },
+            {
+                "color": "Purple",
+                "weight": 0.0
+            },
+            {
+                "color": "Pink",
+                "weight": 0.0
+            },
+            {
+                "color": "Brown",
+                "weight": 0.0
+            },
+            {
+                "color": "Beige",
+                "weight": 0.0
+            },
+            {
+                "color": "Magenta",
+                "weight": 0.0
+            },
+            {
+                "color": "Lavender",
+                "weight": 0.0
+            },
+            {
+                "color": "Gold",
+                "weight": 0.0
+            },
+            {
+                "color": "Silver",
+                "weight": 0.0
+            },
+            {
+                "color": "DeepBlue",
+                "weight": 0.0
+            },
+            {
+                "color": "Turqours",
+                "weight": 0.0
+            }
+        ],
+        "knowsTheMall": 0.699999988079071,
+        "budgetDollars": {
+            "x": 100.0,
+            "y": 400.0
+        },
+        "wantItems": {
+            "x": 1,
+            "y": 2
+        },
+        "shopliftChance": 0.029999999329447748,
+        "cashChance": 0.5,
+        "shirtColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+        },
+        "pantsColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+        },
+        "outfitVariation": 0.05999999865889549
+    }
+}},
+{"asset": "Assets/Resources/Customer Personalities/Window Shopper.asset", "data": {
+    "MonoBehaviour": {
+        "m_Enabled": true,
+        "m_EditorHideFlags": 0,
+        "m_Name": "Window Shopper",
+        "m_EditorClassIdentifier": "Assembly-CSharp::CustomerPersonality",
+        "displayName": "Window Shopper",
+        "description": "Wanders into lots of stores, looks at everything, rarely spends much.",
+        "spawnWeight": 1.5,
+        "bystander": false,
+        "likes": [
+            {
+                "category": "Clothing",
+                "weight": 0.6000000238418579
+            },
+            {
+                "category": "shoes",
+                "weight": 0.6000000238418579
+            },
+            {
+                "category": "Appliance",
+                "weight": 0.4000000059604645
+            }
+        ],
+        "otherThings": 0.4000000059604645,
+        "priceSensitivity": 1.399999976158142,
+        "exoticLove": 0.800000011920929,
+        "looksMatter": 1.2000000476837159,
+        "curiosity": 0.3499999940395355,
+        "colorTastes": [
+            {
+                "color": "White",
+                "weight": 0.0
+            },
+            {
+                "color": "Charcoal",
+                "weight": 0.0
+            },
+            {
+                "color": "Red",
+                "weight": 0.0
+            },
+            {
+                "color": "Orange",
+                "weight": 0.0
+            },
+            {
+                "color": "Yellow",
+                "weight": 0.0
+            },
+            {
+                "color": "Green",
+                "weight": 0.0
+            },
+            {
+                "color": "Teal",
+                "weight": 0.0
+            },
+            {
+                "color": "Blue",
+                "weight": 0.0
+            },
+            {
+                "color": "Purple",
+                "weight": 0.0
+            },
+            {
+                "color": "Pink",
+                "weight": 0.0
+            },
+            {
+                "color": "Brown",
+                "weight": 0.0
+            },
+            {
+                "color": "Beige",
+                "weight": 0.0
+            },
+            {
+                "color": "Magenta",
+                "weight": 0.0
+            },
+            {
+                "color": "Lavender",
+                "weight": 0.0
+            },
+            {
+                "color": "Gold",
+                "weight": 0.0
+            },
+            {
+                "color": "Silver",
+                "weight": 0.0
+            },
+            {
+                "color": "DeepBlue",
+                "weight": 0.0
+            },
+            {
+                "color": "Turqours",
+                "weight": 0.0
+            }
+        ],
+        "knowsTheMall": 0.05000000074505806,
+        "budgetDollars": {
+            "x": 10.0,
+            "y": 50.0
+        },
+        "wantItems": {
+            "x": 1,
+            "y": 2
+        },
+        "shopliftChance": 0.03999999910593033,
+        "cashChance": 0.5,
+        "shirtColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+        },
+        "pantsColor": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0,
+            "a": 0.0
+        },
+        "outfitVariation": 0.05999999865889549
+    }
+}}
+]

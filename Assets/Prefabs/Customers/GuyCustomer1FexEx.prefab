@@ -1,0 +1,295 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1003278059132648213
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9213493165381301783}
+  m_Layer: 0
+  m_Name: CarryAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9213493165381301783
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1003278059132648213}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.218, z: 0.353}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9206231517335617056}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7858095101495669412
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5183420189172801568}
+  m_Layer: 0
+  m_Name: PushAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5183420189172801568
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7858095101495669412}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.069, z: 0.481}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9206231517335617056}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &8667638954301200843
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2933139716659438605, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: -876546973899608171, guid: 78a813d3a75bf8c41aa97ddd66817095, type: 3}
+    - target: {fileID: -2897550734925517568, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: m_Name
+      value: CarryAnchor
+      objectReference: {fileID: 0}
+    - target: {fileID: -801726461902836890, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: m_Name
+      value: BagAnchor
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: m_Name
+      value: GuyCustomer1FexEx
+      objectReference: {fileID: 0}
+    - target: {fileID: 4800545675622748477, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a519efd29a8755a409ba2aec7d675739, type: 2}
+    - target: {fileID: 5128063986421979777, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 32c0d5f3ab1553542853b7cbf014820c, type: 2}
+    - target: {fileID: 5866666021909216657, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: d5275c60abba3894283abaf20557bf49, type: 2}
+    - target: {fileID: 5866666021909216657, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6761708314861323176, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 53670ccdfc4a2cc44ad23a80160fdfc9, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5183420189172801568}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9213493165381301783}
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4147834341999757520}
+  m_SourcePrefab: {fileID: 100100000, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+--- !u!95 &2964272479192130650 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+  m_PrefabInstance: {fileID: 8667638954301200843}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &8397184041790153882 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+  m_PrefabInstance: {fileID: 8667638954301200843}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4147834341999757520
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8397184041790153882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca3ff67cac8b4a46b4ff78734b8fdf14, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AnimCues
+  animator: {fileID: 2964272479192130650}
+  slots:
+  - name: PickUp
+    cue: 1
+    parameter: PickUp
+  - name: PutDown
+    cue: 2
+    parameter: PutDown
+  - name: Stock
+    cue: 3
+    parameter: Stock
+  - name: TakeStock
+    cue: 4
+    parameter: TakeStock
+  - name: Paint
+    cue: 5
+    parameter: Paint
+  - name: Scan
+    cue: 6
+    parameter: Scan
+  - name: PriceScan
+    cue: 7
+    parameter: PriceScan
+  - name: Holding
+    cue: 8
+    parameter: Holding
+  - name: CarryingCrate
+    cue: 9
+    parameter: CarryingCrate
+  - name: PushingCart
+    cue: 10
+    parameter: PushingCart
+  - name: UsingPhone
+    cue: 11
+    parameter: UsingPhone
+  - name: Browse
+    cue: 12
+    parameter: Browse
+  - name: TakeItem
+    cue: 13
+    parameter: TakeItem
+  - name: Pay
+    cue: 14
+    parameter: Pay
+  - name: ReactHappy
+    cue: 15
+    parameter: ReactHappy
+  - name: ReactUnhappy
+    cue: 16
+    parameter: ReactUnhappy
+  - name: Running
+    cue: 17
+    parameter: Running
+  - name: Lost
+    cue: 18
+    parameter: Lost
+  - name: Asking
+    cue: 19
+    parameter: Asking
+  - name: CarryingPackage
+    cue: 20
+    parameter: CarryingPackage
+  - name: HandOver
+    cue: 21
+    parameter: HandOver
+  - name: Riding
+    cue: 22
+    parameter: Riding
+  - name: Point
+    cue: 23
+    parameter: Point
+  - name: HoldingTool
+    cue: 24
+    parameter: HoldingTool
+  - name: Crouching
+    cue: 25
+    parameter: Crouching
+  - name: Sitting
+    cue: 26
+    parameter: Sitting
+  - name: Talking
+    cue: 27
+    parameter: Talking
+  - name: PushingStroller
+    cue: 28
+    parameter: PushingStroller
+  - name: Happy
+    cue: 29
+    parameter: Happy
+  - name: Unhappy
+    cue: 30
+    parameter: Unhappy
+  setSpeed: 1
+  setDirection: 0
+  headLook: 0
+  headWeight: 1
+  bodyWeight: 0.25
+  clamp: 0.5
+  bodyTurn: 0
+  standingTurnAt: 65
+  standingTurnSpeed: 280
+  walkFollow: 4
+  walkLag: 30
+  runFollow: 10
+  runLag: 10
+  runAbove: 5.5
+--- !u!4 &9206231517335617056 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: f2ea54e832592e04caa69f56f57bae9c, type: 3}
+  m_PrefabInstance: {fileID: 8667638954301200843}
+  m_PrefabAsset: {fileID: 0}
