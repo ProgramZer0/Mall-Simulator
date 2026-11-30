@@ -211,7 +211,7 @@ public class CustomerView : MonoBehaviour
     /// Something pushed in front of them (a stroller): at a child called "PushAnchor" if the look has one,
     /// else on the floor in front of them, facing the way they face. Null: nothing.
     /// </summary>
-    public void SetPush(GameObject model)
+    public void SetPush(GameObject model, Vector3 turn = default)
     {
         if (pushed != null) Destroy(pushed);
         pushed = model;
@@ -220,12 +220,17 @@ public class CustomerView : MonoBehaviour
         foreach (var c in model.GetComponentsInChildren<Collider>(true)) Destroy(c);
         foreach (var b in model.GetComponentsInChildren<Rigidbody>(true)) Destroy(b);
         var t = model.transform;
-        Transform anchor = FindChild(transform, "PushAnchor");
-        if (anchor != null) { Attach.To(t, anchor, transform); return; }
         var me = transform;
-        Vector3 feet = me.position - Vector3.up * lift;
-        t.SetPositionAndRotation(feet + me.forward * 0.75f, me.rotation * t.rotation);
-        t.SetParent(me, true);
+        Quaternion own = t.localRotation; // the model's own turn (Blender's -90 on X) kept
+        Vector3 size = t.localScale;
+        // Level, facing the way they face (plus Stroller Turn), at the PushAnchor's spot (on the floor in front
+        // without one). Not under a bone: it rolls along, it doesn't bob with an arm.
+        Transform anchor = FindChild(me, "PushAnchor");
+        Vector3 at = anchor != null ? anchor.position : me.position - Vector3.up * lift + me.forward * 0.75f;
+        t.SetParent(me, false);
+        t.position = at;
+        t.localRotation = Quaternion.Euler(turn) * own;
+        t.localScale = size;
     }
 
     /// <summary>
