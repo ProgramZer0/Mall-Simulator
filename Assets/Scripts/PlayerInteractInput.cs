@@ -187,6 +187,8 @@ public class PlayerInteractInput : NetworkBehaviour
     private string buriedPrompt;         // ...its name, and what's on it
     [Tooltip("Lock / unlock a door your store owns.")]
     [SerializeField] private KeyCode doorLockKey = KeyCode.L;
+    [Tooltip("Put on the clothing you're holding (PlayerBody). Q is only used in edit mode.")]
+    [SerializeField] private KeyCode wearKey = KeyCode.Q;
     private CartNet pushedCart;   // the cart you're pushing
     private ShopMonitor lookedAtMonitor;
     private bool hideForStocking; // the held crate is out of sight while stocking from it
@@ -751,7 +753,7 @@ public class PlayerInteractInput : NetworkBehaviour
     {
         if (!IsOwner) return;
         string own = CurrentPrompt();
-        string prompt = WithToolPrompt(own);
+        string prompt = WithWearPrompt(WithToolPrompt(own));
         // Only a real target lights the crosshair, not the brush's idle hint.
         LocalHasTarget = !string.IsNullOrEmpty(own) || (prompt != null && prompt.StartsWith("Click"));
         if (PriceScanner.LocalTyping) LocalHasTarget = true;
@@ -779,11 +781,27 @@ public class PlayerInteractInput : NetworkBehaviour
         return prompt;
     }
 
+    // Holding clothing: "Q: Wear it" goes after whatever else is shown.
+    private string WithWearPrompt(string prompt)
+    {
+        string wear = WearPrompt();
+        if (string.IsNullOrEmpty(wear)) return prompt;
+        return string.IsNullOrEmpty(prompt) ? wear : $"{prompt}   {wear}";
+    }
+
+    private string WearPrompt()
+    {
+        var body = PlayerBody.Local;
+        if (!IsOwner || body == null || inventory == null || inventory.HeldItemId.Value == 0 || UIState.IsMenuOpen ||
+            (storeEdit != null && storeEdit.IsEditing)) return null;
+        return body.WearPrompt(inventory.HeldItemId.Value, inventory.HeldPaint.Value, wearKey);
+    }
+
     /// <summary>Built-in prompt, only when there's no InteractPromptUI in the scene.</summary>
     private void DrawPrompt()
     {
         if (InteractPromptUI.Instance != null) return;
-        string text = WithToolPrompt(CurrentPrompt());
+        string text = WithWearPrompt(WithToolPrompt(CurrentPrompt()));
         if (string.IsNullOrEmpty(text)) return;
         promptStyle ??= new GUIStyle(GUI.skin.box) { fontSize = 16, alignment = TextAnchor.MiddleCenter };
         PromptContent.text = text;
@@ -1003,6 +1021,13 @@ public class PlayerInteractInput : NetworkBehaviour
         if (Input.GetKeyDown(doorLockKey) && lookedAtDoor != null && lookedAtDoor.CanLock(OwnerClientId))
         {
             lookedAtDoor.RequestLockRpc();
+            return;
+        }
+
+        // Q: put on the clothing in your hands.
+        if (Input.GetKeyDown(wearKey) && PlayerBody.Local != null && WearPrompt() != null)
+        {
+            PlayerBody.Local.WearHeld(inventory.HeldItemId.Value, inventory.HeldPaint.Value);
             return;
         }
 

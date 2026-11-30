@@ -408,6 +408,21 @@ public class PlayerInventoryNet : NetworkBehaviour
     }
 
     /// <summary>
+    /// Server: use up one thing in their hands (one product out of a held box; a loose item whole, crate and
+    /// all). Its item id (0: nothing held) and paint.
+    /// </summary>
+    public int ServerTakeOneHeld(out uint paint)
+    {
+        paint = HeldPaint.Value;
+        int id = HeldItemId.Value;
+        if (!IsServer || id == 0) return 0;
+        int left = StockContainer.GetUnitsPerCrate(id) > 0 ? Mathf.Max(1, HeldUnits.Value) - 1 : 0;
+        HeldUnits.Value = left;
+        if (left == 0) { HeldItemId.Value = 0; HeldPaint.Value = 0; }
+        return id;
+    }
+
+    /// <summary>
     /// Server: put something into this player's hands (e.g. left behind at a checkout). Whole: a loose
     /// item (empty hands only, with its units if it's a crate). Otherwise one product: into empty hands
     /// as a crate holding one, or into a held crate of the same product that has room. False if their

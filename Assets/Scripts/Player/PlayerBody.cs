@@ -10,7 +10,7 @@ using UnityEngine;
 /// Clothes are meshes already on each body (skinned to its armature, like the customers'): each Piece names one,
 /// and the body shows the piece worn in each slot and hides the rest. Both bodies use the same mesh names.
 /// A player starts owning the Starts Owned pieces (wearing the first of each slot); the rest they get by wearing
-/// what they buy (PlayerWardrobe). Skin tone and body are set in the phone's Settings (Look).
+/// what they buy (hold it, Q: Wear), and switch between what they own at WardrobeButtons (a lobby mirror). Skin tone and body are set in the phone's Settings (Look).
 ///
 /// Synced: one small struct, written by the owner; every machine shows it.
 /// </summary>
@@ -85,6 +85,9 @@ public class PlayerBody : NetworkBehaviour
     /// <summary>The local player's PlayerBody (null before they've spawned).</summary>
     public static PlayerBody Local { get; private set; }
     public static event Action LocalChanged;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() { Local = null; LocalChanged = null; }
 
     public IReadOnlyList<Piece> Pieces => pieces;
     public IReadOnlyList<Body> Bodies => bodies;
@@ -185,6 +188,92 @@ public class PlayerBody : NetworkBehaviour
         l.Set(slot, None, 0);
         look.Value = l;
         LocalChanged?.Invoke();
+    }
+
+    /* ---------- wearing what's in your hands ---------- */
+
+    /// <summary>The piece a store item (by id) is when worn, or -1.</summary>
+    public int PieceForItem(int itemId) =>
+        itemId != 0 && ItemCatalog.Instance != null && ItemCatalog.Instance.TryGet(itemId, out var def) ? PieceFor(def) : -1;
+
+    /// <summary>The wear prompt for what's held ("Q: Wear it"), or null when it isn't clothing (or is what they have on).</summary>
+    public string WearPrompt(int heldId, uint heldPaint, KeyCode key)
+    {
+        int p = PieceForItem(heldId);
+        if (p < 0) return null;
+        byte color = PaintSet.Get(heldPaint, 0);
+        var l = look.Value;
+        if (l.PieceIn(pieces[p].slot) == p && l.ColorIn(pieces[p].slot) == color) return null;
+        return Owns(p, color) ? $"{key}: Wear (you have one)" : $"{key}: Wear it";
+    }
+
+    /// <summary>
+    /// Owner: put on the clothing in their hands. One they don't have yet is used up (one out of a box) and is
+    /// theirs from then on; one they already have is just put on (the item stays in their hands).
+    /// </summary>
+    public void WearHeld(int heldId, uint heldPaint)
+    {
+        if (!IsOwner) return;
+        int p = PieceForItem(heldId);
+        if (p < 0) return;
+        byte color = PaintSet.Get(heldPaint, 0);
+        if (Owns(p, color)) Wear(p, color);
+        else WearHeldRpc();
+    }
+
+    [Rpc(SendTo.Server, RequireOwnership = true)]
+    private void WearHeldRpc()
+    {
+        var inv = GetComponentInChildren<PlayerInventoryNet>();
+        if (inv == null) inv = GetComponentInParent<PlayerInventoryNet>();
+        if (inv == null) return;
+        int p = PieceForItem(inv.HeldItemId.Value);
+        if (p < 0) return;
+        if (inv.ServerTakeOneHeld(out uint paint) == 0) return;
+        GotPieceRpc(p, PaintSet.Get(paint, 0));
+    }
+
+    [Rpc(SendTo.Owner)]
+    private void GotPieceRpc(int piece, byte color)
+    {
+        Own(piece, color);
+        Wear(piece, color);
+    }
+
+    /* ---------- the wardrobe (switching between what they own) ---------- */
+
+    /// <summary>Everything they own for a slot, as (piece, color); (None, 0) first when the slot can be empty.</summary>
+    public List<(int piece, byte color)> Owned(Slot slot, bool canBeNone)
+    {
+        var list = new List<(int, byte)>();
+        if (canBeNone) list.Add((None, 0));
+        for (int i = 0; i < pieces.Count; i++)
+        {
+            if (pieces[i].slot != slot || !owned.TryGetValue(i, out var colors)) continue;
+            foreach (var c in colors) list.Add((i, c));
+        }
+        return list;
+    }
+
+    /// <summary>Where what they have on in a slot is in Owned (-1: not in it).</summary>
+    public int WornIndex(Slot slot, bool canBeNone, out int count)
+    {
+        var list = Owned(slot, canBeNone);
+        count = list.Count;
+        var l = look.Value;
+        return list.IndexOf((l.PieceIn(slot), l.PieceIn(slot) == None ? (byte)0 : l.ColorIn(slot)));
+    }
+
+    /// <summary>Owner: the next (or previous) thing they own for a slot.</summary>
+    public void Step(Slot slot, int delta, bool canBeNone)
+    {
+        if (!IsOwner) return;
+        var list = Owned(slot, canBeNone);
+        if (list.Count == 0) return;
+        int at = WornIndex(slot, canBeNone, out _);
+        int next = ((at < 0 ? 0 : at + delta) % list.Count + list.Count) % list.Count;
+        if (list[next].piece == None) TakeOff(slot);
+        else Wear(list[next].piece, list[next].color);
     }
 
     /// <summary>The piece a store item is when worn (by its categories), or -1.</summary>
