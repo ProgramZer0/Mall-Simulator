@@ -44,6 +44,25 @@ public class MallSpot : MonoBehaviour
 
     private void OnDisable() => All.Remove(this);
 
+    /// <summary>How far (flat) and how far up or down the nearest of its points is from somewhere.</summary>
+    public float Nearest(Vector3 from, out float dy)
+    {
+        float best = float.MaxValue;
+        dy = 0f;
+        int n = Mathf.Max(1, points.Length);
+        for (int i = 0; i < n; i++)
+        {
+            var p = Point(i);
+            if (p == null) continue;
+            Vector3 d = p.position - from;
+            float y = d.y;
+            d.y = 0f;
+            float f = d.sqrMagnitude;
+            if (f < best) { best = f; dy = y; }
+        }
+        return best == float.MaxValue ? float.MaxValue : Mathf.Sqrt(best);
+    }
+
     public Transform Point(int i) => points.Length == 0 ? transform : points[Mathf.Clamp(i, 0, points.Length - 1)] ?? transform;
 
     /// <summary>A free point for this customer (true), taken until Release.</summary>

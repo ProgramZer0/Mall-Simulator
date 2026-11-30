@@ -44,11 +44,9 @@ public partial class CustomerManager
         {
             if (s == null || !s.For(bystander)) continue;
             if (s.SpotKind == MallSpot.Kind.Seat && c.group != null) continue;
-            Vector3 d = s.transform.position - c.pos;
-            if (Mathf.Abs(d.y) > 2f) continue;
-            d.y = 0f;
-            float r = Mathf.Min(s.Range, 8f);
-            if (d.sqrMagnitude > r * r) continue;
+            // By its points, not the object it's on (a seating area's root can be anywhere).
+            float dist = s.Nearest(c.pos, out float dy);
+            if (Mathf.Abs(dy) > 2f || dist > Mathf.Min(s.Range, 8f)) continue;
             c.spotsPassed ??= new List<MallSpot>(4);
             if (c.spotsPassed.Contains(s)) continue;
             c.spotsPassed.Add(s);
@@ -83,10 +81,8 @@ public partial class CustomerManager
         foreach (var s in MallSpot.All)
         {
             if (s == null || !s.For(bystander)) continue;
-            Vector3 d = s.transform.position - c.pos;
-            if (Mathf.Abs(d.y) > 2f) continue;
-            d.y = 0f;
-            float dist = d.magnitude;
+            float dist = s.Nearest(c.pos, out float dy);
+            if (Mathf.Abs(dy) > 2f) continue;
             if (dist > s.Range || dist >= bestD) continue;
             if (s.SpotKind == MallSpot.Kind.Seat && c.group != null) continue; // groups don't split up to sit
             best = s;
