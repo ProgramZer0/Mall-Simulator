@@ -375,6 +375,15 @@ public class PlayerController3D : NetworkBehaviour
 
     // Camera following the neck: how far the neck is from where it is standing still (learned while standing
     // idle), smoothed, minus what the fixed crouch drop already does.
+    /// <summary>The body model was switched (PlayerBody): the camera finds the new one's neck.</summary>
+    public void BodyChanged()
+    {
+        bodyAnimator = null;
+        neck = null;
+        neckLooked = false;
+        neckKnown = false;
+    }
+
     private Animator bodyAnimator;
     private Transform neck;
     private bool neckLooked, neckKnown;
@@ -389,7 +398,7 @@ public class PlayerController3D : NetworkBehaviour
             neckLooked = true;
             foreach (var a in GetComponentsInChildren<Animator>(true))
             {
-                if (!a.isHuman) continue;
+                if (!a.isHuman || !a.gameObject.activeInHierarchy) continue; // the body in use (PlayerBody)
                 bodyAnimator = a;
                 neck = a.GetBoneTransform(HumanBodyBones.Neck) ?? a.GetBoneTransform(HumanBodyBones.Head);
                 break;

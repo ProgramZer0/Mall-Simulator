@@ -167,6 +167,26 @@ public class AnimCues : MonoBehaviour
         slots = list.ToArray();
     }
 
+    /// <summary>
+    /// Drive another Animator (the player switched body): its parameters mapped, head look and body turn added to
+    /// it, and every state that's on (Bools) set on it too.
+    /// </summary>
+    public void UseAnimator(Animator a)
+    {
+        if (a == null || a == animator) return;
+        animator = a;
+        if (headLook && controller != null && animator.isHuman && !animator.TryGetComponent<HeadLookIK>(out _))
+            animator.gameObject.AddComponent<HeadLookIK>().Set(this);
+        if (bodyTurn && controller != null && !animator.TryGetComponent<BodyTurn>(out _))
+            animator.gameObject.AddComponent<BodyTurn>().Set(this);
+        Map();
+        lastYaw = animator.transform.eulerAngles.y;
+        if (states == null) return;
+        for (int i = 0; i < states.Length; i++)
+            if (states[i] && map.TryGetValue((AnimCue)i, out var p) && p.type == AnimatorControllerParameterType.Bool)
+                animator.SetBool(p.hash, true);
+    }
+
     /// <summary>A moment (Trigger) or a state turned on (Bool).</summary>
     public void Fire(AnimCue cue, bool on = true)
     {

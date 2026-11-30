@@ -1,0 +1,260 @@
+using System;
+using System.Collections.Generic;
+using Unity.Netcode;
+using UnityEngine;
+
+/// <summary>
+/// The player's look: which body (Male / Female, each its own model with its own Animator and walks), skin tone,
+/// and what they're wearing. Put it on the player prefab, with both body models under it (one active).
+///
+/// Clothes are meshes already on each body (skinned to its armature, like the customers'): each Piece names one,
+/// and the body shows the piece worn in each slot and hides the rest. Both bodies use the same mesh names.
+/// A player starts owning the Starts Owned pieces (wearing the first of each slot); the rest they get by wearing
+/// what they buy (PlayerWardrobe). Skin tone and body are set in the phone's Settings (Look).
+///
+/// Synced: one small struct, written by the owner; every machine shows it.
+/// </summary>
+public class PlayerBody : NetworkBehaviour
+{
+    public enum Slot { Top, Bottom, Shoes, Hat }
+
+    [Serializable]
+    public class Body
+    {
+        public string name = "Male";
+        [Tooltip("The body model (its Animator, meshes and armature), a child of the player.")]
+        public GameObject model;
+    }
+
+    [Serializable]
+    public class Piece
+    {
+        [Tooltip("The mesh's name on the bodies (e.g. T-Shirt). Not case sensitive.")]
+        public string mesh;
+        public Slot slot = Slot.Top;
+        [Tooltip("Store items in any of these categories are this piece when worn (e.g. T-Shirts).")]
+        public string[] categories = new string[0];
+        [Tooltip("Every player has it from the start.")]
+        public bool startsOwned;
+    }
+
+    [Serializable]
+    public struct Look : INetworkSerializable, IEquatable<Look>
+    {
+        public byte body, skin;          // body: index in Bodies; skin: 0..255 along Skin Tones
+        public byte top, bottom, shoes, hat;                      // piece index, 255 = nothing
+        public byte topColor, bottomColor, shoesColor, hatColor;  // paint ids (0 = the mesh's own)
+
+        public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
+        {
+            s.SerializeValue(ref body); s.SerializeValue(ref skin);
+            s.SerializeValue(ref top); s.SerializeValue(ref bottom); s.SerializeValue(ref shoes); s.SerializeValue(ref hat);
+            s.SerializeValue(ref topColor); s.SerializeValue(ref bottomColor); s.SerializeValue(ref shoesColor); s.SerializeValue(ref hatColor);
+        }
+
+        public bool Equals(Look o) => body == o.body && skin == o.skin && top == o.top && bottom == o.bottom && shoes == o.shoes &&
+                                      hat == o.hat && topColor == o.topColor && bottomColor == o.bottomColor &&
+                                      shoesColor == o.shoesColor && hatColor == o.hatColor;
+
+        public byte PieceIn(Slot s) => s switch { Slot.Top => top, Slot.Bottom => bottom, Slot.Shoes => shoes, _ => hat };
+        public byte ColorIn(Slot s) => s switch { Slot.Top => topColor, Slot.Bottom => bottomColor, Slot.Shoes => shoesColor, _ => hatColor };
+
+        public void Set(Slot s, byte piece, byte color)
+        {
+            switch (s)
+            {
+                case Slot.Top: top = piece; topColor = color; break;
+                case Slot.Bottom: bottom = piece; bottomColor = color; break;
+                case Slot.Shoes: shoes = piece; shoesColor = color; break;
+                default: hat = piece; hatColor = color; break;
+            }
+        }
+    }
+
+    public const byte None = 255;
+
+    [SerializeField] private Body[] bodies = { new() { name = "Male" }, new() { name = "Female" } };
+    [SerializeField] private List<Piece> pieces = new();
+    [Tooltip("Which meshes are skin (by name). Empty: ones called Body, Head or Skin.")]
+    [SerializeField] private string[] skinParts = new string[0];
+    [SerializeField] private Gradient skinTones = DefaultSkinTones();
+
+    private readonly NetworkVariable<Look> look = new(DefaultLook(), NetworkVariableReadPermission.Everyone,
+                                                      NetworkVariableWritePermission.Owner);
+
+    /// <summary>The local player's PlayerBody (null before they've spawned).</summary>
+    public static PlayerBody Local { get; private set; }
+    public static event Action LocalChanged;
+
+    public IReadOnlyList<Piece> Pieces => pieces;
+    public IReadOnlyList<Body> Bodies => bodies;
+    public Look Current => look.Value;
+    public GameObject ActiveModel => bodies != null && look.Value.body < bodies.Length ? bodies[look.Value.body].model : null;
+
+    // Owned pieces (this player, this session): piece index → the colors they have it in.
+    private readonly Dictionary<int, List<byte>> owned = new();
+    private int shownBody = -1;
+    private Look shown;
+    private bool shownOnce;
+    private MaterialPropertyBlock block;
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), ColorId = Shader.PropertyToID("_Color");
+
+    private static Look DefaultLook() => new() { skin = 128, top = None, bottom = None, shoes = None, hat = None };
+
+    private static Gradient DefaultSkinTones()
+    {
+        var g = new Gradient();
+        g.SetKeys(new[]
+        {
+            new GradientColorKey(new Color(0.98f, 0.85f, 0.74f), 0f), new GradientColorKey(new Color(0.92f, 0.74f, 0.60f), 0.2f),
+            new GradientColorKey(new Color(0.80f, 0.59f, 0.43f), 0.4f), new GradientColorKey(new Color(0.63f, 0.43f, 0.29f), 0.6f),
+            new GradientColorKey(new Color(0.45f, 0.29f, 0.19f), 0.8f), new GradientColorKey(new Color(0.30f, 0.19f, 0.12f), 1f),
+        }, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+        return g;
+    }
+
+    public override void OnNetworkSpawn()
+    {
+        look.OnValueChanged += (_, _) => Show();
+        if (IsOwner)
+        {
+            Local = this;
+            // What everyone starts with: the Starts Owned pieces, wearing the first of each slot.
+            var l = look.Value;
+            for (int i = 0; i < pieces.Count && i < None; i++)
+            {
+                if (!pieces[i].startsOwned) continue;
+                Own(i, 0);
+                if (l.PieceIn(pieces[i].slot) == None) l.Set(pieces[i].slot, (byte)i, 0);
+            }
+            l.body = (byte)Mathf.Clamp(GameSettings.BodyIndex, 0, Mathf.Max(0, bodies.Length - 1));
+            l.skin = (byte)Mathf.RoundToInt(Mathf.Clamp01(GameSettings.SkinTone) * 255f);
+            look.Value = l;
+            GameSettings.Changed += OnSettings;
+        }
+        Show();
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        if (IsOwner) GameSettings.Changed -= OnSettings;
+        if (Local == this) Local = null;
+    }
+
+    // Body and skin tone are settings (the phone's Settings > Look).
+    private void OnSettings()
+    {
+        var l = look.Value;
+        byte body = (byte)Mathf.Clamp(GameSettings.BodyIndex, 0, Mathf.Max(0, bodies.Length - 1));
+        byte skin = (byte)Mathf.RoundToInt(Mathf.Clamp01(GameSettings.SkinTone) * 255f);
+        if (body == l.body && skin == l.skin) return;
+        l.body = body;
+        l.skin = skin;
+        look.Value = l;
+    }
+
+    /* ---------- owning and wearing (owner) ---------- */
+
+    public bool Owns(int piece, byte color) => owned.TryGetValue(piece, out var c) && c.Contains(color);
+    public IReadOnlyList<byte> ColorsOwned(int piece) => owned.TryGetValue(piece, out var c) ? c : (IReadOnlyList<byte>)Array.Empty<byte>();
+
+    public void Own(int piece, byte color)
+    {
+        if (piece < 0 || piece >= pieces.Count) return;
+        if (!owned.TryGetValue(piece, out var c)) owned[piece] = c = new List<byte>();
+        if (!c.Contains(color)) c.Add(color);
+        if (IsOwner) LocalChanged?.Invoke();
+    }
+
+    /// <summary>Wear a piece they own in one of its colors (owner only).</summary>
+    public bool Wear(int piece, byte color)
+    {
+        if (!IsOwner || piece < 0 || piece >= pieces.Count || !Owns(piece, color)) return false;
+        var l = look.Value;
+        l.Set(pieces[piece].slot, (byte)piece, color);
+        look.Value = l;
+        LocalChanged?.Invoke();
+        return true;
+    }
+
+    /// <summary>Nothing in a slot (owner only): no hat, say.</summary>
+    public void TakeOff(Slot slot)
+    {
+        if (!IsOwner) return;
+        var l = look.Value;
+        l.Set(slot, None, 0);
+        look.Value = l;
+        LocalChanged?.Invoke();
+    }
+
+    /// <summary>The piece a store item is when worn (by its categories), or -1.</summary>
+    public int PieceFor(ItemDef def)
+    {
+        if (def == null) return -1;
+        for (int i = 0; i < pieces.Count; i++)
+            foreach (var cat in pieces[i].categories)
+                if (!string.IsNullOrEmpty(cat) && def.HasCategory(cat)) return i;
+        return -1;
+    }
+
+    /* ---------- showing it (every machine) ---------- */
+
+    private void Show()
+    {
+        var l = look.Value;
+        int b = Mathf.Clamp(l.body, 0, Mathf.Max(0, bodies.Length - 1));
+        if (b != shownBody)
+        {
+            for (int i = 0; i < bodies.Length; i++)
+                if (bodies[i].model != null) bodies[i].model.SetActive(i == b);
+            shownBody = b;
+            var model = ActiveModel;
+            if (model != null)
+            {
+                foreach (var cues in GetComponentsInChildren<AnimCues>(true)) cues.UseAnimator(model.GetComponentInChildren<Animator>(true));
+                foreach (var a in model.GetComponentsInChildren<Animator>(true)) a.applyRootMotion = false;
+            }
+            if (TryGetComponent<PlayerController3D>(out var pc)) pc.BodyChanged();
+            shownOnce = false;
+        }
+        if (shownOnce && l.Equals(shown)) return;
+        shown = l;
+        shownOnce = true;
+        var root = ActiveModel;
+        if (root == null) return;
+
+        // Every piece's mesh off, then the worn ones on (in their colors).
+        var renderers = root.GetComponentsInChildren<Renderer>(true);
+        foreach (var r in renderers)
+        {
+            int piece = IndexOfMesh(r.gameObject.name);
+            if (piece < 0) continue;
+            bool on = l.PieceIn(pieces[piece].slot) == piece;
+            r.gameObject.SetActive(on);
+            if (on) PaintPalette.Apply(r, -1, l.ColorIn(pieces[piece].slot));
+        }
+        // Skin.
+        Color skin = skinTones.Evaluate(l.skin / 255f);
+        bool named = skinParts != null && skinParts.Length > 0;
+        foreach (var r in renderers)
+        {
+            string n = r.gameObject.name;
+            if (IndexOfMesh(n) >= 0) continue;
+            bool isSkin = named ? Array.Exists(skinParts, p => string.Equals(p, n, StringComparison.OrdinalIgnoreCase))
+                                : n == "Body" || n == "Head" || n == "Skin" || n.EndsWith("_Body") || n.EndsWith("_Head");
+            if (!isSkin) continue;
+            block ??= new MaterialPropertyBlock();
+            r.GetPropertyBlock(block);
+            block.SetColor(BaseColorId, skin);
+            block.SetColor(ColorId, skin);
+            r.SetPropertyBlock(block);
+        }
+    }
+
+    private int IndexOfMesh(string meshName)
+    {
+        for (int i = 0; i < pieces.Count; i++)
+            if (string.Equals(pieces[i].mesh, meshName, StringComparison.OrdinalIgnoreCase)) return i;
+        return -1;
+    }
+}
