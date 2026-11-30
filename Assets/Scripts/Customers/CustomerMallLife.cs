@@ -19,6 +19,9 @@ public partial class CustomerManager
     [Tooltip("The stroller model (no colliders or scripts needed): pushed in front of the family's leader. Put a " +
              "child called \"PushAnchor\" on the customer look to place it exactly.")]
     [SerializeField] private GameObject strollerPrefab;
+    [Tooltip("Turns the stroller (degrees) if it comes out the wrong way round: it's kept level and facing the way " +
+             "the parent faces, then turned by this. E.g. (0, 180, 0), or (0, 90, 0).")]
+    [SerializeField] private Vector3 strollerTurn = Vector3.zero;
 
     [Tooltip("After a store, customers walk Happy (satisfaction at least this) or Unhappy (below Unhappy Below) for " +
              "Mood Seconds: the Happy / Unhappy Bools. Satisfaction: about +0.25 a thing bought, +0.2 for paying, " +
@@ -28,6 +31,45 @@ public partial class CustomerManager
     [SerializeField, Min(0f)] private float moodSeconds = 90f;
 
     private readonly HashSet<ushort> strollers = new(); // every machine: who has one (for views made later)
+
+    // Walking past a spot (within its Range, at most 8 m): its Chance is rolled once (per spot, until they pick
+    // somewhere new to go). Customers now walk the mall end to end, so they're rarely standing still near one.
+    private bool PassingSpot(Customer c, bool bystander)
+    {
+        if (MallSpot.All.Count == 0 || c.arrived || Time.time < c.nextSpotCheck) return false;
+        c.nextSpotCheck = Time.time + 0.5f;
+        if (c.child || c.thief || c.courier || c.follow != null) return false;
+        foreach (var s in MallSpot.All)
+        {
+            if (s == null || !s.For(bystander)) continue;
+            if (s.SpotKind == MallSpot.Kind.Seat && c.group != null) continue;
+            Vector3 d = s.transform.position - c.pos;
+            if (Mathf.Abs(d.y) > 2f) continue;
+            d.y = 0f;
+            float r = Mathf.Min(s.Range, 8f);
+            if (d.sqrMagnitude > r * r) continue;
+            c.spotsPassed ??= new List<MallSpot>(4);
+            if (c.spotsPassed.Contains(s)) continue;
+            c.spotsPassed.Add(s);
+            if (Random.value >= s.Chance) continue;
+            if (GoToSpot(c, s)) return true;
+        }
+        return false;
+    }
+
+    private bool GoToSpot(Customer c, MallSpot s)
+    {
+        if (!s.TryTake(c.id, out int index)) return false;
+        if (!PathTo(c, s.Point(index).position)) { s.Release(c.id); return false; }
+        c.spot = s;
+        c.spotIndex = index;
+        c.mode = Mode.AtSpot;
+        c.until = 0f;
+        c.hallEnd = false;
+        c.spotsPassed?.Clear();
+        Log(c, s.SpotKind == MallSpot.Kind.Seat ? $"going to sit at '{s.name}'" : $"stopping to look at '{s.name}'");
+        return true;
+    }
 
     // Between stores: maybe stop at a spot nearby (vendor cart, bench), or (a group's leader) stop to chat.
     private bool TryMallLife(Customer c, bool bystander)
@@ -81,14 +123,16 @@ public partial class CustomerManager
 
     private void LeaveSpot(Customer c)
     {
-        if (c.spot != null)
+        var left = c.spot;
+        if (left != null)
         {
-            if (c.spot.SpotKind == MallSpot.Kind.Seat) Act(c, AnimCue.Sitting, false);
-            c.spot.Release(c.id);
+            if (left.SpotKind == MallSpot.Kind.Seat) Act(c, AnimCue.Sitting, false);
+            left.Release(c.id);
         }
         c.spot = null;
         c.mode = Mode.Wander;
         PickGoal(c);
+        if (left != null) (c.spotsPassed ??= new List<MallSpot>(4)).Add(left); // not straight back to it
     }
 
     // A group stops where it is and chats: the others gather round (they settle by the leader).
@@ -139,7 +183,7 @@ public partial class CustomerManager
     {
         if (on) strollers.Add(id); else strollers.Remove(id);
         if (!views.TryGetValue(id, out var v) || v == null) return;
-        v.SetPush(on && strollerPrefab != null ? Instantiate(strollerPrefab) : null);
+        v.SetPush(on && strollerPrefab != null ? Instantiate(strollerPrefab) : null, strollerTurn);
     }
 
     // A view just made (or remade): its stroller, if it has one.

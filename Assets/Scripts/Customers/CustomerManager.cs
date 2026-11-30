@@ -571,7 +571,9 @@ public partial class CustomerManager : NetworkBehaviour
         public MallSpot spot;          // the vendor cart / bench they're at (or heading for)
         public int spotIndex;
         public bool browsing;          // the Browse Bool is on (looking at a shelf, a vendor cart)
-        public bool chatting;          // (a group's leader) the group's Talking is on
+        public bool chatting;
+        public float nextSpotCheck;
+        public List<MallSpot> spotsPassed; // each spot's chance is rolled once as they pass it (until a new goal)          // (a group's leader) the group's Talking is on
 
         // Lost children (see CustomerLostChild.cs)
         public Customer lostFrom;      // (a lost child) the parent they wandered off from
@@ -1135,15 +1137,23 @@ public partial class CustomerManager : NetworkBehaviour
         if (c.corner > 0 && Escalator.TryRide(c.corners[c.corner - 1], c.corners[c.corner], out var escalator))
         {
             if (!c.riding) { c.riding = true; Act(c, AnimCue.Riding); }
-            Vector3 end = c.corners[c.corner];
-            c.pos = Vector3.MoveTowards(c.pos, end, escalator.Speed * dt);
+            Vector3 start = c.corners[c.corner - 1], end = c.corners[c.corner];
+            // Across the ground at the speed along the steps, standing on whatever the steps are there.
+            float total = FlatDistance(start, end), full = Vector3.Distance(start, end);
+            float flatSpeed = full > 1e-3f ? escalator.Speed * total / full : escalator.Speed;
+            Vector3 here = new(c.pos.x, end.y, c.pos.z);
+            Vector3 next = Vector3.MoveTowards(here, end, flatSpeed * dt);
+            float done = total > 1e-3f ? 1f - FlatDistance(next, end) / total : 1f;
+            next.y = escalator.SurfaceY(next, Mathf.Lerp(start.y, end.y, done));
+            c.pos = next;
             Vector3 flat = end - c.pos;
             flat.y = 0f;
             if (flat.sqrMagnitude > 1e-4f) c.yaw = Mathf.LerpAngle(c.yaw, Quaternion.LookRotation(flat).eulerAngles.y, 1f - Mathf.Exp(-dt * 8f));
             c.dirty = true;
             c.stuckSince = Time.time; // riding isn't being stuck
-            if ((c.pos - end).sqrMagnitude < 0.01f)
+            if (FlatDistance(c.pos, end) < 0.05f)
             {
+                c.pos = end;
                 c.corner++;
                 c.bestLeft = float.MaxValue;
                 if (c.corner >= c.corners.Count) Arrive(c);
@@ -1607,6 +1617,7 @@ public partial class CustomerManager : NetworkBehaviour
     // kind of customer), or the exit when they're done.
     private void PickGoal(Customer c)
     {
+        c.spotsPassed?.Clear(); // somewhere new: the spots on the way are new chances
         if (c.hallEnd) { c.hallEnd = false; c.endUntil = 0f; }
         if (FollowInstead(c)) return; // in a group: the leader chooses
         if (FamilyPlans(c)) return;   // a family splitting up, or meeting again
@@ -1912,6 +1923,7 @@ public partial class CustomerManager : NetworkBehaviour
             }
         }
         if (Notice(c)) return;
+        if (PassingSpot(c, false)) return; // walking past a vendor cart: now and then, a look
         if (HallEndWander(c)) return;
         if (!c.arrived) return;
         // At the store they were heading for (if passing it didn't already decide).
@@ -1925,6 +1937,7 @@ public partial class CustomerManager : NetworkBehaviour
     // A bystander: no stores, just a stroll to a spot, a while standing there, then on to the next.
     private void ThinkStroll(Customer c)
     {
+        if (PassingSpot(c, true)) return; // walking past a bench or a cart: now and then, a stop
         if (HallEndWander(c)) return;
         if (!c.arrived) return;
         if (!c.lingering)
