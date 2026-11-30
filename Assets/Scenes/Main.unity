@@ -1486,6 +1486,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!65 &36693766
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -2318,6 +2320,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!114 &58819118
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2756,13 +2760,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 64947438}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.7071068, y: -0, z: -0, w: 0.7071067}
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
   m_LocalPosition: {x: -36.24, y: -3.166, z: -23.58}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 596636803}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!1001 &65592096
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5397,6 +5401,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!1001 &138492959
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5638,6 +5644,7 @@ MonoBehaviour:
   - {fileID: 412041311}
   - {fileID: 822801756}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 846813336}
   spawnDistance: 1.5
@@ -6095,6 +6102,7 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 975616700}
   spawnDistance: 1.5
@@ -6324,6 +6332,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!65 &173697060
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -8025,6 +8035,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!65 &236537014
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -9133,6 +9145,7 @@ MonoBehaviour:
   - {fileID: 49755179}
   - {fileID: 1306741619}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 854414865}
   spawnDistance: 1.5
@@ -9972,6 +9985,7 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 292633449}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 500562931}
   spawnDistance: 1.5
@@ -10505,6 +10519,7 @@ MonoBehaviour:
   - {fileID: 451926995}
   - {fileID: 191211066}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 70719766}
   spawnDistance: 1.5
@@ -10797,6 +10812,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!114 &319888915
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11371,6 +11388,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!65 &324312185
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -12445,6 +12464,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!1 &367298794
 GameObject:
   m_ObjectHideFlags: 0
@@ -13119,6 +13140,7 @@ MonoBehaviour:
   - {fileID: 1928707710}
   - {fileID: 1234738460}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 1876198601}
   spawnDistance: 1.5
@@ -13274,6 +13296,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!65 &392601072
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -14871,6 +14895,7 @@ MonoBehaviour:
   - {fileID: 1748349238}
   - {fileID: 182097308}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 1115059201}
   spawnDistance: 1.5
@@ -15758,6 +15783,7 @@ MonoBehaviour:
   groupChatSeconds: {x: 10, y: 25}
   strollerChance: 0.04
   strollerPrefab: {fileID: 7277371712819818711, guid: d7f5848df0aafde4f92183180de5cd8c, type: 3}
+  strollerTurn: {x: 0, y: 0, z: 0}
   happyAbove: 0.4
   unhappyBelow: 0
   moodSeconds: 90
@@ -15841,6 +15867,7 @@ MonoBehaviour:
   childScale: 0.464
   bagPrefab: {fileID: 2278954928554609994, guid: 24982d3ff11c54d41904228ecb9e409f, type: 3}
   randomBagColors: 1
+  bagTurn: {x: 0, y: 0, z: 0}
   maxBags: 3
   outfitColors: 1
   skinParts: []
@@ -16888,6 +16915,7 @@ MonoBehaviour:
   - {fileID: 908388340}
   - {fileID: 769802636}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 1121889429}
   spawnDistance: 1.5
@@ -18046,6 +18074,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!65 &508907174
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -18844,6 +18874,7 @@ MonoBehaviour:
   - {fileID: 1364217643}
   - {fileID: 65912860}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 59927040}
   spawnDistance: 1.5
@@ -19102,13 +19133,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 549472220}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.7071068, y: -0, z: -0, w: 0.7071067}
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
   m_LocalPosition: {x: -36.24, y: -3.166, z: -25.434}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 596636803}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!1001 &550179591
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -19857,6 +19888,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!65 &567639547
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -20609,6 +20642,7 @@ MonoBehaviour:
   - {fileID: 193051191}
   - {fileID: 1486574920}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 1616840368}
   spawnDistance: 1.5
@@ -20914,10 +20948,10 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 713031564}
-  - {fileID: 1367107903}
   - {fileID: 549472221}
-  - {fileID: 704937906}
   - {fileID: 64947439}
+  - {fileID: 1367107903}
+  - {fileID: 704937906}
   - {fileID: 1563795214}
   - {fileID: 777290591}
   - {fileID: 1459610030}
@@ -20947,11 +20981,11 @@ MonoBehaviour:
   - {fileID: 704937906}
   - {fileID: 64947439}
   - {fileID: 1563795214}
-  chance: 0.03
+  chance: 1
   seconds: {x: 30, y: 300}
   shoppers: 1
   bystanders: 1
-  range: 18
+  range: 100
 --- !u!1 &597209410
 GameObject:
   m_ObjectHideFlags: 0
@@ -24195,6 +24229,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!1 &687186847
 GameObject:
   m_ObjectHideFlags: 0
@@ -24331,6 +24367,7 @@ MonoBehaviour:
   - {fileID: 118871867}
   - {fileID: 0}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 1318427945}
   spawnDistance: 1.5
@@ -24822,13 +24859,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 704937905}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.7069834, z: 0.7072302, w: 0}
+  m_LocalRotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071068}
   m_LocalPosition: {x: -31.54, y: -3.166, z: -25.434}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 596636803}
-  m_LocalEulerAnglesHint: {x: -89.98, y: 0, z: 180}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
 --- !u!1001 &705128154
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -24927,13 +24964,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 713031563}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.7071068, y: -0, z: -0, w: 0.7071067}
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
   m_LocalPosition: {x: -36.24, y: -3.166, z: -27.027}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 596636803}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!1 &713295798
 GameObject:
   m_ObjectHideFlags: 0
@@ -25246,6 +25283,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!65 &725603826
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -25429,6 +25468,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!65 &730682071
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -26529,6 +26570,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!1 &759740035
 GameObject:
   m_ObjectHideFlags: 0
@@ -28585,6 +28628,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!1001 &837177123
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -29103,6 +29148,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!1 &849835773
 GameObject:
   m_ObjectHideFlags: 0
@@ -30326,6 +30373,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!65 &877075666
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -30754,6 +30803,7 @@ MonoBehaviour:
   - {fileID: 2053816318}
   - {fileID: 249137015}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 1536541835}
   spawnDistance: 1.5
@@ -31090,6 +31140,7 @@ MonoBehaviour:
   - {fileID: 1652950614}
   - {fileID: 1691371755}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 1631419157}
   spawnDistance: 1.5
@@ -33006,6 +33057,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!1 &945590847
 GameObject:
   m_ObjectHideFlags: 0
@@ -33408,6 +33461,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!1 &958691921
 GameObject:
   m_ObjectHideFlags: 0
@@ -34641,6 +34696,7 @@ MonoBehaviour:
   - {fileID: 519566712}
   - {fileID: 453219224}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 246288106}
   spawnDistance: 1.5
@@ -35483,6 +35539,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!1 &1068176094
 GameObject:
   m_ObjectHideFlags: 0
@@ -36483,6 +36541,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!1001 &1083597360
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -39176,6 +39236,7 @@ MonoBehaviour:
   - {fileID: 593963398}
   - {fileID: 207479470}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 670490902}
   spawnDistance: 1.5
@@ -39293,6 +39354,7 @@ MonoBehaviour:
   - {fileID: 1711500105}
   - {fileID: 1308619567}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 423332953}
   spawnDistance: 1.5
@@ -42674,6 +42736,7 @@ MonoBehaviour:
   - {fileID: 1813781864}
   - {fileID: 1569615335}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 1553206943}
   spawnDistance: 1.5
@@ -43484,6 +43547,7 @@ MonoBehaviour:
   - {fileID: 1418726171}
   - {fileID: 1978469529}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 2126939466}
   spawnDistance: 1.5
@@ -43614,6 +43678,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!65 &1282655244
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -45137,6 +45203,7 @@ MonoBehaviour:
   - {fileID: 1997079223}
   - {fileID: 1628615822}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 701180520}
   spawnDistance: 1.5
@@ -46093,13 +46160,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1367107902}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.7069834, z: 0.7072302, w: 0}
+  m_LocalRotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071068}
   m_LocalPosition: {x: -31.54, y: -3.166, z: -27.027}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 596636803}
-  m_LocalEulerAnglesHint: {x: -89.98, y: 0, z: 180}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
 --- !u!1 &1368664812
 GameObject:
   m_ObjectHideFlags: 0
@@ -46733,6 +46800,7 @@ MonoBehaviour:
   - {fileID: 1845859418}
   - {fileID: 1128296100}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 63296151}
   spawnDistance: 1.5
@@ -47620,6 +47688,7 @@ MonoBehaviour:
   - {fileID: 12106216}
   - {fileID: 1731610947}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 255524682}
   spawnDistance: 1.5
@@ -48123,6 +48192,7 @@ MonoBehaviour:
   - {fileID: 1325213227}
   - {fileID: 471545690}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 2143915550}
   spawnDistance: 1.5
@@ -50114,6 +50184,7 @@ MonoBehaviour:
   - {fileID: 875845422}
   - {fileID: 1985067756}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 98623541}
   spawnDistance: 1.5
@@ -53078,6 +53149,7 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 316286440}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 1593984423}
   spawnDistance: 1.5
@@ -53581,13 +53653,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1563795213}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.7069834, z: 0.7072302, w: 0}
+  m_LocalRotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071068}
   m_LocalPosition: {x: -31.54, y: -3.166, z: -23.58}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 596636803}
-  m_LocalEulerAnglesHint: {x: -89.98, y: 0, z: 180}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
 --- !u!1 &1569615333
 GameObject:
   m_ObjectHideFlags: 0
@@ -54030,6 +54102,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!114 &1582546848
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -55850,6 +55924,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!1001 &1624074251
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -56726,6 +56802,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!114 &1641702181
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -57891,6 +57969,7 @@ MonoBehaviour:
   - {fileID: 1329355402}
   - {fileID: 463491624}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 205083337}
   spawnDistance: 1.5
@@ -58599,6 +58678,7 @@ MonoBehaviour:
   - {fileID: 199319677}
   - {fileID: 1207493403}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 594332760}
   spawnDistance: 1.5
@@ -59613,6 +59693,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!1 &1739499765
 GameObject:
   m_ObjectHideFlags: 0
@@ -63208,6 +63290,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!1 &1861070205
 GameObject:
   m_ObjectHideFlags: 0
@@ -63648,6 +63732,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!65 &1889235722
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -64269,6 +64355,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!65 &1895201200
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -65121,6 +65209,7 @@ MonoBehaviour:
   - {fileID: 1516779181}
   - {fileID: 2131203201}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 449234995}
   spawnDistance: 1.5
@@ -65275,6 +65364,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!114 &1916425406
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -66216,6 +66307,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!65 &1953613445
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -66366,6 +66459,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!65 &1962058991
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -67206,6 +67301,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!1001 &1988867895
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -67712,6 +67809,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!65 &2006074662
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -67887,6 +67986,7 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 1857700456}
   floorRenderers: []
+  wallPanels: []
   doors: []
   spawnPoint: {fileID: 1221503098}
   spawnDistance: 1.5
@@ -69181,6 +69281,8 @@ MonoBehaviour:
   tile: 1
   flipTile: 0
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
 --- !u!114 &2052518042
 MonoBehaviour:
   m_ObjectHideFlags: 0

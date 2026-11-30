@@ -126,6 +126,10 @@ PrefabInstance:
       propertyPath: m_ApplyRootMotion
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7985974569186381559, guid: ffca91104ae243440a3e5285697beaa6, type: 3}
+      propertyPath: m_Name
+      value: Body
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -248,6 +252,12 @@ MonoBehaviour:
   - name: PushingStroller
     cue: 28
     parameter: PushingStroller
+  - name: Happy
+    cue: 29
+    parameter: Happy
+  - name: Unhappy
+    cue: 30
+    parameter: Unhappy
   setSpeed: 1
   setDirection: 0
   headLook: 0
