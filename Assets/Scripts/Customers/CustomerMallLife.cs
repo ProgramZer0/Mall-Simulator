@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.AI;
 
 /// <summary>
 /// The mall feeling alive between stores:
@@ -60,7 +61,7 @@ public partial class CustomerManager
     private bool GoToSpot(Customer c, MallSpot s)
     {
         if (!s.TryTake(c.id, out int index)) return false;
-        if (!PathTo(c, s.Point(index).position)) { s.Release(c.id); return false; }
+        if (!PathTo(c, StandSpot(s.Point(index).position))) { s.Release(c.id); return false; }
         c.spot = s;
         c.spotIndex = index;
         c.mode = Mode.AtSpot;
@@ -93,7 +94,7 @@ public partial class CustomerManager
         }
         if (best == null || Random.value >= best.Chance || !best.TryTake(c.id, out int index)) return false;
         var point = best.Point(index);
-        if (!PathTo(c, point.position)) { best.Release(c.id); return false; }
+        if (!PathTo(c, StandSpot(point.position))) { best.Release(c.id); return false; }
         c.spot = best;
         c.spotIndex = index;
         c.mode = Mode.AtSpot;
@@ -101,6 +102,11 @@ public partial class CustomerManager
         Log(c, best.SpotKind == MallSpot.Kind.Seat ? $"going to sit at '{best.name}'" : $"stopping to look at '{best.name}'");
         return true;
     }
+
+    // Where to walk to for a spot's point: the nearest floor customers may walk on. A point inside (or right at)
+    // the cart's own No Walk zone can't be reached: they'd push at the zone's edge, stuck, trying to get in.
+    private static Vector3 StandSpot(Vector3 point) =>
+        NavMesh.SamplePosition(point, out var hit, 2.5f, CustomerNavMesh.CustomerMask) ? hit.position : point;
 
     private void ThinkAtSpot(Customer c)
     {
