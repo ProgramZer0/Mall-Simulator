@@ -102,6 +102,7 @@ public class CustomerNavMesh : MonoBehaviour
     private double prepMs;
     private readonly List<NavMeshBuildSource> sources = new();
     private readonly List<NavMeshBuildMarkup> markups = new();
+    private int zonesIn, zonesOut;
     private bool pending = true;
     private float lastChange = -999f;
     private float nextPoll;
@@ -150,7 +151,8 @@ public class CustomerNavMesh : MonoBehaviour
             Ready = true;
             Escalator.AfterBuild(); // their links onto the new floor, and checked
             if (logBuilds)
-                Debug.Log($"[CustomerNavMesh] Updated in {buildTimer.ElapsedMilliseconds} ms ({prepMs:0.0} ms of it on the main thread, {sources.Count} colliders, over {BuiltBounds.min} to {BuiltBounds.max}).", this);
+                Debug.Log($"[CustomerNavMesh] Updated in {buildTimer.ElapsedMilliseconds} ms ({prepMs:0.0} ms of it on the main thread, {sources.Count} colliders, " +
+                          $"{zonesIn} No Walk zone(s){(zonesOut > 0 ? $", {zonesOut} outside and left out" : "")}, over {BuiltBounds.min} to {BuiltBounds.max}).", this);
         }
         if (pending && Time.time - lastChange >= (Ready ? rebuildDelay : 0f)) Build();
     }
@@ -179,8 +181,17 @@ public class CustomerNavMesh : MonoBehaviour
         BoxUnreadableMeshes();
         AddItems(bounds);
         AddDoorBlockers(bounds);
+        zonesIn = zonesOut = 0;
         foreach (var zone in CustomerNoWalkZone.All)
-            if (zone != null && bounds.Intersects(zone.WorldBounds)) sources.Add(zone.ToSource(avoidArea, StaffArea, agentRadius));
+        {
+            if (zone == null) continue;
+            if (bounds.Intersects(zone.WorldBounds)) { sources.Add(zone.ToSource(avoidArea, StaffArea, agentRadius)); zonesIn++; }
+            else
+            {
+                zonesOut++;
+                if (logBuilds) Debug.LogWarning($"[CustomerNavMesh] No Walk zone '{zone.name}' at {zone.WorldBounds.center} is outside the walkable area's build ({bounds.min} to {bounds.max}): it's left out.", zone);
+            }
+        }
         // Escalators: their steps kept out of customers' area (they cross by the one-way link).
         foreach (var esc in Escalator.All)
             if (esc != null && esc.TryGetSource(StaffArea, out var escSource)) sources.Add(escSource);
