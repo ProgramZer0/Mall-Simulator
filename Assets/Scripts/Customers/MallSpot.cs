@@ -81,6 +81,18 @@ public class MallSpot : MonoBehaviour
         return false;
     }
 
+    /// <summary>How many of its points are free.</summary>
+    public int FreeCount
+    {
+        get
+        {
+            if (taken == null) return 0;
+            int n = 0;
+            foreach (var t in taken) if (t == 0) n++;
+            return n;
+        }
+    }
+
     public void Release(ushort id)
     {
         if (taken == null) return;
