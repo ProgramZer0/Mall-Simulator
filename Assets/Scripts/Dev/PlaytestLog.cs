@@ -32,6 +32,14 @@ public class PlaytestLog : MonoBehaviour
 
     public static string FilePath { get; private set; }
 
+    private static PlaytestLog instance;
+
+    /// <summary>Write a line to the playtest log (if there is one this run).</summary>
+    public static void Note(string text)
+    {
+        if (instance != null) instance.Line(text);
+    }
+
     private StreamWriter writer;
     private readonly StringBuilder sb = new();
     private NetworkManager hooked;
@@ -70,6 +78,7 @@ public class PlaytestLog : MonoBehaviour
 
     private void Awake()
     {
+        instance = this;
         try
         {
             string dir = Path.Combine(Application.persistentDataPath, "PlaytestLogs");
@@ -242,7 +251,8 @@ public class PlaytestLog : MonoBehaviour
         int players = nm.IsServer ? nm.ConnectedClientsIds.Count : CountPlayers();
         int objects = nm.SpawnManager != null ? nm.SpawnManager.SpawnedObjectsList.Count : 0;
         var cm = CustomerManager.Instance;
-        return $"scene {scene}, {mode}, {players} players, {objects} net objects, {(cm != null ? cm.Count : 0)} customers";
+        return $"scene {scene}, {mode}, {players} players, {objects} net objects, {(cm != null ? cm.Count : 0)} customers" +
+               (cm != null && nm.IsServer ? $" ({cm.PathStats})" : "");
     }
 
     private static int CountPlayers()

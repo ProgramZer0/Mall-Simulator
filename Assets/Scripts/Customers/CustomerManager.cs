@@ -506,6 +506,7 @@ public partial class CustomerManager : NetworkBehaviour
         public float trappedSince = -1f; // when they found they couldn't get out of a store (-1: not trapped)
         public int stuckRepaths;   // new paths in a row without getting anywhere
         public string pathProblem; // the last reason a path failed (debug)
+        public readonly Queue<string> history = new(); // their last few decisions (for the playtest log when they go wrong)
         public float lane;         // their side of the path (meters, + = right)
         public float weavePhase, weaveRate; // their own side-to-side weave and pace drift
         public int laneCorner = -1;
@@ -1126,7 +1127,7 @@ public partial class CustomerManager : NetworkBehaviour
                  NavMesh.SamplePosition(c.pos, out var near, 1.5f, CustomerNavMesh.CustomerMask) &&
                  Mathf.Abs(near.position.y - c.pos.y) < 1f)
         {
-            if (logDecisions) Log(c, $"off the walkable floor at {c.pos:F1}: onto {near.position:F1}");
+            Trouble(c, $"off the walkable floor at {c.pos:F1}: onto {near.position:F1}");
             from = near.position;
             c.pos = near.position;
             c.dirty = true;
@@ -1149,7 +1150,7 @@ public partial class CustomerManager : NetworkBehaviour
             c.failures++;
             c.arrived = true;
             pathFailures++;
-            Log(c, $"path failed: {problem}");
+            Trouble(c, $"path failed: {problem}");
             return false;
         }
         c.corners.AddRange(path.corners);
@@ -1276,12 +1277,12 @@ public partial class CustomerManager : NetworkBehaviour
             stuckEvents++;
             if (c.mode == Mode.Exiting && toEnd < exitStuckRange)
             {
-                if (logDecisions) Log(c, $"stuck {toEnd:0.0} m from the exit: out");
+                Trouble(c, $"stuck {toEnd:0.0} m from the exit: out");
                 Arrive(c);
                 return;
             }
             c.stuckRepaths++;
-            if (logDecisions) Log(c, $"stuck at {c.pos:F1} heading for {c.destination:F1} (try {c.stuckRepaths})");
+            Trouble(c, $"stuck at {c.pos:F1} heading for {c.destination:F1} (try {c.stuckRepaths})");
             int tries = c.stuckRepaths;
             if (tries >= 3) Nudge(c); // still wedged: a small hop toward where they're going, off whatever holds them
             if (tries >= 2)
@@ -1292,7 +1293,7 @@ public partial class CustomerManager : NetworkBehaviour
                 {
                     nextDoorRebuild = Time.time + 10f;
                     CustomerNavMesh.Instance.MarkDirty();
-                    if (logDecisions) Log(c, "stuck by a door: rebuilding the walkable area");
+                    Trouble(c, "stuck by a door: rebuilding the walkable area");
                 }
             }
             // A few new paths; still nowhere: give up on this spot (they decide again from where they are).
@@ -1365,7 +1366,7 @@ public partial class CustomerManager : NetworkBehaviour
         Vector3 want = c.pos + d.normalized * Mathf.Min(0.6f, d.magnitude);
         if (!NavMesh.SamplePosition(want, out var hit, 0.8f, CustomerNavMesh.CustomerMask)) return;
         if (Mathf.Abs(hit.position.y - c.pos.y) > 1f) return; // not onto another floor
-        if (logDecisions) Log(c, $"nudged from {c.pos:F1} to {hit.position:F1}");
+        Trouble(c, $"nudged from {c.pos:F1} to {hit.position:F1}");
         c.pos = hit.position;
         c.dirty = true;
     }
@@ -1623,7 +1624,9 @@ public partial class CustomerManager : NetworkBehaviour
         if (c.failures > 4)
         {
             if (Trapped(c)) return;
-            Log(c, "stuck: gone");
+            removedStuck++;
+            Trouble(c, $"stuck: gone ({c.pathProblem})");
+            PlaytestLog.Note($"[Customers] #{c.id} removed as stuck. Their last decisions:\n    " + string.Join("\n    ", c.history));
             Despawn(c);
             return;
         }
@@ -3266,8 +3269,37 @@ public partial class CustomerManager : NetworkBehaviour
 
     private void Log(Customer c, string what)
     {
+        // Always kept (the last few), so a customer who goes wrong in a playtest can be followed back.
+        c.history.Enqueue($"{Time.time:0.0}s {what}");
+        while (c.history.Count > HistoryLines) c.history.Dequeue();
         if (logDecisions) Debug.Log($"[Customers] #{c.id} {what}", this);
     }
+
+    private const int HistoryLines = 16;
+    private const int TroublePerWindow = 25; // playtest log lines per 10 s at most (a crowd jam would flood it)
+    private float troubleWindow;
+    private int troubleLines, troubleSkipped, removedStuck;
+
+    // Something went wrong with how a customer is moving (a failed path, stuck, nudged, off the floor): logged
+    // like a decision, and always written to the playtest log (with where they are and what they're doing).
+    private void Trouble(Customer c, string what)
+    {
+        Log(c, what);
+        if (Time.time - troubleWindow >= 10f)
+        {
+            if (troubleSkipped > 0) PlaytestLog.Note($"[Customers] ({troubleSkipped} more customer problems in those 10 s not written)");
+            troubleWindow = Time.time;
+            troubleLines = 0;
+            troubleSkipped = 0;
+        }
+        if (troubleLines >= TroublePerWindow) { troubleSkipped++; return; }
+        troubleLines++;
+        PlaytestLog.Note($"[Customers] #{c.id} {what}  [{c.mode}, at {c.pos:F1}{(c.riding ? ", riding" : "")}" +
+                         $"{(c.store != null ? $", in '{c.store.DisplayName}'" : "")}]");
+    }
+
+    /// <summary>For the playtest log's stats: path trouble since play started.</summary>
+    public string PathStats => $"{paths} paths, {pathFailures} failed, {stuckEvents} stuck, {removedStuck} removed as stuck";
 
     // (Debug, with Log Decisions.) Standing on floor customers mustn't use (a No Walk zone, a staff or locked
     // doorway), or with the path ahead crossing it: logged (twice a second at most) with how they're moving.
