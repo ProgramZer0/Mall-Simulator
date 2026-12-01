@@ -123,19 +123,19 @@ MonoBehaviour:
     - Perfume
     - Persona
     category: 
-    price: 10
+    price: 26
     sizes: 0
     sizePriceStep: 0.03
     minLevel: 0
     inSpecialMarket: 0
     specialMarketWeight: 1
     rarity: 0
-    marketPrice: 0
+    marketPrice: 92.99
     colors:
     - White
     - Gold
     colorTastes: []
-    deliverySeconds: 30
+    deliverySeconds: 90
     shipmentPrefab: {fileID: 0}
     pickupClip: {fileID: 0}
     placeClip: {fileID: 0}

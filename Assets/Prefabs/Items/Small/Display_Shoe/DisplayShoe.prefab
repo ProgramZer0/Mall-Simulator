@@ -140,6 +140,9 @@ MonoBehaviour:
     handVisualPrefab: {fileID: 0}
     worldNetworkPrefab: {fileID: 0}
     sizeClass: 1
+    wallFacesOtherWay: 0
+    noStacking: 0
+    canRepaint: 1
     showInShop: 1
     icon: {fileID: 21300000, guid: 5a86dff0159e9cf489373c21380229d9, type: 3}
     categories:
@@ -147,14 +150,14 @@ MonoBehaviour:
     - Display
     - Hightop
     category: 
-    price: 10
+    price: 35
     sizes: 2
     sizePriceStep: 0.03
     minLevel: 0
     inSpecialMarket: 0
     specialMarketWeight: 1
     rarity: 0
-    marketPrice: 5
+    marketPrice: 43.75
     colors: []
     colorTastes: []
     deliverySeconds: 60

@@ -196,6 +196,9 @@ MonoBehaviour:
     handVisualPrefab: {fileID: 0}
     worldNetworkPrefab: {fileID: 0}
     sizeClass: 2
+    wallFacesOtherWay: 0
+    noStacking: 0
+    canRepaint: 1
     showInShop: 1
     icon: {fileID: 21300000, guid: 2c202e98a4e8b0c4c84e61dc1c31e255, type: 3}
     categories:
@@ -205,17 +208,17 @@ MonoBehaviour:
     - Hanger
     - Furniture
     category: 
-    price: 10
+    price: 140
     sizes: 0
     sizePriceStep: 0.03
     minLevel: 0
     inSpecialMarket: 0
     specialMarketWeight: 1
     rarity: 0
-    marketPrice: 5
+    marketPrice: 175
     colors: []
     colorTastes: []
-    deliverySeconds: 60
+    deliverySeconds: 90
     shipmentPrefab: {fileID: 0}
     pickupClip: {fileID: 0}
     placeClip: {fileID: 0}

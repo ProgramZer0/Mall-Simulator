@@ -5548,17 +5548,17 @@ MonoBehaviour:
     - ShopItem
     - Counter
     category: 
-    price: 10
+    price: 300
     sizes: 0
     sizePriceStep: 0.03
     minLevel: 0
     inSpecialMarket: 0
     specialMarketWeight: 0.2
     rarity: 0
-    marketPrice: 5
+    marketPrice: 375
     colors: []
     colorTastes: []
-    deliverySeconds: 60
+    deliverySeconds: 150
     shipmentPrefab: {fileID: 0}
     pickupClip: {fileID: 0}
     placeClip: {fileID: 0}

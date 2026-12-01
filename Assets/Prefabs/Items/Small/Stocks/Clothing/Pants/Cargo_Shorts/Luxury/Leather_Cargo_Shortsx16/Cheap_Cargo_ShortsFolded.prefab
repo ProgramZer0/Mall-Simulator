@@ -149,17 +149,17 @@ MonoBehaviour:
     - Cargo Shorts
     - Luxury
     category: 
-    price: 10
+    price: 49
     sizes: 1
     sizePriceStep: 0.03
     minLevel: 0
     inSpecialMarket: 0
     specialMarketWeight: 0
     rarity: 0
-    marketPrice: 5
+    marketPrice: 149.99
     colors: []
     colorTastes: []
-    deliverySeconds: 30
+    deliverySeconds: 120
     shipmentPrefab: {fileID: 0}
     pickupClip: {fileID: 0}
     placeClip: {fileID: 0}

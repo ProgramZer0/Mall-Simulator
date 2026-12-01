@@ -198,6 +198,7 @@ MonoBehaviour:
     sizeClass: 2
     wallFacesOtherWay: 1
     noStacking: 0
+    canRepaint: 1
     showInShop: 1
     icon: {fileID: 21300000, guid: 4e069da6249bb334ca6d353b23e7f9f2, type: 3}
     categories:
@@ -205,17 +206,17 @@ MonoBehaviour:
     - furniture
     - storeItem
     category: 
-    price: 10
+    price: 80
     sizes: 0
     sizePriceStep: 0.03
     minLevel: 0
     inSpecialMarket: 0
     specialMarketWeight: 1
     rarity: 0
-    marketPrice: 5
+    marketPrice: 100
     colors: []
     colorTastes: []
-    deliverySeconds: 60
+    deliverySeconds: 90
     shipmentPrefab: {fileID: 0}
     pickupClip: {fileID: 0}
     placeClip: {fileID: 0}

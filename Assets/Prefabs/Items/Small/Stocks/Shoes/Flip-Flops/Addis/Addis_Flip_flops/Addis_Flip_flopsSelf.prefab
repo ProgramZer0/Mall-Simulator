@@ -165,19 +165,19 @@ MonoBehaviour:
     - Flip-Flops
     - Addis
     category: 
-    price: 10
+    price: 47
     sizes: 2
     sizePriceStep: 0.03
     minLevel: 0
     inSpecialMarket: 0
     specialMarketWeight: 0
     rarity: 2
-    marketPrice: 10
+    marketPrice: 169.99
     colors:
     - Gold
     - Silver
     colorTastes: []
-    deliverySeconds: 60
+    deliverySeconds: 150
     shipmentPrefab: {fileID: 0}
     pickupClip: {fileID: 0}
     placeClip: {fileID: 0}

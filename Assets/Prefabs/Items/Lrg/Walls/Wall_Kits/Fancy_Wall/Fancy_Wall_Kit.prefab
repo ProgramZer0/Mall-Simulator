@@ -254,17 +254,17 @@ MonoBehaviour:
     - Wall
     - Wall Kits
     category: 
-    price: 10
+    price: 350
     sizes: 0
     sizePriceStep: 0.03
     minLevel: 0
     inSpecialMarket: 0
     specialMarketWeight: 1
     rarity: 0
-    marketPrice: 0
+    marketPrice: 437.5
     colors: []
     colorTastes: []
-    deliverySeconds: 30
+    deliverySeconds: 120
     shipmentPrefab: {fileID: 0}
     pickupClip: {fileID: 0}
     placeClip: {fileID: 0}

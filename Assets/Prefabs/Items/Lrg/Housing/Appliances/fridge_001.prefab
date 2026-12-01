@@ -114,6 +114,9 @@ MonoBehaviour:
     handVisualPrefab: {fileID: 0}
     worldNetworkPrefab: {fileID: 0}
     sizeClass: 3
+    wallFacesOtherWay: 0
+    noStacking: 0
+    canRepaint: 1
     showInShop: 1
     icon: {fileID: 21300000, guid: a6d07211cae6ae743bc785c978271240, type: 3}
     categories:
@@ -122,17 +125,17 @@ MonoBehaviour:
     - KitchenWare
     - Appliances
     category: 
-    price: 10
+    price: 300
     sizes: 0
     sizePriceStep: 0.03
     minLevel: 0
     inSpecialMarket: 0
     specialMarketWeight: 1
     rarity: 0
-    marketPrice: 0
+    marketPrice: 719.99
     colors: []
     colorTastes: []
-    deliverySeconds: 30
+    deliverySeconds: 240
     shipmentPrefab: {fileID: 0}
     pickupClip: {fileID: 0}
     placeClip: {fileID: 0}

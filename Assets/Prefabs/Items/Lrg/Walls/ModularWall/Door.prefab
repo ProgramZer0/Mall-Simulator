@@ -196,6 +196,9 @@ MonoBehaviour:
     handVisualPrefab: {fileID: 0}
     worldNetworkPrefab: {fileID: 0}
     sizeClass: 3
+    wallFacesOtherWay: 0
+    noStacking: 0
+    canRepaint: 1
     showInShop: 1
     icon: {fileID: 21300000, guid: c6014106b515f224886b79cfc3e82bce, type: 3}
     categories:
@@ -203,17 +206,17 @@ MonoBehaviour:
     - StoreItem
     - door
     category: 
-    price: 10
+    price: 180
     sizes: 0
     sizePriceStep: 0.03
     minLevel: 0
     inSpecialMarket: 0
     specialMarketWeight: 1
     rarity: 0
-    marketPrice: 5
+    marketPrice: 225
     colors: []
     colorTastes: []
-    deliverySeconds: 60
+    deliverySeconds: 120
     shipmentPrefab: {fileID: 0}
     pickupClip: {fileID: 0}
     placeClip: {fileID: 0}

@@ -123,17 +123,17 @@ MonoBehaviour:
     - Cheap
     - Kids
     category: 
-    price: 10
+    price: 6
     sizes: 0
     sizePriceStep: 0.03
     minLevel: 0
     inSpecialMarket: 0
     specialMarketWeight: 1
     rarity: 0
-    marketPrice: 5
+    marketPrice: 14.99
     colors: []
     colorTastes: []
-    deliverySeconds: 30
+    deliverySeconds: 45
     shipmentPrefab: {fileID: 0}
     pickupClip: {fileID: 0}
     placeClip: {fileID: 0}

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b58a3bc647e70774b8c7225eb3b51e7e, type: 3}
   m_Name: UnityPlayerAccountSettings
   m_EditorClassIdentifier: Unity.Services.Authentication.PlayerAccounts::Unity.Services.Authentication.PlayerAccounts.UnityPlayerAccountSettings
-  clientId: 
+  clientId: https://discord.com/api/webhooks/1577166257998929960/duAXwh5PimbNGfTXxbHI2ujefFOIYT20r3QA-BJuT6T8kJ4vG-MdajRpIEaCZe62A3x7
   scopeMask: 7
   useCustomDeepLinkUri: 0
   customScheme: 

@@ -144,6 +144,7 @@ MonoBehaviour:
     sizeClass: 2
     wallFacesOtherWay: 1
     noStacking: 0
+    canRepaint: 1
     showInShop: 1
     icon: {fileID: 21300000, guid: 165af7bcfc07e3e4bbca2faed6759fd9, type: 3}
     categories:
@@ -152,14 +153,14 @@ MonoBehaviour:
     - storeItem
     - Housing
     category: 
-    price: 10
+    price: 40
     sizes: 0
     sizePriceStep: 0.03
     minLevel: 0
     inSpecialMarket: 0
     specialMarketWeight: 1
     rarity: 0
-    marketPrice: 5
+    marketPrice: 50
     colors: []
     colorTastes: []
     deliverySeconds: 60

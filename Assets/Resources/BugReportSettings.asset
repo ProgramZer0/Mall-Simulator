@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c7aa94b82e147b5857c9bff14169a6e, type: 3}
+  m_Name: BugReportSettings
+  m_EditorClassIdentifier: Assembly-CSharp::BugReportSettings
+  discordWebhook: https://discord.com/api/webhooks/1577166257998929960/duAXwh5PimbNGfTXxbHI2ujefFOIYT20r3QA-BJuT6T8kJ4vG-MdajRpIEaCZe62A3x7
+  key: 282
+  screenshot: 1
+  maxLogMegabytes: 3
+  keepLines: 4000

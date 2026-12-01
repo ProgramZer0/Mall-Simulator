@@ -114,6 +114,9 @@ MonoBehaviour:
     handVisualPrefab: {fileID: 0}
     worldNetworkPrefab: {fileID: 0}
     sizeClass: 2
+    wallFacesOtherWay: 0
+    noStacking: 0
+    canRepaint: 1
     showInShop: 1
     icon: {fileID: 21300000, guid: 6d7edc3c836f4464ea91589b77a15e0b, type: 3}
     categories:
@@ -121,17 +124,17 @@ MonoBehaviour:
     - Electronics
     - TVs
     category: 
-    price: 10
+    price: 150
     sizes: 0
     sizePriceStep: 0.03
     minLevel: 0
     inSpecialMarket: 0
     specialMarketWeight: 1
     rarity: 0
-    marketPrice: 0
+    marketPrice: 359.99
     colors: []
     colorTastes: []
-    deliverySeconds: 30
+    deliverySeconds: 150
     shipmentPrefab: {fileID: 0}
     pickupClip: {fileID: 0}
     placeClip: {fileID: 0}

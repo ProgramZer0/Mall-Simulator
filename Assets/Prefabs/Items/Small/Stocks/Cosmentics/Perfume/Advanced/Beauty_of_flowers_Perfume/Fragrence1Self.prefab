@@ -123,21 +123,21 @@ MonoBehaviour:
     - Perfume
     - Advanced
     category: 
-    price: 10
+    price: 24
     sizes: 0
     sizePriceStep: 0.03
     minLevel: 0
     inSpecialMarket: 0
     specialMarketWeight: 1
     rarity: 0
-    marketPrice: 0
+    marketPrice: 77.99
     colors:
     - White
     - Orange
     - Yellow
     - Purple
     colorTastes: []
-    deliverySeconds: 30
+    deliverySeconds: 90
     shipmentPrefab: {fileID: 0}
     pickupClip: {fileID: 0}
     placeClip: {fileID: 0}

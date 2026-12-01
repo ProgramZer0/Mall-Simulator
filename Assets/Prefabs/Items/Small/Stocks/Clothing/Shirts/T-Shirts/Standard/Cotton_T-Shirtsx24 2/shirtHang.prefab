@@ -157,10 +157,10 @@ MonoBehaviour:
     inSpecialMarket: 0
     specialMarketWeight: 0
     rarity: 0
-    marketPrice: 5
+    marketPrice: 25.99
     colors: []
     colorTastes: []
-    deliverySeconds: 30
+    deliverySeconds: 75
     shipmentPrefab: {fileID: 0}
     pickupClip: {fileID: 0}
     placeClip: {fileID: 0}
