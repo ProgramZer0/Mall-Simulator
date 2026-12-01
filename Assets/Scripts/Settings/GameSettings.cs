@@ -16,6 +16,10 @@ public static class GameSettings
     public static bool InvertY { get; private set; }
     /// <summary>Crouch: press to crouch, press again to stand (off: hold).</summary>
     public static bool CrouchToggle { get; private set; }
+    /// <summary>Which body the player has (PlayerBody's Bodies: 0 = the first, e.g. Male).</summary>
+    public static int BodyIndex { get; private set; }
+    /// <summary>Skin tone, 0 (lightest) .. 1 (darkest), along PlayerBody's Skin Tones.</summary>
+    public static float SkinTone { get; private set; } = 0.5f;
     /// <summary>Degrees; 0 = the camera's own.</summary>
     public static float FieldOfView { get; private set; }
     public static int Quality { get; private set; } = -1;
@@ -38,6 +42,8 @@ public static class GameSettings
         MouseSensitivity = PlayerPrefs.GetFloat("set.mouse", 1f);
         InvertY = PlayerPrefs.GetInt("set.invertY", 0) != 0;
         CrouchToggle = PlayerPrefs.GetInt("set.crouchToggle", 0) != 0;
+        BodyIndex = PlayerPrefs.GetInt("set.body", 0);
+        SkinTone = PlayerPrefs.GetFloat("set.skin", 0.5f);
         FieldOfView = PlayerPrefs.GetFloat("set.fov", 0f);
         Quality = PlayerPrefs.GetInt("set.quality", QualitySettings.GetQualityLevel());
         VSync = PlayerPrefs.GetInt("set.vsync", QualitySettings.vSyncCount > 0 ? 1 : 0) != 0;
@@ -50,6 +56,8 @@ public static class GameSettings
     public static void SetMouseSensitivity(float v) { MouseSensitivity = Mathf.Clamp(v, 0.1f, 4f); PlayerPrefs.SetFloat("set.mouse", MouseSensitivity); Done(); }
     public static void SetInvertY(bool v) { InvertY = v; PlayerPrefs.SetInt("set.invertY", v ? 1 : 0); Done(); }
     public static void SetCrouchToggle(bool v) { CrouchToggle = v; PlayerPrefs.SetInt("set.crouchToggle", v ? 1 : 0); Done(); }
+    public static void SetBodyIndex(int v) { BodyIndex = Mathf.Max(0, v); PlayerPrefs.SetInt("set.body", BodyIndex); Done(); }
+    public static void SetSkinTone(float v) { SkinTone = Mathf.Clamp01(v); PlayerPrefs.SetFloat("set.skin", SkinTone); Done(); }
     public static void SetFieldOfView(float v) { FieldOfView = v <= 0f ? 0f : Mathf.Clamp(v, 50f, 110f); PlayerPrefs.SetFloat("set.fov", FieldOfView); Done(); }
     public static void SetQuality(int v) { Quality = Mathf.Clamp(v, 0, QualitySettings.names.Length - 1); PlayerPrefs.SetInt("set.quality", Quality); Done(); }
     public static void SetVSync(bool v) { VSync = v; PlayerPrefs.SetInt("set.vsync", v ? 1 : 0); Done(); }

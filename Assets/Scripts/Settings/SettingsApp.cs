@@ -51,6 +51,14 @@ public class SettingsApp : MonoBehaviour, IPhoneApp
         ButtonRow("Invert mouse Y", () => GameSettings.InvertY ? "On" : "Off", () => GameSettings.SetInvertY(!GameSettings.InvertY));
         ButtonRow("Crouch", () => GameSettings.CrouchToggle ? "Toggle" : "Hold", () => GameSettings.SetCrouchToggle(!GameSettings.CrouchToggle));
 
+        Header("Look");
+        ButtonRow("Body", BodyName, () =>
+        {
+            int n = PlayerBody.Local != null ? PlayerBody.Local.Bodies.Count : 2;
+            GameSettings.SetBodyIndex((GameSettings.BodyIndex + 1) % Mathf.Max(1, n));
+        });
+        SliderRow("Skin tone", () => $"{GameSettings.SkinTone * 100f:0}", 0f, 1f, GameSettings.SkinTone, GameSettings.SetSkinTone);
+
         Header("Display");
         float fov = GameSettings.FieldOfView > 0f ? GameSettings.FieldOfView : CurrentFov();
         SliderRow("Field of view", () => $"{(GameSettings.FieldOfView > 0f ? GameSettings.FieldOfView : CurrentFov()):0}°", 50f, 110f, fov,
@@ -85,6 +93,14 @@ public class SettingsApp : MonoBehaviour, IPhoneApp
     }
 
     // A name with its value on the left; a slider under it.
+    private static string BodyName()
+    {
+        var b = PlayerBody.Local;
+        if (b != null && GameSettings.BodyIndex < b.Bodies.Count && !string.IsNullOrEmpty(b.Bodies[GameSettings.BodyIndex].name))
+            return b.Bodies[GameSettings.BodyIndex].name;
+        return GameSettings.BodyIndex == 0 ? "Male" : GameSettings.BodyIndex == 1 ? "Female" : $"Body {GameSettings.BodyIndex + 1}";
+    }
+
     private Slider SliderRow(string name, System.Func<string> value, float min, float max, float now, UnityEngine.Events.UnityAction<float> set)
     {
         var label = PhoneUI.Text(content, "", y, style.rowHeight * 0.75f, style, false, TextAlignmentOptions.Left);
