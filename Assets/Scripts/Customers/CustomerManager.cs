@@ -577,6 +577,7 @@ public partial class CustomerManager : NetworkBehaviour
         public int handed;             // things in their basket that others in the group handed them to pay for
         public StorePlot waitFor;      // the store they're waiting outside of
         public bool meeting;           // a family that split: waiting at the meeting spot
+        public bool regroup;           // a group's leader up off a bench: walking to (or waiting at) the regroup point
         public byte seatPhase;         // a seat: 0 walking up, 1 turning round, 2 sitting down, 3 sat, 4 getting up
         public float seatStart;
         public Vector3 seatFrom, seatTo;

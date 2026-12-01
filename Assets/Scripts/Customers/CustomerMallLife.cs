@@ -45,6 +45,11 @@ public partial class CustomerManager
              "Up Seconds and then stand still for the rest, so the get-up clip can finish. Less than Stand Up Seconds: " +
              "off as soon as they're up.")]
     [SerializeField, Min(0f)] private float standUpWaitSeconds = 1.2f;
+    [Tooltip("A group getting up off a bench (all at once) gathers this far away first (meters, random between), " +
+             "then goes on together.")]
+    [SerializeField] private Vector2 regroupDistance = new(3f, 8f);
+    [Tooltip("The leader waits at the regroup point this long at most for the others (seconds).")]
+    [SerializeField, Min(0f)] private float regroupWaitSeconds = 20f;
     [Tooltip("After a store, customers walk Happy (satisfaction at least this) or Unhappy (below Unhappy Below) for " +
          "Mood Seconds: the Happy / Unhappy Bools. Satisfaction: about +0.25 a thing bought, +0.2 for paying, " +
          "minus for sold out, too dear, waiting.")]
@@ -232,6 +237,7 @@ public partial class CustomerManager
     {
         var s = c.spot;
         if (s == null) { LeaveSpot(c); return; }
+        if (c.seatPhase == 4) return; // getting up (SeatMotion), whatever the others are doing
         // Sat with their group: up when whoever they sat with gets up.
         if (c.sitWith != null && (c.sitWith.mode != Mode.AtSpot || c.sitWith.spot != s || !byId.ContainsKey(c.sitWith.id)))
         {
@@ -342,8 +348,70 @@ public partial class CustomerManager
 
     private void LeaveSpot(Customer c)
     {
+        GroupGetsUp(c);
         if (BeginStandUp(c, false)) return;
         LeaveSpotNow(c);
+    }
+
+    // A group's leader leaving a bench they sat at together: everyone sat with them gets up at the same time,
+    // and they gather at a point a few meters off (Regroup Distance) before going on together.
+    private void GroupGetsUp(Customer leader)
+    {
+        var g = leader.group;
+        var s = leader.spot;
+        if (g == null || s == null || leader.sitWith != null || s.SpotKind != MallSpot.Kind.Seat) return;
+        bool any = false;
+        foreach (var m in g.members)
+        {
+            if (m == leader || m.sitWith != leader || m.spot != s || m.mode != Mode.AtSpot) continue;
+            any = true;
+            if (!BeginStandUp(m, true)) StandUpNow(m); // (not sat down yet: straight back with them)
+        }
+        if (!any) return;
+
+        // Out in front of the bench, a few meters, on the floor (and not further than the far end of Regroup Distance).
+        var point = s.Point(leader.spotIndex);
+        Vector3 fwd = point.forward;
+        fwd.y = 0f;
+        fwd = fwd.sqrMagnitude > 1e-4f ? fwd.normalized : Vector3.forward;
+        fwd = Quaternion.Euler(0f, Random.Range(-50f, 50f), 0f) * fwd;
+        float lo = Mathf.Min(regroupDistance.x, regroupDistance.y), hi = Mathf.Max(regroupDistance.x, regroupDistance.y);
+        Vector3 at = Near(point.position + fwd * Random.Range(lo, hi), 1.5f, null);
+        if (FlatDistance(at, point.position) > hi + 1.5f || !NavMesh.SamplePosition(at, out _, 0.5f, CustomerNavMesh.CustomerMask))
+            at = StandSpot(point.position + fwd * lo);
+        g.regroupAt = at;
+        g.regroupBy = Time.time + standUpWaitSeconds + regroupWaitSeconds;
+        leader.regroup = true;
+        Log(leader, $"group gets up from '{s.name}': meeting {FlatDistance(at, point.position):0.0} m away first");
+    }
+
+    // The leader at the regroup point: once everyone with them is up and close (or they've waited long
+    // enough), on they go together.
+    private void ThinkRegroup(Customer c)
+    {
+        var g = c.group;
+        bool timeUp = Time.time >= g.regroupBy;
+        if (!c.arrived && !timeUp) return; // still walking there
+        bool allHere = true;
+        foreach (var m in g.members)
+        {
+            if (m == c || Root(m) != c || m.store != null) continue;
+            if (m.seatPhase != 0 || m.mode == Mode.AtSpot || FlatDistance(m.pos, c.pos) > followSettleDistance + 1.5f)
+            { allHere = false; break; }
+        }
+        if (!allHere && !timeUp)
+        {
+            // Facing back the way the others are coming.
+            Vector3 mid = Vector3.zero;
+            int n = 0;
+            foreach (var m in g.members) if (m != c && Root(m) == c) { mid += m.pos; n++; }
+            if (n > 0 && FlatDistance(mid / n, c.pos) > 0.5f) Face(c, mid / n);
+            return;
+        }
+        c.regroup = false;
+        Log(c, allHere ? "group's back together: on we go" : "group's back together (stopped waiting)");
+        c.mode = Mode.Wander;
+        PickGoal(c);
     }
 
     private void LeaveSpotNow(Customer c)
@@ -356,9 +424,19 @@ public partial class CustomerManager
             left.Release(c.id);
         }
         c.spot = null;
+        if (left != null) (c.spotsPassed ??= new List<MallSpot>(4)).Add(left); // not straight back to it
+        if (c.regroup && c.group != null)
+        {
+            // Up with their group: to the regroup point first, to wait for the others (ThinkRegroup).
+            c.mode = Mode.Wait;
+            c.waitFor = null;
+            c.meeting = false;
+            if (!PathTo(c, c.group.regroupAt)) c.arrived = true;
+            return;
+        }
+        c.regroup = false;
         c.mode = Mode.Wander;
         PickGoal(c);
-        if (left != null) (c.spotsPassed ??= new List<MallSpot>(4)).Add(left); // not straight back to it
     }
 
     // A group stops where it is and chats: the others gather round (they settle by the leader).
@@ -424,6 +502,7 @@ public partial class CustomerManager
         if (c.spot != null) c.spot.Release(c.id);
         c.spot = null;
         c.sitWith = null;
+        c.regroup = false;
         if (c.group != null && c.group.benchSitter == c) c.group.benchSplit = false; // the others carry on alone
         if (strollers.Remove(c.id)) StrollerRpc(c.id, false); // the id may be used again
     }
