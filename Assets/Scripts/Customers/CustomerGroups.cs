@@ -36,6 +36,10 @@ public partial class CustomerManager
         public MallSpot benchSpot;
         public float benchMeetBy;
         public Vector3 benchStand;    // where the others come back to
+
+        // Up off a bench together: they gather here (a few meters off), then go on together.
+        public Vector3 regroupAt;
+        public float regroupBy;
     }
 
     private bool groupsLoaded;
@@ -458,6 +462,7 @@ public partial class CustomerManager
         c.mode = Mode.Wait;
         c.waitFor = plot;
         c.meeting = false;
+        c.regroup = false;
         c.until = Time.time + groupWaitSeconds;
         if (StillInside(root, plot))
         {
@@ -491,7 +496,8 @@ public partial class CustomerManager
     private void ThinkWait(Customer c)
     {
         var g = c.group;
-        if (g == null) { c.store = null; c.meeting = false; PickGoal(c); return; }
+        if (g == null) { c.store = null; c.meeting = false; c.regroup = false; PickGoal(c); return; }
+        if (c.regroup) { ThinkRegroup(c); return; }
         if (c.meeting) { ThinkMeeting(c); return; }
         var root = Root(c);
         if (c.waitFor != null && StillInside(root, c.waitFor) && Time.time < c.until)
@@ -563,6 +569,7 @@ public partial class CustomerManager
         var g = c.group;
         c.mode = Mode.Wait;
         c.meeting = true;
+        c.regroup = false;
         c.waitFor = null;
         c.goalStore = null;
         c.until = Time.time + groupWaitSeconds;
