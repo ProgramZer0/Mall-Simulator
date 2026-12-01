@@ -1009,6 +1009,7 @@ public class MallSetupWindow : EditorWindow
         public Level level;
         public string text;
         public Object target;
+        public StorePlot store; // found while checking this store (for the by-store summary)
     }
 
     private readonly List<Issue> issues = new();
@@ -1026,9 +1027,36 @@ public class MallSetupWindow : EditorWindow
         int errors = issues.Count(i => i.level == Level.Error), warnings = issues.Count(i => i.level == Level.Warning);
         EditorGUILayout.LabelField(errors + warnings == 0 ? "No problems found." : $"{errors} error(s), {warnings} warning(s)", EditorStyles.boldLabel);
         scroll = EditorGUILayout.BeginScrollView(scroll);
+
+        // Every store at a glance: ready, or what's left (click one to see only its list).
+        byStore = EditorGUILayout.Foldout(byStore, "Stores", true);
+        if (byStore)
+        {
+            var stores = All<StorePlot>().OrderBy(p => p.PlotId).ToList();
+            int ready = 0;
+            foreach (var p in stores)
+            {
+                int e = issues.Count(i => i.store == p && i.level == Level.Error), w = issues.Count(i => i.store == p && i.level == Level.Warning);
+                if (e + w == 0) ready++;
+                EditorGUILayout.BeginHorizontal();
+                string label = $"#{p.PlotId} {p.name}{(p.IsStarterPlot ? " (starter)" : "")}";
+                string state = e + w == 0 ? "ready" : $"{(e > 0 ? $"{e} error(s) " : "")}{(w > 0 ? $"{w} warning(s)" : "")}";
+                var style = new GUIStyle(EditorStyles.label) { fontStyle = onlyStore == p ? FontStyle.Bold : FontStyle.Normal };
+                style.normal.textColor = e > 0 ? new Color(0.95f, 0.4f, 0.35f) : w > 0 ? new Color(0.95f, 0.75f, 0.3f) : new Color(0.45f, 0.8f, 0.45f);
+                if (GUILayout.Button(label, EditorStyles.label, GUILayout.Width(220))) onlyStore = onlyStore == p ? null : p;
+                EditorGUILayout.LabelField(state, style);
+                if (GUILayout.Button("Select", GUILayout.Width(52))) { Selection.activeObject = p; EditorGUIUtility.PingObject(p); }
+                EditorGUILayout.EndHorizontal();
+            }
+            EditorGUILayout.LabelField($"{ready} of {stores.Count} stores ready" + (onlyStore != null ? $". Showing only {onlyStore.name} (click it again for all)." : "."),
+                                       EditorStyles.miniLabel);
+            EditorGUILayout.Space();
+        }
+
         foreach (var i in issues)
         {
             if (i.level == Level.Note && !showNotes) continue;
+            if (onlyStore != null && i.store != onlyStore) continue;
             EditorGUILayout.BeginHorizontal();
             var type = i.level == Level.Error ? MessageType.Error : i.level == Level.Warning ? MessageType.Warning : MessageType.Info;
             EditorGUILayout.HelpBox(i.text, type);
@@ -1044,7 +1072,12 @@ public class MallSetupWindow : EditorWindow
         EditorGUILayout.EndScrollView();
     }
 
-    private void Add(Level level, string text, Object target) => issues.Add(new Issue { level = level, text = text, target = target });
+    private void Add(Level level, string text, Object target) =>
+        issues.Add(new Issue { level = level, text = text, target = target, store = checkingPlot });
+
+    private StorePlot checkingPlot;
+    private bool byStore = true;
+    private StorePlot onlyStore;
 
     private static T[] All<T>() where T : Object => Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 
@@ -1089,7 +1122,12 @@ public class MallSetupWindow : EditorWindow
         var areaBounds = plots.ToDictionary(p => p, p => AreasOf(p).Select(WorldBounds).ToList());
         var allShipment = new List<(StorePlot plot, BoxCollider zone)>();
 
-        foreach (var plot in plots) CheckPlot(plot, plots, areaBounds, docks, allShipment);
+        foreach (var plot in plots)
+        {
+            checkingPlot = plot;
+            CheckPlot(plot, plots, areaBounds, docks, allShipment);
+        }
+        checkingPlot = null;
 
         // Open/closed buttons that belong to no store.
         foreach (var b in All<StoreOpenButton>())
@@ -1306,11 +1344,11 @@ public class MallSetupWindow : EditorWindow
         else if (so.FindProperty("startingMoney").intValue <= 0) Add(Level.Warning, $"{n} is a starter store with no Starting Money.", plot);
         foreach (var w in forSale)
             if (w.GetComponentInChildren<Collider>(true) == null) Add(Level.Error, $"{n}: for-sale wall '{w.name}' has no collider: it can't be looked at to buy.", w);
-        if (so.FindProperty("spawnPoint").objectReferenceValue is Transform spawn)
+        if (so.FindProperty("spawnPoint").objectReferenceValue is Transform spawnAt)
         {
             var b = StoreBounds(plot);
             b.Expand(16f);
-            if (!b.Contains(spawn.position)) Add(Level.Warning, $"{n}: its Spawn Point is far from the store.", spawn);
+            if (!b.Contains(spawnAt.position)) Add(Level.Warning, $"{n}: its Spawn Point is far from the store.", spawnAt);
         }
         var doorsProp = so.FindProperty("doors");
         for (int i = 0; doorsProp != null && i < doorsProp.arraySize; i++)
@@ -1318,14 +1356,28 @@ public class MallSetupWindow : EditorWindow
 
         CheckPlotFields(plot, so, n, plots);
 
-        // Things a starter store needs inside.
-        if (plot.IsStarterPlot)
+        // Things every store needs inside, whoever gets it (a store that's bought later too).
         {
+            string kind = plot.IsStarterPlot ? "starter" : "buy-only";
             bool In(Component c) => c != null && areaBounds[plot].Any(b => b.Contains(c.transform.position + Vector3.up * 0.1f));
-            if (!All<ShopMonitor>().Any(In)) Add(Level.Warning, $"{n} (starter) has no shop monitor in it: its owner can't order.", plot);
-            if (!All<CheckoutCounter>().Any(In)) Add(Level.Warning, $"{n} (starter) has no checkout counter in it: customers can't pay.", plot);
-            if (!All<CartNet>().Any(c => new SerializedObject(c).FindProperty("homeStore").objectReferenceValue == plot))
-                Add(Level.Note, $"{n} (starter) has no cart of its own.", plot);
+            int monitors = All<ShopMonitor>().Count(In);
+            if (monitors == 0) Add(Level.Error, $"{n} ({kind}) has no shop monitor in it: its owner can't order anything (monitors aren't sold in the shop).", plot);
+            else if (monitors > 1) Add(Level.Note, $"{n} has {monitors} shop monitors in it.", plot);
+            if (!All<CheckoutCounter>().Any(In)) Add(Level.Warning, $"{n} ({kind}) has no checkout counter in it: customers can't pay until one's bought.", plot);
+            var carts = All<CartNet>().Where(c => new SerializedObject(c).FindProperty("homeStore").objectReferenceValue == plot).ToList();
+            if (carts.Count == 0) Add(Level.Warning, $"{n} ({kind}) has no cart of its own (a CartNet with Home Store = this store).", plot);
+            foreach (var c in carts)
+                if (!areaBounds[plot].Any(b => { var e = b; e.Expand(6f); return e.Contains(c.transform.position); }))
+                    Add(Level.Note, $"{n}: its cart '{c.name}' starts far from the store.", c);
+            var spawn = so.FindProperty("spawnPoint").objectReferenceValue as Transform;
+            if (spawn == null) Add(Level.Note, $"{n} has no Spawn Point: players spawn in front of it, worked out automatically.", plot);
+            var panels = so.FindProperty("wallPanels");
+            if (panels == null || panels.arraySize == 0)
+                Add(Level.Note, $"{n} has no Wall Panels: its walls can't be painted or take wall kits (Tools > Mall Sim > Stores > Make Wall Panels).", plot);
+            else
+                for (int i = 0; i < panels.arraySize; i++)
+                    if (panels.GetArrayElementAtIndex(i).objectReferenceValue == null)
+                    { Add(Level.Warning, $"{n}: Wall Panels has an empty slot (run Make Wall Panels again).", plot); break; }
         }
 
         // In reach of the customers' navmesh.
