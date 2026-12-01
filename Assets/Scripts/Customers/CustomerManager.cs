@@ -1131,6 +1131,10 @@ public partial class CustomerManager : NetworkBehaviour
             c.pos = near.position;
             c.dirty = true;
         }
+        // Somewhere on an escalator's steps (someone riding it, a player on it): where it lets off instead. The
+        // nearest floor to a point on the steps is beside or under the escalator.
+        if (Escalator.TryOnSteps(to, out var steps) && !NavMesh.SamplePosition(to, out _, 0.5f, CustomerNavMesh.CustomerMask))
+            to = steps.LinkEnd;
         if (!NavMesh.SamplePosition(to, out var hit, 2f, CustomerNavMesh.CustomerMask))
             problem = $"no walkable floor within 2 m of {to:F1}";
         else if (!NavMesh.CalculatePath(from, hit.position, CustomerNavMesh.CustomerMask, path) ||

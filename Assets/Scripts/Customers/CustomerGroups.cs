@@ -237,6 +237,16 @@ public partial class CustomerManager
             return;
         }
 
+        // Whoever they follow is on an escalator: get on it behind them (to where it lets off). A spot at their
+        // side is beside the escalator (or in the air), which had children walking off along its side, stalling
+        // and, after a few failed paths, vanishing (and never riding).
+        if (target.rideOn != null)
+        {
+            if (c.rideOn == null && (c.arrived || FlatDistance(c.destination, target.rideEnd) > 0.8f))
+                PathTo(c, target.rideEnd);
+            return;
+        }
+
         // Whoever they follow is standing still (browsing, looking at a shelf, waiting): within Follow Settle
         // Distance they stay where they are, rather than chasing a spot beside them that swings round every
         // time they turn (which had children stepping in and out over and over).

@@ -182,6 +182,18 @@ public class Escalator : MonoBehaviour
         return false;
     }
 
+    /// <summary>Where customers get off (its link's end, on the landing).</summary>
+    public Vector3 LinkEnd => linkEnd;
+
+    /// <summary>Is this point on an escalator's steps (within its Steps box)?</summary>
+    public static bool TryOnSteps(Vector3 p, out Escalator escalator)
+    {
+        foreach (var e in All)
+            if (e != null && e.InSteps(p)) { escalator = e; return true; }
+        escalator = null;
+        return false;
+    }
+
     private bool InSteps(Vector3 p)
     {
         if (steps == null) return false;
