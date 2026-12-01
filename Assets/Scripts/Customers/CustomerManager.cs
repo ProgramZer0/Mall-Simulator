@@ -531,6 +531,9 @@ public partial class CustomerManager : NetworkBehaviour
         public StorePlot mustEnter;    // a test customer: goes into this store whatever its appeal
         public float nextRepath;       // asking the way: when to path after the player again
         public bool riding;            // standing on an escalator (its Riding animation on)
+        public Escalator rideOn;       // the escalator they're on: they ride it to the end whatever else happens
+        public Vector3 rideStart, rideEnd;
+        public bool rideIsPath;        // the ride is still a stretch of their current path (no new path since)
         public Vector3 cameFrom;       // where they came into the mall (they leave by another way if there is one)
         public Entrance goalEntrance;
 
@@ -1113,16 +1116,35 @@ public partial class CustomerManager : NetworkBehaviour
         c.corners.Clear();
         c.corner = 0;
         string problem = null;
+        // On an escalator: the new path starts where the ride ends (they finish the ride first). From the steps
+        // themselves (kept out of the walkable area) every path failed: they stepped off its side, stood there
+        // and, after a few failures, vanished.
+        Vector3 from = c.pos;
+        if (c.rideOn != null) { from = c.rideEnd; c.rideIsPath = false; }
+        // Off the walkable floor some other way (pushed onto an edge): from the nearest floor on their level.
+        else if (!NavMesh.SamplePosition(c.pos, out _, 0.1f, CustomerNavMesh.CustomerMask) &&
+                 NavMesh.SamplePosition(c.pos, out var near, 1.5f, CustomerNavMesh.CustomerMask) &&
+                 Mathf.Abs(near.position.y - c.pos.y) < 1f)
+        {
+            if (logDecisions) Log(c, $"off the walkable floor at {c.pos:F1}: onto {near.position:F1}");
+            from = near.position;
+            c.pos = near.position;
+            c.dirty = true;
+        }
+        // Somewhere on an escalator's steps (someone riding it, a player on it): where it lets off instead. The
+        // nearest floor to a point on the steps is beside or under the escalator.
+        if (Escalator.TryOnSteps(to, out var steps) && !NavMesh.SamplePosition(to, out _, 0.5f, CustomerNavMesh.CustomerMask))
+            to = steps.LinkEnd;
         if (!NavMesh.SamplePosition(to, out var hit, 2f, CustomerNavMesh.CustomerMask))
             problem = $"no walkable floor within 2 m of {to:F1}";
-        else if (!NavMesh.CalculatePath(c.pos, hit.position, CustomerNavMesh.CustomerMask, path) ||
+        else if (!NavMesh.CalculatePath(from, hit.position, CustomerNavMesh.CustomerMask, path) ||
                  path.status == NavMeshPathStatus.PathInvalid || path.corners.Length == 0)
-            problem = $"no path from {c.pos:F1} to {hit.position:F1}";
+            problem = $"no path from {from:F1} to {hit.position:F1}";
         // Partial: the place can't be reached (behind a wall or a shut door); the path only gets as near
         // as it can, which is how customers ended up piled against walls.
         else if (path.status == NavMeshPathStatus.PathPartial &&
                  FlatDistance(path.corners[path.corners.Length - 1], hit.position) > 1f)
-            problem = $"{hit.position:F1} can't be reached from {c.pos:F1} (gets within " +
+            problem = $"{hit.position:F1} can't be reached from {from:F1} (gets within " +
                       $"{FlatDistance(path.corners[path.corners.Length - 1], hit.position):0.0} m)";
 
         if (problem != null)
@@ -1152,34 +1174,19 @@ public partial class CustomerManager : NetworkBehaviour
     // past is skipped. Someone who stops making progress finds a new path.
     private void Walk(Customer c, float dt)
     {
+        // On an escalator: ride it to the end, even if they've stopped or been given somewhere else to go meanwhile.
+        if (c.rideOn != null) { Ride(c, dt); return; }
         if (c.arrived) return;
         if (c.corner >= c.corners.Count) { Arrive(c); return; }
 
-        // On an escalator (this stretch of the path is its one-way link): stand and ride it.
+        // Getting on an escalator (this stretch of the path is its one-way link): stand and ride it.
         if (c.corner > 0 && Escalator.TryRide(c.corners[c.corner - 1], c.corners[c.corner], out var escalator))
         {
-            if (!c.riding) { c.riding = true; Act(c, AnimCue.Riding); }
-            Vector3 start = c.corners[c.corner - 1], end = c.corners[c.corner];
-            // Across the ground at the speed along the steps, standing on whatever the steps are there.
-            float total = FlatDistance(start, end), full = Vector3.Distance(start, end);
-            float flatSpeed = full > 1e-3f ? escalator.Speed * total / full : escalator.Speed;
-            Vector3 here = new(c.pos.x, end.y, c.pos.z);
-            Vector3 ride = Vector3.MoveTowards(here, end, flatSpeed * dt);
-            float done = total > 1e-3f ? 1f - FlatDistance(ride, end) / total : 1f;
-            ride.y = escalator.SurfaceY(ride, Mathf.Lerp(start.y, end.y, done));
-            c.pos = ride;
-            Vector3 flat = end - c.pos;
-            flat.y = 0f;
-            if (flat.sqrMagnitude > 1e-4f) c.yaw = Mathf.LerpAngle(c.yaw, Quaternion.LookRotation(flat).eulerAngles.y, 1f - Mathf.Exp(-dt * 8f));
-            c.dirty = true;
-            c.stuckSince = Time.time; // riding isn't being stuck
-            if (FlatDistance(c.pos, end) < 0.05f)
-            {
-                c.pos = end;
-                c.corner++;
-                c.bestLeft = float.MaxValue;
-                if (c.corner >= c.corners.Count) Arrive(c);
-            }
+            c.rideOn = escalator;
+            c.rideStart = c.corners[c.corner - 1];
+            c.rideEnd = c.corners[c.corner];
+            c.rideIsPath = true;
+            Ride(c, dt);
             return;
         }
 
@@ -1300,6 +1307,42 @@ public partial class CustomerManager : NetworkBehaviour
                 Arrive(c);
             }
             else c.stuckRepaths = tries; // (PathTo resets the timer, not the count)
+        }
+    }
+
+    // Standing on an escalator, carried from its start to its end.
+    private void Ride(Customer c, float dt)
+    {
+        var escalator = c.rideOn;
+        if (!c.riding) { c.riding = true; Act(c, AnimCue.Riding); }
+        Vector3 start = c.rideStart, end = c.rideEnd;
+        // Across the ground at the speed along the steps, standing on whatever the steps are there.
+        float total = FlatDistance(start, end), full = Vector3.Distance(start, end);
+        float speed = escalator != null ? escalator.Speed : 0.6f;
+        float flatSpeed = full > 1e-3f ? speed * total / full : speed;
+        Vector3 here = new(c.pos.x, end.y, c.pos.z);
+        Vector3 ride = Vector3.MoveTowards(here, end, flatSpeed * dt);
+        float done = total > 1e-3f ? 1f - FlatDistance(ride, end) / total : 1f;
+        float lineY = Mathf.Lerp(start.y, end.y, done);
+        ride.y = escalator != null ? escalator.SurfaceY(ride, lineY) : lineY;
+        c.pos = ride;
+        Vector3 flat = end - c.pos;
+        flat.y = 0f;
+        if (flat.sqrMagnitude > 1e-4f) c.yaw = Mathf.LerpAngle(c.yaw, Quaternion.LookRotation(flat).eulerAngles.y, 1f - Mathf.Exp(-dt * 8f));
+        c.dirty = true;
+        c.stuckSince = Time.time; // riding isn't being stuck
+        if (FlatDistance(c.pos, end) >= 0.05f) return;
+
+        // Off at the top (or bottom).
+        c.pos = end;
+        c.rideOn = null;
+        c.riding = false;
+        Act(c, AnimCue.Riding, false);
+        c.bestLeft = float.MaxValue;
+        if (c.rideIsPath)
+        {
+            c.corner++;
+            if (c.corner >= c.corners.Count && !c.arrived) Arrive(c);
         }
     }
 

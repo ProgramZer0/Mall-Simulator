@@ -41,6 +41,10 @@ public partial class CustomerManager
     [SerializeField, Min(0f)] private float sitDownSeconds = 0.7f;
     [Tooltip("How long getting up takes (seconds): Sitting goes off, and they're eased forward off the seat.")]
     [SerializeField, Min(0f)] private float standUpSeconds = 0.7f;
+    [Tooltip("From starting to get up, how long until they walk off (seconds). They're eased off the seat over Stand " +
+             "Up Seconds and then stand still for the rest, so the get-up clip can finish. Less than Stand Up Seconds: " +
+             "off as soon as they're up.")]
+    [SerializeField, Min(0f)] private float standUpWaitSeconds = 1.2f;
     [Tooltip("After a store, customers walk Happy (satisfaction at least this) or Unhappy (below Unhappy Below) for " +
          "Mood Seconds: the Happy / Unhappy Bools. Satisfaction: about +0.25 a thing bought, +0.2 for paying, " +
          "minus for sold out, too dear, waiting.")]
@@ -293,7 +297,7 @@ public partial class CustomerManager
                 float t = standUpSeconds > 0f ? Mathf.Clamp01((Time.time - c.seatStart) / standUpSeconds) : 1f;
                 c.pos = Vector3.Lerp(c.seatTo, c.seatFrom, t * t * (3f - 2f * t));
                 c.dirty = true;
-                if (t < 1f) return;
+                if (t < 1f || Time.time - c.seatStart < standUpWaitSeconds) return; // up: stand a moment first
                 c.seatPhase = 0;
                 if (c.seatThenFollow) StandUpNow(c);
                 else LeaveSpotNow(c);
