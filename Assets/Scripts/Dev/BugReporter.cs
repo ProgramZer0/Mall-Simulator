@@ -277,16 +277,51 @@ public class BugReporter : MonoBehaviour
         }
         Write($"--{boundary}--\r\n");
 
-        using var req = new UnityWebRequest(settings.discordWebhook, UnityWebRequest.kHttpVerbPOST)
+        string url = (settings.discordWebhook ?? "").Trim();
+        string contentType = $"multipart/form-data; boundary={boundary}";
+        byte[] bytes = body.ToArray();
+
+        // First with .NET's HttpClient over HTTP/1.1: Unity's own web requests (curl, HTTP/2) get their connection
+        // dropped by Discord on some machines (curl error 92 / "Unable to read data").
+        var task = System.Threading.Tasks.Task.Run(async () =>
         {
-            uploadHandler = new UploadHandlerRaw(body.ToArray()) { contentType = $"multipart/form-data; boundary={boundary}" },
+            try
+            {
+                using var client = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+                using var msg = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Post, url)
+                {
+                    Version = new Version(1, 1),
+                    Content = new System.Net.Http.ByteArrayContent(bytes),
+                };
+                msg.Content.Headers.TryAddWithoutValidation("Content-Type", contentType);
+                using var response = await client.SendAsync(msg).ConfigureAwait(false);
+                if (response.IsSuccessStatusCode) return null;
+                string reply = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                return $"{(int)response.StatusCode} {response.ReasonPhrase} {reply}".Trim();
+            }
+            catch (Exception e)
+            {
+                var inner = e;
+                while (inner.InnerException != null) inner = inner.InnerException;
+                return $"{e.GetType().Name}: {e.Message}" + (inner != e ? $" ({inner.Message})" : "");
+            }
+        });
+        while (!task.IsCompleted) yield return null;
+        string netError = task.Result;
+        if (netError == null) { done(null); yield break; }
+        Debug.LogWarning($"[BugReporter] HttpClient: {netError}. Trying UnityWebRequest.");
+
+        // Then Unity's way.
+        using var req = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPOST)
+        {
+            uploadHandler = new UploadHandlerRaw(bytes) { contentType = contentType },
             downloadHandler = new DownloadHandlerBuffer(),
             timeout = 60,
         };
-        req.SetRequestHeader("Content-Type", $"multipart/form-data; boundary={boundary}");
+        req.SetRequestHeader("Content-Type", contentType);
         yield return req.SendWebRequest();
         if (req.result == UnityWebRequest.Result.Success) done(null);
-        else done($"{req.responseCode} {req.error} {req.downloadHandler?.text}".Trim());
+        else done($"HttpClient: {netError} | UnityWebRequest: {req.responseCode} {req.error} {req.downloadHandler?.text}".Trim());
     }
 
     /* ---------- the report ---------- */
