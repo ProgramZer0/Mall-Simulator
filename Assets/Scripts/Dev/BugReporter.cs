@@ -223,24 +223,70 @@ public class BugReporter : MonoBehaviour
             string summary = $"**Bug report** from **{LocalName()}** ({Role()}) at {DateTime.Now:yyyy-MM-dd HH:mm}\n" +
                              $"Version {Application.version}, scene {SceneManager.GetActiveScene().name}, " +
                              $"{ErrorCount()} error(s) this session\n> " + Trim(note.Replace("\n", "\n> "), 1500);
-            var form = new List<IMultipartFormSection>
+            // The multipart body is built by hand: UnityWebRequest's own (List<IMultipartFormSection>) makes Discord
+            // drop the connection (curl error 92, HTTP/2 PROTOCOL_ERROR).
+            byte[] zipBytes = File.ReadAllBytes(zipPath);
+            bool zipFits = zipBytes.Length <= MaxDiscordBytes - (shot?.Length ?? 0) - 64 * 1024;
+            var files = new List<(string name, byte[] data, string type)>();
+            if (zipFits) files.Add((Path.GetFileName(zipPath), zipBytes, "application/zip"));
+            if (shot != null) files.Add(("screenshot.jpg", shot, "image/jpeg"));
+            string text = zipFits ? summary : summary + $"\n(The zip was too big to attach, {zipBytes.Length / 1048576f:0.0} MB: it's saved on their machine.)";
+
+            string error = null;
+            yield return StartCoroutine(PostToDiscord(text, files, e => error = e));
+            if (error != null && files.Count > 0)
             {
-                new MultipartFormDataSection("payload_json", "{\"content\":" + Json(Trim(summary, 1900)) + "}", "application/json"),
-                new MultipartFormFileSection("files[0]", File.ReadAllBytes(zipPath), Path.GetFileName(zipPath), "application/zip"),
-            };
-            if (shot != null) form.Add(new MultipartFormFileSection("files[1]", shot, "screenshot.jpg", "image/jpeg"));
-            using var req = UnityWebRequest.Post(settings.discordWebhook, form);
-            req.timeout = 30;
-            yield return req.SendWebRequest();
-            bool ok = req.result == UnityWebRequest.Result.Success;
-            result = ok ? "Sent, thanks! (A copy's saved too.)" : $"Saved, but sending failed ({req.error}). The zip is at {zipPath}";
-            if (!ok) Debug.LogWarning($"[BugReporter] Discord: {req.responseCode} {req.error} {req.downloadHandler?.text}");
+                // Try once more with just the text, so at least the note gets through.
+                Debug.LogWarning($"[BugReporter] Discord (with files): {error}. Trying again without them.");
+                string firstError = error;
+                error = null;
+                yield return StartCoroutine(PostToDiscord(summary + "\n(Couldn't attach the files: " + firstError + ")",
+                                           new List<(string, byte[], string)>(), e => error = e));
+            }
+            bool ok = error == null;
+            result = ok ? "Sent, thanks! (A copy's saved too.)" : $"Saved, but sending failed ({error}). The zip is at {zipPath}";
+            if (!ok) Debug.LogWarning($"[BugReporter] Discord: {error}");
         }
 
         sending = false;
         status = result;
         statusUntil = Time.unscaledTime + 6f;
         if (saved) Close();
+    }
+
+    /* ---------- sending ---------- */
+
+    // Discord's webhook upload limit (10 MB without boosts).
+    private const int MaxDiscordBytes = 10 * 1024 * 1024;
+
+    /// <summary>Post a message with files to the Discord webhook. Calls done(null) when it worked, else done(why).</summary>
+    private IEnumerator PostToDiscord(string text, List<(string name, byte[] data, string type)> files, Action<string> done)
+    {
+        string boundary = "----MallSimBug" + Guid.NewGuid().ToString("N");
+        var body = new MemoryStream();
+        void Write(string str) { var b = Encoding.UTF8.GetBytes(str); body.Write(b, 0, b.Length); }
+
+        Write($"--{boundary}\r\nContent-Disposition: form-data; name=\"payload_json\"\r\nContent-Type: application/json\r\n\r\n");
+        Write("{\"content\":" + Json(Trim(text, 1900)) + "}\r\n");
+        for (int i = 0; i < files.Count; i++)
+        {
+            Write($"--{boundary}\r\nContent-Disposition: form-data; name=\"files[{i}]\"; filename=\"{files[i].name}\"\r\n" +
+                  $"Content-Type: {files[i].type}\r\n\r\n");
+            body.Write(files[i].data, 0, files[i].data.Length);
+            Write("\r\n");
+        }
+        Write($"--{boundary}--\r\n");
+
+        using var req = new UnityWebRequest(settings.discordWebhook, UnityWebRequest.kHttpVerbPOST)
+        {
+            uploadHandler = new UploadHandlerRaw(body.ToArray()) { contentType = $"multipart/form-data; boundary={boundary}" },
+            downloadHandler = new DownloadHandlerBuffer(),
+            timeout = 60,
+        };
+        req.SetRequestHeader("Content-Type", $"multipart/form-data; boundary={boundary}");
+        yield return req.SendWebRequest();
+        if (req.result == UnityWebRequest.Result.Success) done(null);
+        else done($"{req.responseCode} {req.error} {req.downloadHandler?.text}".Trim());
     }
 
     /* ---------- the report ---------- */
