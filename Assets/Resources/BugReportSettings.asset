@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8c7aa94b82e147b5857c9bff14169a6e, type: 3}
   m_Name: BugReportSettings
   m_EditorClassIdentifier: Assembly-CSharp::BugReportSettings
-  discordWebhook: https://discord.com/api/webhooks/1577166257998929960/duAXwh5PimbNGfTXxbHI2ujefFOIYT20r3QA-BJuT6T8kJ4vG-MdajRpIEaCZe62A3x7
+  discordWebhook: https://discord.com/api/webhooks/1577171040373575751/hoWEe864GUV6UOQmtcuuFPfQqTkoUljjHV2gO9D86k-f7jCsXnPx2dlo-NeU2v6gWZFV
   key: 282
   screenshot: 1
   maxLogMegabytes: 3
