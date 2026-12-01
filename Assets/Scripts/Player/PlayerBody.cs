@@ -221,7 +221,7 @@ public class PlayerBody : NetworkBehaviour
         else WearHeldRpc();
     }
 
-    [Rpc(SendTo.Server, RequireOwnership = true)]
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
     private void WearHeldRpc()
     {
         var inv = GetComponentInChildren<PlayerInventoryNet>();
