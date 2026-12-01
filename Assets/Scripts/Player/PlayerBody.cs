@@ -87,7 +87,7 @@ public class PlayerBody : NetworkBehaviour
     public static event Action LocalChanged;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetOnPlay() { Local = null; LocalChanged = null; }
+    private static void ResetOnPlay() { Local = null; LocalChanged = null; anyBody = null; }
 
     public IReadOnlyList<Piece> Pieces => pieces;
     public IReadOnlyList<Body> Bodies => bodies;
@@ -277,14 +277,40 @@ public class PlayerBody : NetworkBehaviour
     }
 
     /// <summary>The piece a store item is when worn (by its categories), or -1.</summary>
-    public int PieceFor(ItemDef def)
+    public int PieceFor(ItemDef def) => PieceIn(pieces, def);
+
+    /// <summary>Which of these pieces a store item is (by its categories), or -1.</summary>
+    public static int PieceIn(IReadOnlyList<Piece> list, ItemDef def)
     {
-        if (def == null) return -1;
-        for (int i = 0; i < pieces.Count; i++)
-            foreach (var cat in pieces[i].categories)
+        if (def == null || list == null) return -1;
+        for (int i = 0; i < list.Count; i++)
+            foreach (var cat in list[i].categories)
                 if (!string.IsNullOrEmpty(cat) && def.HasCategory(cat)) return i;
         return -1;
     }
+
+    private static PlayerBody anyBody;
+
+    /// <summary>
+    /// The clothing pieces (every player has the same list, from the player prefab): for mannequins, which show
+    /// the same meshes by the same names.
+    /// </summary>
+    public static IReadOnlyList<Piece> Clothes
+    {
+        get
+        {
+            if (Local != null) return Local.pieces;
+            if (anyBody == null) anyBody = FindAnyObjectByType<PlayerBody>();
+            var nm = NetworkManager.Singleton;
+            if (anyBody == null && nm != null && nm.NetworkConfig != null && nm.NetworkConfig.PlayerPrefab != null)
+                anyBody = nm.NetworkConfig.PlayerPrefab.GetComponentInChildren<PlayerBody>(true);
+            return anyBody != null ? anyBody.pieces : (IReadOnlyList<Piece>)Array.Empty<Piece>();
+        }
+    }
+
+    /// <summary>The clothing piece a store item (by id) is, or -1 (works without a local player).</summary>
+    public static int ClothingPieceFor(int itemId) =>
+        itemId != 0 && ItemCatalog.Instance != null && ItemCatalog.Instance.TryGet(itemId, out var def) ? PieceIn(Clothes, def) : -1;
 
     /* ---------- showing it (every machine) ---------- */
 
