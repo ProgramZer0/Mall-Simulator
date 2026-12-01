@@ -101,6 +101,7 @@ public static class StoreWallPanelMaker
         float floorY = plot.FloorHeight, maxHeight = plot.FullWallHeight;
 
         var made = new List<StoreWallPanel>();
+        var misses = new Dictionary<string, int>(); // why rays found no wall (for the log)
         foreach (var (box, falseWalls) in boxes)
         {
             if (box == null) continue;
@@ -133,7 +134,11 @@ public static class StoreWallPanelMaker
                     Vector3 p = a + along * t;
                     // Inside another of this store's boxes (and not a false wall): an inner side, no wall there.
                     bool inner = boxes.Any(o => o.box != null && o.box != box && Inside(o.box, p + outward * 0.05f));
-                    if (!Cast(p - outward * Inset, outward, Inset + Reach, areaColliders, storefront, out RaycastHit hit)) continue;
+                    if (!Cast(plot, p - outward * Inset, outward, Inset + Reach, areaColliders, storefront, out RaycastHit hit, out string why))
+                    {
+                        misses[why] = misses.TryGetValue(why, out int n) ? n + 1 : 1;
+                        continue;
+                    }
                     GameObject fw = allFalse.FirstOrDefault(w => w != null && hit.collider.transform.IsChildOf(w.transform));
                     if (inner && fw == null) continue;
                     samples.Add(new Sample { side = s, t = t, dist = hit.distance - Inset, normal = hit.normal, collider = hit.collider, falseWall = fw });
@@ -157,6 +162,7 @@ public static class StoreWallPanelMaker
                     if (t1 - t0 < MinRun) continue;
                     float dist = run.Average(r => r.dist);
                     var panel = MakePanel(plot, holder, a, along, outward, t0, t1, dist, floorY, maxHeight, run[run.Count / 2], wallsLayer);
+                    if (panel == null) misses["a run too low under the ceiling"] = misses.TryGetValue("a run too low under the ceiling", out int lo) ? lo + 1 : 1;
                     if (panel != null) made.Add(panel);
                 }
             }
@@ -167,7 +173,11 @@ public static class StoreWallPanelMaker
         panelsProp.arraySize = list.Count;
         for (int i = 0; i < list.Count; i++) panelsProp.GetArrayElementAtIndex(i).objectReferenceValue = list[i];
         so.ApplyModifiedProperties();
-        Debug.Log($"[WallPanels] {plot.name}: {made.Count} panel(s) made, {keep.Count} kept.", plot);
+        string missText = misses.Count == 0 ? "" :
+            " Rays that found no wall: " + string.Join(", ", misses.OrderByDescending(m => m.Value).Select(m => $"{m.Value} {m.Key}")) + ".";
+        if (boxes.Count == 0) missText = " It has no floor boxes (Base Areas / segment Areas) to search from.";
+        string msg = $"[WallPanels] {plot.name}: {made.Count} panel(s) made, {keep.Count} kept.{missText}";
+        if (made.Count + keep.Count == 0) Debug.LogWarning(msg, plot); else Debug.Log(msg, plot);
         return made.Count;
     }
 
@@ -183,7 +193,7 @@ public static class StoreWallPanelMaker
         upFrom += inward * 0.15f;
         foreach (var hit in Physics.RaycastAll(upFrom, Vector3.up, maxHeight + 1f, ~0, QueryTriggerInteraction.Ignore).OrderBy(x => x.distance))
         {
-            if (hit.collider.GetComponentInParent<NetworkObject>() != null) continue;
+            if (IsThingInStore(hit.collider, plot)) continue;
             height = Mathf.Min(maxHeight, hit.point.y - floorY);
             break;
         }
@@ -220,27 +230,37 @@ public static class StoreWallPanelMaker
         return panel;
     }
 
-    // The first thing out there that's a wall of the room, facing back in.
-    private static bool Cast(Vector3 from, Vector3 dir, float distance, HashSet<Collider> areas, HashSet<CuttableWall> storefront, out RaycastHit wall)
+    // The first thing out there that's a wall of the room, facing back in. Why not, when there isn't one.
+    private static bool Cast(StorePlot plot, Vector3 from, Vector3 dir, float distance, HashSet<Collider> areas,
+                             HashSet<CuttableWall> storefront, out RaycastHit wall, out string why)
     {
+        wall = default;
+        why = "nothing hit within reach (an opening, or the wall's further than 1.2 m out from the floor box)";
         foreach (var hit in Physics.RaycastAll(from, dir, distance, ~0, QueryTriggerInteraction.Ignore).OrderBy(x => x.distance))
         {
             var col = hit.collider;
             if (areas.Contains(col)) continue;
             if (col.GetComponentInParent<StoreWallPanel>() != null) continue;
             var cut = col.GetComponentInParent<CuttableWall>();
-            if (cut != null && (storefront.Contains(cut) || cut.IsStorefront)) { wall = default; return false; } // the storefront
-            if (col.GetComponentInParent<DoorMotion>() != null || col.GetComponentInParent<BuiltWallPiece>() != null)
-            { wall = default; return false; } // a doorway or a built wall: no panel here
-            if (col.GetComponentInParent<ItemPickupNet>() != null || col.GetComponentInParent<NetworkObject>() != null ||
-                (col.attachedRigidbody != null && !col.attachedRigidbody.isKinematic))
-                continue; // shelves and things in front of the wall: look past them
-            if (Vector3.Dot(hit.normal, dir) > -0.7f) continue; // not facing back in (a ledge, a corner's side)
+            if (cut != null && (storefront.Contains(cut) || cut.IsStorefront)) { why = "the storefront"; return false; }
+            if (col.GetComponentInParent<DoorMotion>() != null) { why = "a door"; return false; }
+            if (col.GetComponentInParent<BuiltWallPiece>() != null) { why = "a built wall"; return false; }
+            if (IsThingInStore(col, plot)) continue; // shelves and things in front of the wall: look past them
+            if (Vector3.Dot(hit.normal, dir) > -0.7f) { why = "a surface not facing into the store"; continue; }
             wall = hit;
             return true;
         }
-        wall = default;
         return false;
+    }
+
+    // Shelves, items and other networked things (not the store's own object: walls under the StorePlot are
+    // the room, and its NetworkObject used to make every one of them count as "something in front").
+    private static bool IsThingInStore(Collider col, StorePlot plot)
+    {
+        if (col.GetComponentInParent<ItemPickupNet>() != null) return true;
+        if (col.attachedRigidbody != null && !col.attachedRigidbody.isKinematic) return true;
+        var no = col.GetComponentInParent<NetworkObject>();
+        return no != null && no.gameObject != plot.gameObject && no.GetComponent<StorePlot>() == null;
     }
 
     private static bool Inside(BoxCollider box, Vector3 world)
