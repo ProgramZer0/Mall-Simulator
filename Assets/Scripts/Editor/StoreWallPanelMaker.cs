@@ -88,6 +88,10 @@ public static class StoreWallPanelMaker
         var areaColliders = new HashSet<Collider>(Object.FindObjectsByType<StorePlot>(FindObjectsInactive.Include, FindObjectsSortMode.None)
             .SelectMany(AreasOf));
         var storefront = new HashSet<CuttableWall>(Objects<CuttableWall>(so.FindProperty("storefrontWalls")));
+        // The panels wear the store's front wall material (so the inside matches the front); none: the wall behind.
+        var front = storefront.FirstOrDefault(w => w != null && w.GetComponent<Renderer>() is Renderer fr && fr.sharedMaterial != null);
+        Material frontMaterial = front != null ? front.GetComponent<Renderer>().sharedMaterial : null;
+        float textureMeters = front != null ? front.TextureMeters : 1f;
 
         Transform holder = plot.transform.Find("Wall Panels");
         if (holder == null)
@@ -161,7 +165,7 @@ public static class StoreWallPanelMaker
                     float t0 = Mathf.Max(0f, run[0].t - Step * 0.5f), t1 = Mathf.Min(len, run[^1].t + Step * 0.5f);
                     if (t1 - t0 < MinRun) continue;
                     float dist = run.Average(r => r.dist);
-                    var panel = MakePanel(plot, holder, a, along, outward, t0, t1, dist, floorY, maxHeight, run[run.Count / 2], wallsLayer);
+                    var panel = MakePanel(plot, holder, a, along, outward, t0, t1, dist, floorY, maxHeight, run[run.Count / 2], wallsLayer, frontMaterial, textureMeters);
                     if (panel == null) misses["a run too low under the ceiling"] = misses.TryGetValue("a run too low under the ceiling", out int lo) ? lo + 1 : 1;
                     if (panel != null) made.Add(panel);
                 }
@@ -182,7 +186,8 @@ public static class StoreWallPanelMaker
     }
 
     private static StoreWallPanel MakePanel(StorePlot plot, Transform holder, Vector3 a, Vector3 along, Vector3 outward,
-                                            float t0, float t1, float dist, float floorY, float maxHeight, Sample mid, int layer)
+                                            float t0, float t1, float dist, float floorY, float maxHeight, Sample mid, int layer,
+                                            Material material, float textureMeters)
     {
         float length = t1 - t0;
         Vector3 inward = -outward;
@@ -213,7 +218,7 @@ public static class StoreWallPanelMaker
                                                    StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic |
                                                    StaticEditorFlags.ReflectionProbeStatic);
 
-        // Looks like the wall it covers.
+        // The front wall's material, or else looks like the wall it covers.
         Renderer wallRenderer = null;
         if (mid.collider != null)
         {
@@ -221,12 +226,15 @@ public static class StoreWallPanelMaker
             if (wallRenderer == null) wallRenderer = mid.collider.GetComponentInParent<Renderer>();
         }
         var r = go.GetComponent<MeshRenderer>();
-        if (wallRenderer != null && wallRenderer.sharedMaterial != null) r.sharedMaterial = wallRenderer.sharedMaterial;
+        if (material != null) r.sharedMaterial = material;
+        else if (wallRenderer != null && wallRenderer.sharedMaterial != null) r.sharedMaterial = wallRenderer.sharedMaterial;
 
         var panel = go.AddComponent<StoreWallPanel>();
         panel.generated = true;
         panel.length = length;
         panel.showWith = mid.falseWall;
+        panel.textureMeters = textureMeters;
+        panel.RebuildTiledMesh(); // the texture repeats along the panel instead of stretching
         return panel;
     }
 

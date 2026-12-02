@@ -103,6 +103,9 @@ public class CuttableWall : MonoBehaviour
 
     public bool CutsModels => cutModels;
 
+    /// <summary>Meters per repeat of its texture (its UVs are in meters / this).</summary>
+    public float TextureMeters => Mathf.Max(0.01f, textureMeters);
+
     /// <summary>
     /// Cut these meshes (as well as or instead of what Models lists). Used when front wall tiles are
     /// joined into one panel: it cuts every tile's model.
