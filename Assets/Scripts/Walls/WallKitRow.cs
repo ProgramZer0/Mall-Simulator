@@ -10,7 +10,7 @@ public class WallKitRow : MonoBehaviour
     {
         if (t == null) return null;
         var panel = t.GetComponentInParent<StoreWallPanel>();
-        if (panel != null) return panel;
+        if (panel != null) return panel.Leader; // a strip over a door: the panel it's painted with
         var row = t.GetComponentInParent<WallKitRow>();
         return row != null ? row.Panel : null;
     }
