@@ -253,6 +253,10 @@ public partial class CustomerManager : NetworkBehaviour
     [Tooltip("Which of a look's meshes are skin (by name). Empty: ones called Body, Head or Skin; if it has none, every " +
              "mesh but Shirt and Pants.")]
     [SerializeField] private string[] skinParts = new string[0];
+    [Tooltip("The clothing list (shared with the player). Each customer wears one of the pieces their look has for " +
+             "each slot (by Customer Weight; a hat now and then), colored by personality, and the skin under it is " +
+             "hidden (BodySkin). Empty: the look's \"Shirt\" and \"Pants\" as they are.")]
+    [SerializeField] private ClothingSet clothing;
     [Tooltip("Shoe colors (meshes whose name starts \"Shoe\"): each customer gets one of these at random (the same on " +
              "every machine). Mostly the usual ones, a few loud ones.")]
     [SerializeField] private Color[] shoeColors =
@@ -3257,7 +3261,9 @@ public partial class CustomerManager : NetworkBehaviour
             uint s = unchecked((uint)id * 40503u + 0x9E3779B9u);
             s ^= s >> 15;
             Color shoes = shoeColors != null && shoeColors.Length > 0 ? shoeColors[s % (uint)shoeColors.Length] : Color.gray;
-            views[id].SetOutfit(skin, clothes, Unpack565(outfit >> 16), Unpack565(outfit & 0xFFFF), shoes, skinParts);
+            uint pick = unchecked((uint)id * 2246822519u + 374761393u); // which clothes (the same on every machine)
+            pick ^= pick >> 16;
+            views[id].SetOutfit(skin, clothes, Unpack565(outfit >> 16), Unpack565(outfit & 0xFFFF), shoes, skinParts, clothing, pick);
         }
         StrollerForNewView(id);
     }
