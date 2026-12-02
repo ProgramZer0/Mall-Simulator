@@ -22,6 +22,19 @@ public class StoreWallPanel : MonoBehaviour
     [Tooltip("Meters per repeat of its texture (the same as the front wall's, so they match). Its box is drawn with " +
              "UVs in meters, so a long panel repeats the texture instead of stretching it.")]
     public float textureMeters = 1f;
+    [Tooltip("Painted along with this panel (a strip over a door, made by Make Wall Panels): it isn't in the store's " +
+             "Wall Panels itself; the brush and edit mode treat it as that panel. Wall kits don't cover it.")]
+    public StoreWallPanel paintWith;
+
+    private readonly System.Collections.Generic.List<StoreWallPanel> followers = new();
+
+    private void Awake()
+    {
+        if (paintWith != null && paintWith != this) paintWith.followers.Add(this);
+    }
+
+    /// <summary>The panel that's painted (itself, or the one it's painted with).</summary>
+    public StoreWallPanel Leader => paintWith != null && paintWith != this ? paintWith : this;
 
     /// <summary>
     /// Give it a box mesh whose UVs repeat every Texture Meters (by its current size), instead of the stretched
@@ -99,6 +112,7 @@ public class StoreWallPanel : MonoBehaviour
         this.paint = paint;
         if (rend == null) rend = GetComponent<Renderer>();
         if (rend != null) PaintPalette.Apply(rend, -1, paint);
+        foreach (var f in followers) if (f != null) f.Apply(paint);
         if (KitRow != null)
             foreach (var r in KitRow.GetComponentsInChildren<Renderer>(true)) PaintPalette.Apply(r, -1, paint);
     }
@@ -121,13 +135,16 @@ public class StoreWallPanel : MonoBehaviour
     }
 
     // A false wall's panel goes with it: so does its kit.
+    // (And the strips painted with it, which aren't in the store's list.)
     private void OnDisable()
     {
         if (KitRow != null) KitRow.SetActive(false);
+        foreach (var f in followers) if (f != null && showWith != null) f.gameObject.SetActive(false);
     }
 
     private void OnEnable()
     {
         if (KitRow != null) KitRow.SetActive(true);
+        foreach (var f in followers) if (f != null && showWith != null) f.gameObject.SetActive(true);
     }
 }
