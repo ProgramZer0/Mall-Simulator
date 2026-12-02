@@ -111,6 +111,7 @@ public static class StoreWallPanelMaker
         var misses = new Dictionary<string, int>(); // why rays found no wall (for the log)
         void Miss(string why) => misses[why] = misses.TryGetValue(why, out int n) ? n + 1 : 1;
         var specs = new List<Spec>();
+        var doors = new List<Spec>(); // headers to go over doors
         foreach (var (box, falseWalls) in boxes)
         {
             if (box == null) continue;
@@ -138,6 +139,7 @@ public static class StoreWallPanelMaker
                 along /= len;
 
                 var samples = new List<Sample>();
+                var doorSamples = new List<Sample>();
                 for (float t = Step * 0.5f; t < len; t += Step)
                 {
                     Vector3 p = a + along * t;
@@ -145,6 +147,7 @@ public static class StoreWallPanelMaker
                     bool inner = boxes.Any(o => o.box != null && o.box != box && Inside(o.box, p + outward * 0.05f));
                     if (!Cast(plot, p - outward * Inset, outward, Inset + Reach, areaColliders, storefront, out RaycastHit hit, out string why))
                     {
+                        if (why == DoorWhy && !inner) doorSamples.Add(new Sample { side = s, t = t, collider = hit.collider });
                         Miss(why);
                         continue;
                     }
@@ -174,13 +177,30 @@ public static class StoreWallPanelMaker
                     specs.Add(Spec.On(a, along, outward, t0, t1, dist, mid.collider, mid.falseWall));
                 }
 
+                // Doors: a header over each, from the door's top up (its wall found just above it).
+                for (int i = 0, ds = 0; i <= doorSamples.Count; i++)
+                {
+                    if (i < doorSamples.Count && (i == ds || doorSamples[i].t - doorSamples[i - 1].t <= Step * 1.6f)) continue;
+                    var run = doorSamples.GetRange(ds, i - ds);
+                    ds = i;
+                    if (run.Count == 0) continue;
+                    float top = run.Max(r => DoorTop(r.collider));
+                    float t0 = Mathf.Max(0f, run[0].t - Step * 0.5f), t1 = Mathf.Min(len, run[^1].t + Step * 0.5f);
+                    Vector3 p = a + along * ((t0 + t1) * 0.5f);
+                    p.y = top + 0.15f;
+                    if (!Cast(plot, p - outward * Inset, outward, Inset + Reach, areaColliders, storefront, out RaycastHit above, out _))
+                    { Miss("a door with no wall found above it"); continue; }
+                    var header = Spec.On(a, along, outward, t0, t1, above.distance - Inset, above.collider, null);
+                    header.bottom = top - floorY;
+                    doors.Add(header);
+                }
             }
         }
 
         JoinRuns(specs);   // overlapping or nearly touching runs on the same wall: one panel
         MeetAtCorners(specs);
         foreach (var spec in specs) ReachAhead(spec, plot, areaColliders); // up to the front wall (and anything else just past an end)
-        var doors = Openings(specs, plot, areaColliders, floorY, maxHeight); // strips over doors and other openings
+        foreach (var d in doors) FitHeader(d, specs, plot, areaColliders, floorY, maxHeight);
 
         var made = new List<StoreWallPanel>();
         var madeFor = new Dictionary<Spec, StoreWallPanel>();
@@ -197,14 +217,14 @@ public static class StoreWallPanelMaker
             var panel = MakePanel(plot, holder, d, floorY, maxHeight, wallsLayer, frontMaterial, textureMeters);
             if (panel == null) continue;
             headers++;
-            panel.name = $"Wall Panel over opening ({panel.length:0.0} m)";
+            panel.name = $"Wall Panel over door ({panel.length:0.0} m)";
             // Painted with the wall beside it (it isn't a panel of its own in the store's list).
             if (d.leader != null && madeFor.TryGetValue(d.leader, out var leader))
             {
                 panel.paintWith = leader;
                 panel.showWith = leader.showWith;
             }
-            else made.Add(panel);
+            else made.Add(panel); // nothing beside it: a panel of its own
         }
 
         // The store's list: the kept ones, then the new.
@@ -215,7 +235,7 @@ public static class StoreWallPanelMaker
         string missText = misses.Count == 0 ? "" :
             " Rays that found no wall: " + string.Join(", ", misses.OrderByDescending(m => m.Value).Select(m => $"{m.Value} {m.Key}")) + ".";
         if (boxes.Count == 0) missText = " It has no floor boxes (Base Areas / segment Areas) to search from.";
-        string msg = $"[WallPanels] {plot.name}: {made.Count} panel(s) made ({headers} over doors and openings), {keep.Count} kept.{missText}";
+        string msg = $"[WallPanels] {plot.name}: {made.Count} panel(s) made ({headers} over doors), {keep.Count} kept.{missText}";
         if (made.Count + keep.Count == 0) Debug.LogWarning(msg, plot); else Debug.Log(msg, plot);
         return made.Count;
     }
@@ -339,65 +359,75 @@ public static class StoreWallPanelMaker
         return true;
     }
 
-    // Gaps in a wall (two panels in the same plane with a gap between them: a door, a recess, an archway): where
-    // there's wall in that plane above the gap (rays straight in, scanning up from a meter), a strip fills it,
-    // from there to the ceiling, exactly between the two panels, painted with the longer one. Whatever's back
-    // inside the opening (a recessed door and the wall around it) is left alone. Open to the ceiling: nothing.
-    private static List<Spec> Openings(List<Spec> specs, StorePlot plot, HashSet<Collider> areas, float floorY, float maxHeight)
+    // A door's strip goes where the wall is missing above it: in the plane of the panels either side (not back
+    // where the door is, which can be set into the wall), from their ends, and from the lowest point there's
+    // wall in that plane above the opening (found with rays straight in) up to the ceiling. Painted with one of
+    // them. No panels either side: it stays its own panel, at the door.
+    private static void FitHeader(Spec header, List<Spec> specs, StorePlot plot, HashSet<Collider> areas, float floorY, float maxHeight)
     {
-        var strips = new List<Spec>();
-        var paired = new HashSet<(Spec, Spec)>();
-        foreach (var x in specs)
-        for (int side = 0; side < 2; side++)
+        Vector3 dir = header.Along, o0 = header.f0;
+        float length = header.Length;
+        Spec left = null, right = null;
+        Vector3 leftEnd = default, rightEnd = default;
+        float bestLeft = 1.2f, bestRight = 1.2f;
+        foreach (var s in specs)
         {
-            // From each end of x, outward along the wall: the nearest panel past it, in its plane.
-            Vector3 dir = side == 0 ? x.Along : -x.Along;
-            Vector3 xEnd = side == 0 ? x.f1 : x.f0;
-            Spec next = null;
-            Vector3 nextEnd = default;
-            float gap = 10f;
-            foreach (var y in specs)
+            if (Vector3.Angle(s.inward, header.inward) > 3f) continue;
+            float depth = header.Off(s.f0); // how far in front of the door this panel is
+            if (depth < -0.08f || depth > 2.5f) continue;
+            foreach (var end in new[] { s.f0, s.f1 })
             {
-                if (y == x || y.falseWall != x.falseWall || Vector3.Angle(y.inward, x.inward) > 3f) continue;
-                if (Mathf.Abs(x.Off(y.f0)) > 0.05f || Mathf.Abs(x.Off(y.f1)) > 0.05f) continue;
-                foreach (var end in new[] { y.f0, y.f1 })
+                float along = Vector3.Dot(Flat(end - o0), dir);
+                if (along < length * 0.5f)
                 {
-                    float g = Vector3.Dot(Flat(end - xEnd), dir);
-                    float other = Vector3.Dot(Flat((end == y.f0 ? y.f1 : y.f0) - xEnd), dir);
-                    if (g < 0.2f || other < g || g >= gap) continue; // (y is past x's end, this its near end)
-                    gap = g;
-                    next = y;
-                    nextEnd = end;
+                    float d = Mathf.Abs(along); // (near the door's start: the panel to its left)
+                    if (along <= 0.05f && d < bestLeft) { bestLeft = d; left = s; leftEnd = end; }
+                }
+                else
+                {
+                    float d = Mathf.Abs(along - length);
+                    if (along >= length - 0.05f && d < bestRight) { bestRight = d; right = s; rightEnd = end; }
                 }
             }
-            if (next == null || paired.Contains((next, x))) continue;
-            paired.Add((x, next));
-
-            Vector3 mid = (xEnd + nextEnd) * 0.5f;
-            float bottom = -1f;
-            for (float h = 1f; h < maxHeight - 0.05f; h += 0.05f)
-            {
-                Vector3 from = new Vector3(mid.x, floorY + h, mid.z) + x.inward * 0.6f;
-                foreach (var hit in Physics.RaycastAll(from, -x.inward, 0.8f, ~0, QueryTriggerInteraction.Ignore).OrderBy(r => r.distance))
-                {
-                    var col = hit.collider;
-                    if (areas.Contains(col) || col.GetComponentInParent<StoreWallPanel>() != null || IsThingInStore(col, plot)) continue;
-                    if (col.GetComponentInParent<DoorMotion>() != null) break; // a door (even flush with the wall): not wall
-                    float d = hit.distance - 0.6f - Thickness - FaceGap; // from the wall's plane (+: behind it)
-                    if (Mathf.Abs(d) < 0.06f) bottom = h;                // the wall, in the plane
-                    break;
-                }
-                if (bottom >= 0f) break;
-            }
-            if (bottom < 0f) continue; // open to the ceiling
-
-            strips.Add(new Spec
-            {
-                f0 = xEnd, f1 = new Vector3(nextEnd.x, xEnd.y, nextEnd.z), inward = x.inward, bottom = bottom,
-                wall = x.wall, falseWall = x.falseWall, leader = x.Length >= next.Length ? x : next,
-            });
         }
-        return strips;
+        var plane = left ?? right;
+        if (plane == null) return; // no wall either side: a panel of its own, at the door
+
+        // Into the wall's plane, between the panels either side.
+        float shift = header.Off(plane.f0);
+        header.f0 += header.inward * shift;
+        header.f1 += header.inward * shift;
+        if (left != null) header.f0 = new Vector3(leftEnd.x, header.f0.y, leftEnd.z);
+        if (right != null) header.f1 = new Vector3(rightEnd.x, header.f1.y, rightEnd.z);
+        header.leader = plane;
+
+        // Its bottom: the lowest height (from a meter up) where the wall is there in that plane.
+        Vector3 mid = (header.f0 + header.f1) * 0.5f;
+        float bottom = -1f;
+        for (float y = 1f; y < maxHeight - 0.05f; y += 0.05f)
+        {
+            Vector3 from = new Vector3(mid.x, floorY + y, mid.z) + header.inward * 0.6f;
+            foreach (var hit in Physics.RaycastAll(from, -header.inward, 0.8f, ~0, QueryTriggerInteraction.Ignore).OrderBy(x => x.distance))
+            {
+                var col = hit.collider;
+                if (areas.Contains(col) || col.GetComponentInParent<StoreWallPanel>() != null || IsThingInStore(col, plot)) continue;
+                if (col.GetComponentInParent<DoorMotion>() != null) break; // the door itself (even flush with the wall): not wall
+                if (hit.distance < 0.6f + Thickness + FaceGap + 0.06f) bottom = y; // wall right there, in the plane
+                break;
+            }
+            if (bottom >= 0f) break;
+        }
+        header.bottom = bottom >= 0f ? bottom : maxHeight; // (none: open to the ceiling, nothing to cover)
+    }
+
+    // The top of a door (world height): its colliders, as it's set in the scene.
+    private static float DoorTop(Collider c)
+    {
+        var door = c != null ? c.GetComponentInParent<DoorMotion>() : null;
+        if (door == null) return c != null ? c.bounds.max.y : 0f;
+        float top = float.MinValue;
+        foreach (var col in door.GetComponentsInChildren<Collider>(true)) if (!col.isTrigger) top = Mathf.Max(top, col.bounds.max.y);
+        return top > float.MinValue ? top : c.bounds.max.y;
     }
 
     private static StoreWallPanel MakePanel(StorePlot plot, Transform holder, Spec spec, float floorY, float maxHeight, int layer,
