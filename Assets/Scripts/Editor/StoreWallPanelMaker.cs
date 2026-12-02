@@ -199,6 +199,7 @@ public static class StoreWallPanelMaker
 
         JoinRuns(specs);   // overlapping or nearly touching runs on the same wall: one panel
         MeetAtCorners(specs);
+        foreach (var spec in specs) ReachAhead(spec, plot, areaColliders); // up to the front wall (and anything else just past an end)
         foreach (var d in doors) FitHeader(d, specs);
 
         var made = new List<StoreWallPanel>();
@@ -250,6 +251,7 @@ public static class StoreWallPanelMaker
         public Collider wall;
         public GameObject falseWall;
         public Spec leader;          // a header: the panel it's painted with
+        public bool met0, met1;      // its ends were joined to another panel at a corner
 
         public Vector3 Along => (f1 - f0).normalized;
         public float Length => Vector3.Distance(f0, f1);
@@ -314,9 +316,33 @@ public static class StoreWallPanelMaker
                 if (!Cross(x.f0, x.Along, y.f0, y.Along, out Vector3 at)) continue;
                 if (Vector3.Distance(Flat(at), Flat(px)) > 0.8f || Vector3.Distance(Flat(at), Flat(py)) > 0.8f) continue;
                 at.y = px.y;
-                if (ex == 0) x.f0 = at; else x.f1 = at;
+                if (ex == 0) { x.f0 = at; x.met0 = true; } else { x.f1 = at; x.met1 = true; }
                 at.y = py.y;
-                if (ey == 0) y.f0 = at; else y.f1 = at;
+                if (ey == 0) { y.f0 = at; y.met0 = true; } else { y.f1 = at; y.met1 = true; }
+            }
+        }
+    }
+
+    // An end that didn't meet another panel goes on to whatever's just past it (within 60 cm), facing back:
+    // the rays stop a step short of the storefront (it's left out), which left a gap at every store's front.
+    private static void ReachAhead(Spec spec, StorePlot plot, HashSet<Collider> areas)
+    {
+        Vector3 dir = spec.Along;
+        for (int end = 0; end < 2; end++)
+        {
+            if (end == 0 ? spec.met0 : spec.met1) continue;
+            Vector3 from = end == 0 ? spec.f0 : spec.f1;
+            Vector3 way = end == 0 ? -dir : dir;
+            from -= way * 0.05f; // from just inside the panel
+            foreach (var hit in Physics.RaycastAll(from, way, 0.65f, ~0, QueryTriggerInteraction.Ignore).OrderBy(x => x.distance))
+            {
+                var col = hit.collider;
+                if (areas.Contains(col) || col.GetComponentInParent<StoreWallPanel>() != null || IsThingInStore(col, plot)) continue;
+                if (Vector3.Dot(hit.normal, way) > -0.5f) break; // something side-on: leave it
+                Vector3 to = hit.point;
+                to.y = from.y;
+                if (end == 0) spec.f0 = to; else spec.f1 = to;
+                break;
             }
         }
     }
