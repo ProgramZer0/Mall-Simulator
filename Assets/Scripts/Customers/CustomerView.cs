@@ -160,10 +160,12 @@ public class CustomerView : MonoBehaviour
     /// other mesh of the look when it's empty) tinted the skin tone. Tints the material's base color, so those
     /// materials want a white or light base color. Meshes starting "Shoe" get the shoe color.
     /// </summary>
-    public void SetOutfit(Color skin, bool clothes, Color shirt, Color pants, Color shoes, string[] skinParts)
+    public void SetOutfit(Color skin, bool clothes, Color shirt, Color pants, Color shoes, string[] skinParts,
+                          ClothingSet set = null, uint pick = 0)
     {
         if (plain) return;
         var renderers = GetComponentsInChildren<Renderer>(true);
+        if (set != null && set.garments.Count > 0 && DressFrom(set, pick, renderers, skin, clothes, shirt, pants, shoes)) return;
         // Skin: the meshes named in Skin Parts; none named, ones called Body, Head or Skin; none of those either,
         // every mesh but the clothes.
         bool named = skinParts != null && skinParts.Length > 0;
@@ -193,6 +195,79 @@ public class CustomerView : MonoBehaviour
             else isSkin = !guessed || LooksLikeSkin(n);
             if (isSkin) Tint(r, skin);
         }
+    }
+
+    // The look's clothing from the Clothing Set: one piece per slot (of the ones this look has, by Customer
+    // Weight), the rest off; colored by personality; the skin under it hidden (BodySkin). False: the look has
+    // none of the set's meshes (dressed the old way).
+    private bool DressFrom(ClothingSet set, uint pick, Renderer[] renderers, Color skin, bool clothes, Color shirt, Color pants, Color shoes)
+    {
+        var have = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<Renderer>>();
+        foreach (var r in renderers)
+        {
+            int g = set.IndexOfMesh(r.gameObject.name);
+            if (g < 0) continue;
+            if (!have.TryGetValue(g, out var list)) have[g] = list = new System.Collections.Generic.List<Renderer>();
+            list.Add(r);
+        }
+        if (have.Count == 0) return false;
+
+        BodyPart covered = BodyPart.None;
+        var worn = new System.Collections.Generic.HashSet<int>();
+        int slots = System.Enum.GetValues(typeof(PlayerBody.Slot)).Length;
+        for (int slot = 0; slot < slots; slot++)
+        {
+            uint h = unchecked(pick * (uint)(slot * 2 + 1) + 0x9E3779B9u * (uint)slot);
+            h ^= h >> 15;
+            if ((PlayerBody.Slot)slot == PlayerBody.Slot.Hat && (h % 1000u) / 1000f >= set.customerHatChance) continue;
+            float total = 0f;
+            foreach (var g in have.Keys)
+                if ((int)set.garments[g].slot == slot) total += Mathf.Max(0f, set.garments[g].customerWeight);
+            if (total <= 0f) continue;
+            float roll = ((h >> 10) % 10000u) / 10000f * total;
+            foreach (var g in have.Keys)
+            {
+                var piece = set.garments[g];
+                if ((int)piece.slot != slot || piece.customerWeight <= 0f) continue;
+                roll -= piece.customerWeight;
+                if (roll > 0f) continue;
+                worn.Add(g);
+                covered |= piece.covers;
+                break;
+            }
+        }
+        foreach (var kv in have)
+        {
+            bool on = worn.Contains(kv.Key);
+            var slot = set.garments[kv.Key].slot;
+            foreach (var r in kv.Value)
+            {
+                r.gameObject.SetActive(on);
+                if (!on) continue;
+                if (slot == PlayerBody.Slot.Shoes) Tint(r, shoes);
+                else if (clothes) Tint(r, slot == PlayerBody.Slot.Bottom ? pants : shirt);
+            }
+        }
+
+        // Shoes not in the set ("Shoes", "Shoe_L"...): the shoe color, as before.
+        foreach (var r in renderers)
+            if (set.IndexOfMesh(r.gameObject.name) < 0 && r.gameObject.name.StartsWith("Shoe")) Tint(r, shoes);
+
+        // Skin: what's under the clothes hidden, the rest the skin tone.
+        if (!TryGetComponent<BodySkin>(out var body))
+        {
+            body = GetComponentInChildren<BodySkin>(true);
+            if (body == null) body = gameObject.AddComponent<BodySkin>();
+        }
+        if (body.HasParts)
+        {
+            body.Show(covered);
+            foreach (var r in body.Renderers) Tint(r, skin);
+        }
+        else
+            foreach (var r in renderers)
+                if (set.IndexOfMesh(r.gameObject.name) < 0 && LooksLikeSkin(r.gameObject.name)) Tint(r, skin);
+        return true;
     }
 
     private static bool LooksLikeSkin(string n) =>

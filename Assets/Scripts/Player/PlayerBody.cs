@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 /// <summary>
 /// The player's look: which body (Male / Female, each its own model with its own Animator and walks), skin tone,
@@ -11,6 +12,8 @@ using UnityEngine;
 /// and the body shows the piece worn in each slot and hides the rest. Both bodies use the same mesh names.
 /// A player starts owning the Starts Owned pieces (wearing the first of each slot); the rest they get by wearing
 /// what they buy (hold it, Q: Wear), and switch between what they own at WardrobeButtons (a lobby mirror). Skin tone and body are set in the phone's Settings (Look).
+///
+/// Skin is split into parts (BodySkin on each body): whatever a worn piece Covers is hidden under it.
 ///
 /// Synced: one small struct, written by the owner; every machine shows it.
 /// </summary>
@@ -36,6 +39,12 @@ public class PlayerBody : NetworkBehaviour
         public string[] categories = new string[0];
         [Tooltip("Every player has it from the start.")]
         public bool startsOwned;
+        [Tooltip("The body's skin it covers, hidden while it's worn (so skin doesn't poke through). Tank top: Lower " +
+                 "Torso; T-shirt: both torsos; long sleeve: both torsos and arms (not hands); shorts: Hips + Upper Legs; " +
+                 "pants: Hips + both legs; shoes: Feet.")]
+        public BodyPart covers;
+        [Tooltip("How often customers wear it, against the other pieces for the same slot on their look (0: never).")]
+        [Min(0f)] public float customerWeight = 1f;
     }
 
     [Serializable]
@@ -74,7 +83,10 @@ public class PlayerBody : NetworkBehaviour
     public const byte None = 255;
 
     [SerializeField] private Body[] bodies = { new() { name = "Male" }, new() { name = "Female" } };
-    [SerializeField] private List<Piece> pieces = new();
+    [Tooltip("The clothing list shared with the customers (and mannequins). Empty: the Pieces below.")]
+    [SerializeField] private ClothingSet clothing;
+    [SerializeField, FormerlySerializedAs("pieces")] private List<Piece> ownPieces = new();
+    private List<Piece> pieces => clothing != null && clothing.garments.Count > 0 ? clothing.garments : ownPieces;
     [Tooltip("Which meshes are skin (by name). Empty: ones called Body, Head or Skin.")]
     [SerializeField] private string[] skinParts = new string[0];
     [SerializeField] private Gradient skinTones = DefaultSkinTones();
@@ -348,8 +360,21 @@ public class PlayerBody : NetworkBehaviour
             r.gameObject.SetActive(on);
             if (on) PaintPalette.Apply(r, -1, l.ColorIn(pieces[piece].slot));
         }
-        // Skin.
+        // Skin: the parts under what they're wearing hidden (BodySkin), the rest tinted.
         Color skin = skinTones.Evaluate(l.skin / 255f);
+        BodyPart covered = BodyPart.None;
+        foreach (Slot slot in Enum.GetValues(typeof(Slot)))
+        {
+            int worn = l.PieceIn(slot);
+            if (worn != None && worn < pieces.Count) covered |= pieces[worn].covers;
+        }
+        if (!root.TryGetComponent<BodySkin>(out var bodySkin)) bodySkin = root.AddComponent<BodySkin>();
+        if (bodySkin.HasParts)
+        {
+            bodySkin.Show(covered);
+            foreach (var r in bodySkin.Renderers) TintSkin(r, skin);
+            return;
+        }
         bool named = skinParts != null && skinParts.Length > 0;
         foreach (var r in renderers)
         {
@@ -358,12 +383,17 @@ public class PlayerBody : NetworkBehaviour
             bool isSkin = named ? Array.Exists(skinParts, p => string.Equals(p, n, StringComparison.OrdinalIgnoreCase))
                                 : n == "Body" || n == "Head" || n == "Skin" || n.EndsWith("_Body") || n.EndsWith("_Head");
             if (!isSkin) continue;
-            block ??= new MaterialPropertyBlock();
-            r.GetPropertyBlock(block);
-            block.SetColor(BaseColorId, skin);
-            block.SetColor(ColorId, skin);
-            r.SetPropertyBlock(block);
+            TintSkin(r, skin);
         }
+    }
+
+    private void TintSkin(Renderer r, Color skin)
+    {
+        block ??= new MaterialPropertyBlock();
+        r.GetPropertyBlock(block);
+        block.SetColor(BaseColorId, skin);
+        block.SetColor(ColorId, skin);
+        r.SetPropertyBlock(block);
     }
 
     private int IndexOfMesh(string meshName)
