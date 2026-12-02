@@ -368,3 +368,5 @@ MonoBehaviour:
   tile: 1
   flipTile: 1
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 1
