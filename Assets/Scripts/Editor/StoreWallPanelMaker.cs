@@ -73,6 +73,9 @@ public static class StoreWallPanelMaker
             if (p.generated) Undo.DestroyObjectImmediate(p.gameObject);
             else keep.Add(p);
         }
+        // (And every other generated panel under the store: strips over openings aren't in its list.)
+        foreach (var leftover in plot.GetComponentsInChildren<StoreWallPanel>(true))
+            if (leftover != null && leftover.generated && !keep.Contains(leftover)) Undo.DestroyObjectImmediate(leftover.gameObject);
         Physics.SyncTransforms();
 
         // The store's boxes, and which segment's false walls each belongs to.
