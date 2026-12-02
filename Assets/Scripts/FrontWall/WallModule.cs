@@ -44,6 +44,12 @@ public class WallModule : MonoBehaviour
     [Tooltip("On the store's own walls (its Wall Panels, made by Make Wall Panels): tiled along each wall, scaled to " +
              "its height, back against the wall. Each wall is changed on its own.")]
     [SerializeField] private bool onStoreWalls;
+    [Tooltip("(Store walls.) How much of the kit's thickness goes into the wall: 0.5 = centered on the wall's face " +
+             "(half in the wall, half in the store), 0 = all in front of the wall, 1 = all in the wall.")]
+    [SerializeField, Range(0f, 1f)] private float storeWallDepth = 0.5f;
+    [Tooltip("(Store walls.) Scale each tile evenly to the wall's height (wider and thicker too, so posts and planks " +
+             "keep their shape), then fit as many as there's room for. Off: only stretched taller, keeping its width.")]
+    [SerializeField] private bool storeWallScaleEvenly;
 
     public int ModuleId => moduleId;
     public string DisplayName => displayName;
@@ -55,6 +61,8 @@ public class WallModule : MonoBehaviour
     public bool FlipTile => flipTile;
     public bool OnStorefront => onStorefront;
     public bool OnStoreWalls => onStoreWalls;
+    public float StoreWallDepth => storeWallDepth;
+    public bool StoreWallScaleEvenly => storeWallScaleEvenly;
 
     /// <summary>
     /// Make a store's plain storefront wall (a CuttableWall in its Storefront Walls) a section front wall
