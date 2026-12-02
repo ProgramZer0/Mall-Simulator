@@ -6,7 +6,8 @@ using UnityEngine;
 /// by the store). Hang things on it like any wall (it's on the walls layer).
 ///
 /// Made by Tools > Mall Sim > Stores > Make Wall Panels (rays out from the store's floor space find the walls;
-/// each straight run becomes a panel, wearing the material of the wall it covers). Listed in the store's Wall
+/// each straight run becomes a panel, wearing the store's front wall material, its texture repeating rather than
+/// stretching). Listed in the store's Wall
 /// Panels. A panel on a segment's false wall is made under that wall, so it goes when the segment's bought.
 /// </summary>
 [RequireComponent(typeof(BoxCollider))]
@@ -18,6 +19,62 @@ public class StoreWallPanel : MonoBehaviour
     public float length = 1f;
     [Tooltip("Shown only while this is (a segment's false wall: the panel goes when the segment is bought).")]
     public GameObject showWith;
+    [Tooltip("Meters per repeat of its texture (the same as the front wall's, so they match). Its box is drawn with " +
+             "UVs in meters, so a long panel repeats the texture instead of stretching it.")]
+    public float textureMeters = 1f;
+
+    /// <summary>
+    /// Give it a box mesh whose UVs repeat every Texture Meters (by its current size), instead of the stretched
+    /// 0-1 of a scaled cube. Saved with the scene.
+    /// </summary>
+    [ContextMenu("Rebuild Tiled UVs")]
+    public void RebuildTiledMesh()
+    {
+        if (!TryGetComponent<MeshFilter>(out var mf)) return;
+        mf.sharedMesh = TiledBox(transform.lossyScale, textureMeters);
+    }
+
+    /// <summary>A unit box (like Unity's cube) with its UVs in meters / metersPerTile for a box of this size.</summary>
+    public static Mesh TiledBox(Vector3 size, float metersPerTile)
+    {
+        float tm = Mathf.Max(0.01f, metersPerTile);
+        size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
+        var verts = new System.Collections.Generic.List<Vector3>(24);
+        var normals = new System.Collections.Generic.List<Vector3>(24);
+        var uvs = new System.Collections.Generic.List<Vector2>(24);
+        var tris = new System.Collections.Generic.List<int>(36);
+        // Each face: its normal, and the two axes its texture runs along (u across, v up).
+        void Face(Vector3 n, Vector3 u, Vector3 v)
+        {
+            int start = verts.Count;
+            Vector3[] corners = { -u - v, -u + v, u + v, u - v };
+            foreach (var c in corners)
+            {
+                Vector3 p = n * 0.5f + c * 0.5f;
+                verts.Add(p);
+                normals.Add(n);
+                Vector3 m = Vector3.Scale(p, size); // meters
+                uvs.Add(new Vector2(Vector3.Dot(m, u), Vector3.Dot(m, v)) / tm);
+            }
+            bool facesOut = Vector3.Dot(Vector3.Cross(corners[1] - corners[0], corners[2] - corners[0]), n) > 0f;
+            if (facesOut) tris.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
+            else tris.AddRange(new[] { start, start + 2, start + 1, start, start + 3, start + 2 });
+        }
+        Face(Vector3.forward, Vector3.left, Vector3.up);
+        Face(Vector3.back, Vector3.right, Vector3.up);
+        Face(Vector3.right, Vector3.forward, Vector3.up);
+        Face(Vector3.left, Vector3.back, Vector3.up);
+        Face(Vector3.up, Vector3.right, Vector3.forward);
+        Face(Vector3.down, Vector3.right, Vector3.back);
+        var mesh = new Mesh { name = "Wall Panel (tiled)" };
+        mesh.SetVertices(verts);
+        mesh.SetNormals(normals);
+        mesh.SetUVs(0, uvs);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateTangents();
+        mesh.RecalculateBounds();
+        return mesh;
+    }
 
     public StorePlot Plot { get; private set; }
     public int Index { get; private set; } = -1;
