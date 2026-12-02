@@ -1529,8 +1529,11 @@ public class StorePlot : NetworkBehaviour
         }
         if (tile.x < 1e-3f || tile.y < 1e-3f) { Destroy(first); return null; }
 
-        int count = Mathf.Max(1, Mathf.RoundToInt(length / tile.x));
-        float squeeze = length / (count * tile.x), step = length / count, heightScale = height / tile.y;
+        float heightScale = height / tile.y;
+        bool even = prefab.StoreWallScaleEvenly;
+        float tileLength = even ? tile.x * heightScale : tile.x; // scaled evenly: its width grows with its height
+        int count = Mathf.Max(1, Mathf.RoundToInt(length / tileLength));
+        float squeeze = length / (count * tileLength), step = length / count;
         Vector3 localAlong = first.transform.InverseTransformDirection(along);
         Vector3 localUp = first.transform.InverseTransformDirection(Vector3.up);
         int axis = Biggest(localAlong), upAxis = Biggest(localUp);
@@ -1546,12 +1549,14 @@ public class StorePlot : NetworkBehaviour
             if (copy.TryGetComponent<WallModule>(out var wm)) wm.IsReplacement = true;
             foreach (var cut in copy.GetComponentsInChildren<CuttableWall>(true)) Destroy(cut); // no windows here (yet)
             Vector3 scale = copy.transform.localScale;
+            if (even) scale *= heightScale;
             scale[axis] *= squeeze;
-            if (upAxis != axis) scale[upAxis] *= heightScale;
+            if (!even && upAxis != axis) scale[upAxis] *= heightScale;
             copy.transform.localScale = scale;
-            // In place: centered on its stretch of the wall, standing on the floor, back to the wall.
+            // In place: centered on its stretch of the wall, standing on the floor, sunk into the wall by its Store
+            // Wall Depth (0.5: centered on the wall's face, so it doesn't stick out into the store as much).
             Bounds b = WallModule.GeometryBoundsIn(copy, back, facing);
-            Vector3 want = new(-length * 0.5f + (i + 0.5f) * step, 0f, b.size.z * 0.5f);
+            Vector3 want = new(-length * 0.5f + (i + 0.5f) * step, 0f, b.size.z * (0.5f - prefab.StoreWallDepth));
             Vector3 have = b.center;
             Vector3 bottomNow = new(have.x, have.y - b.size.y * 0.5f, have.z);
             Vector3 bottomWant = new(want.x, -height * 0.5f, want.z);
