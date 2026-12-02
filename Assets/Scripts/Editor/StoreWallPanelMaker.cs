@@ -183,7 +183,8 @@ public static class StoreWallPanelMaker
                 // Doors: a header over each, from the door's top up (its wall found just above it).
                 for (int i = 0, ds = 0; i <= doorSamples.Count; i++)
                 {
-                    if (i < doorSamples.Count && (i == ds || doorSamples[i].t - doorSamples[i - 1].t <= Step * 1.6f)) continue;
+                    // (One door's points, even with a gap between its leaves or a post in the middle: up to 1.2 m apart.)
+                    if (i < doorSamples.Count && (i == ds || doorSamples[i].t - doorSamples[i - 1].t <= 1.2f)) continue;
                     var run = doorSamples.GetRange(ds, i - ds);
                     ds = i;
                     if (run.Count == 0) continue;
@@ -203,7 +204,7 @@ public static class StoreWallPanelMaker
         JoinRuns(specs);   // overlapping or nearly touching runs on the same wall: one panel
         MeetAtCorners(specs);
         foreach (var spec in specs) ReachAhead(spec, plot, areaColliders); // up to the front wall (and anything else just past an end)
-        foreach (var d in doors) FitHeader(d, specs, plot, areaColliders, floorY, maxHeight);
+        doors.RemoveAll(d => !FitHeader(d, specs, plot, areaColliders, floorY, maxHeight)); // no wall beside it: left alone
 
         var made = new List<StoreWallPanel>();
         var madeFor = new Dictionary<Spec, StoreWallPanel>();
@@ -365,8 +366,8 @@ public static class StoreWallPanelMaker
     // A door's strip goes where the wall is missing above it: in the plane of the panels either side (not back
     // where the door is, which can be set into the wall), from their ends, and from the lowest point there's
     // wall in that plane above the opening (found with rays straight in) up to the ceiling. Painted with one of
-    // them. No panels either side: it stays its own panel, at the door.
-    private static void FitHeader(Spec header, List<Spec> specs, StorePlot plot, HashSet<Collider> areas, float floorY, float maxHeight)
+    // them. No panels either side (a door back in a recess): no strip.
+    private static bool FitHeader(Spec header, List<Spec> specs, StorePlot plot, HashSet<Collider> areas, float floorY, float maxHeight)
     {
         Vector3 dir = header.Along, o0 = header.f0;
         float length = header.Length;
@@ -394,7 +395,7 @@ public static class StoreWallPanelMaker
             }
         }
         var plane = left ?? right;
-        if (plane == null) return; // no wall either side: a panel of its own, at the door
+        if (plane == null) return false; // no wall panel either side (a door back in a recess): nothing
 
         // Into the wall's plane, between the panels either side.
         float shift = header.Off(plane.f0);
@@ -421,6 +422,7 @@ public static class StoreWallPanelMaker
             if (bottom >= 0f) break;
         }
         header.bottom = bottom >= 0f ? bottom : maxHeight; // (none: open to the ceiling, nothing to cover)
+        return bottom >= 0f;
     }
 
     // The top of a door (world height): its colliders, as it's set in the scene.
