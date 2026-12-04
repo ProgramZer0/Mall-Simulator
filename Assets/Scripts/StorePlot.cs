@@ -1615,7 +1615,7 @@ public class StorePlot : NetworkBehaviour
             // (Colliders report where they were until physics catches up with the tiles being moved: without
             // this, the ones across the door were checked at the wrong place, kept, and blocked it.)
             Physics.SyncTransforms();
-            foreach (Transform tile in root.transform) CutOpenings(tile.gameObject, holes, ToWall);
+            foreach (Transform child in root.transform) CutOpenings(child.gameObject, holes, ToWall);
             FrameOpenings(root, holes, back, facing, floorY);
         }
         if (root.GetComponentsInChildren<Collider>(true).Length == 0)
