@@ -227,19 +227,46 @@ public static class StoreWallPanelMaker
             madeFor[spec] = panel;
         }
         int headers = 0;
+        var madeStrips = new Dictionary<Spec, StoreWallPanel>();
         foreach (var d in doors)
         {
             var panel = MakePanel(plot, holder, d, floorY, maxHeight, wallsLayer, frontMaterial, textureMeters);
             if (panel == null) continue;
             headers++;
             panel.name = $"Wall Panel over door ({panel.length:0.0} m)";
-            // Painted with the wall beside it (it isn't a panel of its own in the store's list).
-            if (d.leader != null && madeFor.TryGetValue(d.leader, out var leader))
+            panel.overOpening = true;
+            madeStrips[d] = panel;
+        }
+
+        // One wall: the panels either side of a door and the strip over it (and on along the wall, door after
+        // door) are painted, and take a wall kit, as one: the longest panel is listed; the rest follow it.
+        var group = new Dictionary<StoreWallPanel, StoreWallPanel>(); // panel → a panel of its wall (union-find)
+        StoreWallPanel Root(StoreWallPanel p) { while (group.TryGetValue(p, out var up) && up != p) p = up; return p; }
+        void Join(StoreWallPanel a, StoreWallPanel b) { if (a != null && b != null) { var ra = Root(a); var rb = Root(b); if (ra != rb) group[ra] = rb; } }
+        foreach (var kv in madeStrips)
+        {
+            var d = kv.Key;
+            group[kv.Value] = kv.Value;
+            foreach (var side in new[] { d.left, d.right })
+                if (side != null && madeFor.TryGetValue(side, out var p) && p.showWith == (d.leader != null && madeFor.TryGetValue(d.leader, out var l) ? l.showWith : null))
+                    Join(kv.Value, p);
+        }
+        var walls = new Dictionary<StoreWallPanel, List<StoreWallPanel>>();
+        foreach (var p in group.Keys.ToList()) { var r = Root(p); if (!walls.TryGetValue(r, out var w)) walls[r] = w = new List<StoreWallPanel>(); w.Add(p); }
+        foreach (var members in walls.Values)
+        {
+            var lead = members.Where(m => !m.overOpening).OrderByDescending(m => m.length).FirstOrDefault();
+            if (lead == null) { made.Add(members[0]); continue; } // (a strip with no panel beside it)
+            float total = 0f;
+            foreach (var m in members)
             {
-                panel.paintWith = leader;
-                panel.showWith = leader.showWith;
+                total += m.length;
+                if (m == lead) continue;
+                m.paintWith = lead;
+                m.showWith = lead.showWith;
+                made.Remove(m);
             }
-            else made.Add(panel); // nothing beside it: a panel of its own
+            lead.wallLength = total; // the paint and kit fee: the whole wall
         }
 
         // The store's list: the kept ones, then the new.
@@ -266,6 +293,7 @@ public static class StoreWallPanelMaker
         public Collider wall;
         public GameObject falseWall;
         public Spec leader;          // a header: the panel it's painted with
+        public Spec left, right;     // a header: the wall panels either side of its door
         public bool met0, met1;      // its ends were joined to another panel at a corner
 
         public Vector3 Along => (f1 - f0).normalized;
@@ -418,6 +446,8 @@ public static class StoreWallPanelMaker
         if (left != null) header.f0 = new Vector3(leftEnd.x, header.f0.y, leftEnd.z);
         if (right != null) header.f1 = new Vector3(rightEnd.x, header.f1.y, rightEnd.z);
         header.leader = plane;
+        header.left = left;
+        header.right = right;
 
         // Its bottom: the lowest height (from a meter up) where the wall is there in that plane.
         Vector3 mid = (header.f0 + header.f1) * 0.5f;

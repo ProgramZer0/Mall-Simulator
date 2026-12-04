@@ -1500,17 +1500,37 @@ public class StorePlot : NetworkBehaviour
         }
     }
 
-    // A kit tiled along a store wall panel: as many tiles as fit (each squeezed a little to fill the length),
-    // scaled to the wall's height, backs against the wall (the panel's back), facing into the store. The tiles
-    // are the wall now (walls layer, so things hang on them); a tile without colliders gets one box over the row.
+    // A kit tiled along a store wall: the panel and the rest of its wall (the panels past a door and the strip
+    // over it), as many tiles as fit (each squeezed a little to fill the length), scaled to the wall's height,
+    // centered on the wall's face, facing into the store. Over a door the tiles carry on at the same size, cut
+    // away below the strip (so the opening stays open). The tiles are the wall now (walls layer, so things hang
+    // on them); a row without colliders gets one box.
     private GameObject BuildPanelRow(WallModule prefab, StoreWallPanel panel)
     {
         Transform pt = panel.transform;
         Quaternion facing = Quaternion.LookRotation(Vector3.ProjectOnPlane(pt.forward, Vector3.up).normalized, Vector3.up);
         Vector3 along = facing * Vector3.right;
         Vector3 size = pt.lossyScale; // the panel is a scaled cube: x long, y high, z thin
-        float length = Mathf.Abs(size.x), height = Mathf.Abs(size.y);
+        float height = Mathf.Abs(size.y);
         Vector3 back = pt.position - facing * Vector3.forward * (Mathf.Abs(size.z) * 0.5f); // the wall's face, middle
+        float floorY = back.y - height * 0.5f;
+        // The whole wall, along it from this panel's middle: its own stretch and its followers'; the openings
+        // under the strips (wall space: x along, y world height).
+        float uMin = -Mathf.Abs(size.x) * 0.5f, uMax = Mathf.Abs(size.x) * 0.5f;
+        var holes = new List<Rect>();
+        foreach (var f in panel.Followers)
+        {
+            if (f == null) continue;
+            float half = Mathf.Abs(f.transform.lossyScale.x) * 0.5f;
+            float u = Vector3.Dot(f.transform.position - back, along);
+            uMin = Mathf.Min(uMin, u - half);
+            uMax = Mathf.Max(uMax, u + half);
+            if (!f.overOpening) continue;
+            float stripBottom = f.transform.position.y - Mathf.Abs(f.transform.lossyScale.y) * 0.5f;
+            holes.Add(Rect.MinMaxRect(u - half, floorY - 5f, u + half, stripBottom));
+        }
+        float length = uMax - uMin, middle = (uMin + uMax) * 0.5f;
+        Vector2 ToWall(Vector3 world) => new(Vector3.Dot(world - back, along), world.y);
 
         Quaternion fix = prefab.transform.localRotation;
         Quaternion rot = facing * fix;
@@ -1556,23 +1576,74 @@ public class StorePlot : NetworkBehaviour
             // In place: centered on its stretch of the wall, standing on the floor, sunk into the wall by its Store
             // Wall Depth (0.5: centered on the wall's face, so it doesn't stick out into the store as much).
             Bounds b = WallModule.GeometryBoundsIn(copy, back, facing);
-            Vector3 want = new(-length * 0.5f + (i + 0.5f) * step, 0f, b.size.z * (0.5f - prefab.StoreWallDepth));
+            Vector3 want = new(middle - length * 0.5f + (i + 0.5f) * step, 0f, b.size.z * (0.5f - prefab.StoreWallDepth));
             Vector3 have = b.center;
             Vector3 bottomNow = new(have.x, have.y - b.size.y * 0.5f, have.z);
             Vector3 bottomWant = new(want.x, -height * 0.5f, want.z);
             copy.transform.position += facing * (bottomWant - bottomNow);
             copy.transform.SetParent(root.transform, true);
             foreach (var t in copy.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
+            if (holes.Count > 0) CutOpenings(copy, holes, ToWall);
         }
         if (root.GetComponentsInChildren<Collider>(true).Length == 0)
         {
+            // A box per stretch of the wall (this panel, the rest of its wall, the strips over its doors): not one
+            // over everything, which would close the doors.
             Bounds all = WallModule.GeometryBoundsIn(root, back, facing);
-            var box = root.AddComponent<BoxCollider>();
-            box.center = all.center;
-            box.size = all.size;
+            var parts = new List<StoreWallPanel> { panel };
+            foreach (var f in panel.Followers) if (f != null) parts.Add(f);
+            foreach (var part in parts)
+            {
+                var box = root.AddComponent<BoxCollider>();
+                Vector3 c = root.transform.InverseTransformPoint(part.transform.position);
+                Vector3 sz = part.transform.lossyScale;
+                box.center = new Vector3(c.x, c.y, all.center.z);
+                box.size = new Vector3(Mathf.Abs(sz.x), Mathf.Abs(sz.y), Mathf.Max(0.02f, all.size.z));
+            }
             root.layer = layer;
         }
         return root;
+    }
+
+    // A kit tile over a door: its meshes cut away where the openings are (below the strip), and its colliders
+    // there gone (the strip's collider is the wall above the door). A mesh that can't be read (its model's
+    // Read/Write is off) can't be cut: that part goes, so the opening stays open.
+    private static bool warnedUnreadable;
+    private static void CutOpenings(GameObject tile, List<Rect> holes, System.Func<Vector3, Vector2> toWall)
+    {
+        foreach (var mf in tile.GetComponentsInChildren<MeshFilter>(true))
+        {
+            var r = mf.GetComponent<Renderer>();
+            if (mf.sharedMesh == null || r == null || !Overlaps(r.bounds, holes, toWall)) continue;
+            if (!mf.sharedMesh.isReadable)
+            {
+                if (!warnedUnreadable) Debug.LogWarning($"[WallKits] Can't cut {mf.sharedMesh.name} around a door: turn on Read/Write in its model's import settings.", mf);
+                warnedUnreadable = true;
+                r.enabled = false;
+                continue;
+            }
+            var t = mf.transform;
+            var cut = new Mesh { name = mf.sharedMesh.name + " (cut)" };
+            MeshHoleCutter.Cut(mf.sharedMesh, cut, v => toWall(t.TransformPoint(v)), holes);
+            mf.sharedMesh = cut;
+        }
+        foreach (var c in tile.GetComponentsInChildren<Collider>(true))
+            if (Overlaps(c.bounds, holes, toWall)) Destroy(c);
+    }
+
+    private static bool Overlaps(Bounds b, List<Rect> holes, System.Func<Vector3, Vector2> toWall)
+    {
+        float x0 = float.MaxValue, x1 = float.MinValue;
+        for (int i = 0; i < 4; i++)
+        {
+            var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, b.center.y, (i & 2) == 0 ? b.min.z : b.max.z);
+            float u = toWall(corner).x;
+            x0 = Mathf.Min(x0, u);
+            x1 = Mathf.Max(x1, u);
+        }
+        var area = Rect.MinMaxRect(x0, b.min.y, x1, b.max.y);
+        foreach (var h in holes) if (area.Overlaps(h)) return true;
+        return false;
     }
 
     private static int Biggest(Vector3 v) =>

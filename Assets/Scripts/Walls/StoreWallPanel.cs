@@ -25,6 +25,12 @@ public class StoreWallPanel : MonoBehaviour
     [Tooltip("Painted along with this panel (a strip over a door, made by Make Wall Panels): it isn't in the store's " +
              "Wall Panels itself; the brush and edit mode treat it as that panel. Wall kits don't cover it.")]
     public StoreWallPanel paintWith;
+    [Tooltip("A strip over a door (or other opening), made by Make Wall Panels: a wall kit is cut around the opening " +
+             "below it.")]
+    public bool overOpening;
+    [Tooltip("(The panel others are painted with.) The whole wall's length, it and its followers (for the fees). 0: " +
+             "just its own.")]
+    public float wallLength;
 
     private readonly System.Collections.Generic.List<StoreWallPanel> followers = new();
 
@@ -91,7 +97,10 @@ public class StoreWallPanel : MonoBehaviour
 
     public StorePlot Plot { get; private set; }
     public int Index { get; private set; } = -1;
-    public float Length => length;
+    public float Length => wallLength > 0f ? wallLength : length;
+
+    /// <summary>The panels painted (and kitted) with this one: the rest of its wall.</summary>
+    public System.Collections.Generic.IReadOnlyList<StoreWallPanel> Followers => followers;
 
     private Renderer rend;
     private Collider col;
@@ -126,6 +135,14 @@ public class StoreWallPanel : MonoBehaviour
         if (col == null) col = GetComponent<Collider>();
         if (rend != null) rend.enabled = row == null;
         if (col != null) col.enabled = row == null;
+        // The rest of the wall is under the kit too: hidden, but a strip over a door keeps its collider (the kit's
+        // tiles above the door lose theirs where they're cut).
+        foreach (var f in followers)
+        {
+            if (f == null) continue;
+            if (f.TryGetComponent<Renderer>(out var fr)) fr.enabled = row == null;
+            if (f.TryGetComponent<Collider>(out var fc)) fc.enabled = row == null || f.overOpening;
+        }
         if (row != null)
         {
             row.AddComponent<WallKitRow>().Panel = this;
