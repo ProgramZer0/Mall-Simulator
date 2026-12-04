@@ -99,6 +99,14 @@ public class StoreWallPanel : MonoBehaviour
     public int Index { get; private set; } = -1;
     public float Length => wallLength > 0f ? wallLength : length;
 
+    /// <summary>
+    /// Is this follower along the same wall face (same way round, same plane)? A wall kit covers those; a
+    /// follower round a corner (the end of a wall) keeps showing as a plain panel in the wall's color.
+    /// </summary>
+    public bool InLine(StoreWallPanel f) =>
+        f != null && Vector3.Angle(f.transform.forward, transform.forward) < 3f &&
+        Mathf.Abs(Vector3.Dot(f.transform.position - transform.position, transform.forward)) < 0.05f;
+
     /// <summary>The panels painted (and kitted) with this one: the rest of its wall.</summary>
     public System.Collections.Generic.IReadOnlyList<StoreWallPanel> Followers => followers;
 
@@ -139,7 +147,7 @@ public class StoreWallPanel : MonoBehaviour
         // tiles above the door lose theirs where they're cut).
         foreach (var f in followers)
         {
-            if (f == null) continue;
+            if (f == null || !InLine(f)) continue;
             if (f.TryGetComponent<Renderer>(out var fr)) fr.enabled = row == null;
             if (f.TryGetComponent<Collider>(out var fc)) fc.enabled = row == null || f.overOpening;
         }
