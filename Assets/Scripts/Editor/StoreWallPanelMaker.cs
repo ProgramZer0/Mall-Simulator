@@ -203,7 +203,7 @@ public static class StoreWallPanelMaker
 
         JoinRuns(specs);   // overlapping or nearly touching runs on the same wall: one panel
         MeetAtCorners(specs);
-        foreach (var spec in specs) ReachAhead(spec, plot, areaColliders); // up to the front wall (and anything else just past an end)
+        foreach (var spec in specs) ReachAhead(spec, plot, areaColliders, allFalse); // up to the front wall (and anything else just past an end)
         doors.RemoveAll(d => !FitHeader(d, specs, plot, areaColliders, floorY, maxHeight)); // no wall beside it: left alone
         // Bits of wall back inside an opening that got a strip (beside a recessed door): no panel of their own.
         foreach (var d in doors)
@@ -380,7 +380,7 @@ public static class StoreWallPanelMaker
 
     // An end that didn't meet another panel goes on to whatever's just past it (within 60 cm), facing back:
     // the rays stop a step short of the storefront (it's left out), which left a gap at every store's front.
-    private static void ReachAhead(Spec spec, StorePlot plot, HashSet<Collider> areas)
+    private static void ReachAhead(Spec spec, StorePlot plot, HashSet<Collider> areas, List<GameObject> falseWalls)
     {
         Vector3 dir = spec.Along;
         for (int end = 0; end < 2; end++)
@@ -395,6 +395,15 @@ public static class StoreWallPanelMaker
                 if (areas.Contains(col) || col.GetComponentInParent<StoreWallPanel>() != null || IsThingInStore(col, plot)) continue;
                 if (Vector3.Dot(hit.normal, way) > -0.5f) break; // something side-on: leave it
                 Vector3 to = hit.point;
+                // A segment's false wall across the end of a wall (not a panel on one): on to its middle, so once
+                // the segment's bought (and the false wall gone) the wall's covered where it stood. The panel
+                // from the other side comes to the middle too.
+                if (spec.falseWall == null && falseWalls.Any(w => w != null && col.transform.IsChildOf(w.transform)))
+                {
+                    const float beyond = 3f;
+                    if (col.Raycast(new Ray(hit.point + way * beyond, -way), out RaycastHit far, beyond + 0.01f))
+                        to += way * (Mathf.Clamp(beyond - far.distance, 0f, 2f) * 0.5f);
+                }
                 to.y = from.y;
                 if (end == 0) spec.f0 = to; else spec.f1 = to;
                 break;
