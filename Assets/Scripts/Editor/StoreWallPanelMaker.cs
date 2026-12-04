@@ -83,11 +83,13 @@ public static class StoreWallPanelMaker
         foreach (var b in Objects<BoxCollider>(so.FindProperty("baseAreas"))) boxes.Add((b, null));
         var segs = so.FindProperty("segments");
         var allFalse = new List<GameObject>();
+        segmentOf.Clear();
         for (int i = 0; i < segs.arraySize; i++)
         {
             var seg = segs.GetArrayElementAtIndex(i);
             var fw = Objects<GameObject>(seg.FindPropertyRelative("falseWalls")).ToArray();
             allFalse.AddRange(fw);
+            foreach (var w in fw) segmentOf[w] = i;
             foreach (var b in Objects<BoxCollider>(seg.FindPropertyRelative("areas"))) boxes.Add((b, fw));
             var old = seg.FindPropertyRelative("area").objectReferenceValue as BoxCollider;
             if (old != null) boxes.Add((old, fw));
@@ -177,7 +179,9 @@ public static class StoreWallPanelMaker
                     if (t1 - t0 < MinRun) continue;
                     float dist = run.Average(r => r.dist);
                     var mid = run[run.Count / 2];
-                    specs.Add(Spec.On(a, along, outward, t0, t1, dist, mid.collider, mid.falseWall));
+                    var runSpec = Spec.On(a, along, outward, t0, t1, dist, mid.collider, mid.falseWall);
+                    runSpec.segment = mid.falseWall != null && segmentOf.TryGetValue(mid.falseWall, out int sg) ? sg : -1;
+                    specs.Add(runSpec);
                 }
 
                 // Doors: a header over each, from the door's top up (its wall found just above it).
@@ -276,7 +280,7 @@ public static class StoreWallPanelMaker
             var e = kv.Key;
             if (e.Length > 1f || e.corner0 == null || e.corner1 == null) continue;
             var side = e.corner0.Length >= e.corner1.Length ? e.corner0 : e.corner1;
-            if (side.falseWall == e.falseWall && madeFor.TryGetValue(side, out var sp)) Join(kv.Value, sp);
+            if (side.segment == e.segment && madeFor.TryGetValue(side, out var sp)) Join(kv.Value, sp);
         }
         var walls = new Dictionary<StoreWallPanel, List<StoreWallPanel>>();
         foreach (var p in group.Keys.ToList()) { var r = Root(p); if (!walls.TryGetValue(r, out var w)) walls[r] = w = new List<StoreWallPanel>(); w.Add(p); }
@@ -311,6 +315,9 @@ public static class StoreWallPanelMaker
 
     private const string DoorWhy = "a door";
 
+    // Which segment each false wall of the store being made belongs to.
+    private static readonly Dictionary<GameObject, int> segmentOf = new();
+
     // A panel to make: a stretch of wall, by the points at its ends on the panel's front face.
     private class Spec
     {
@@ -321,6 +328,7 @@ public static class StoreWallPanelMaker
         public GameObject falseWall;
         public Spec leader;          // a header: the panel it's painted with
         public Spec left, right;     // a header: the wall panels either side of its door
+        public int segment = -1;     // on a segment's false wall: that segment (its false walls all go together)
         public bool met0, met1;      // its ends were joined to another panel at a corner
         public Spec corner0, corner1; // ...and which
 
@@ -352,7 +360,9 @@ public static class StoreWallPanelMaker
             for (int j = i + 1; j < specs.Count && !joined; j++)
             {
                 Spec x = specs[i], y = specs[j];
-                if (x.falseWall != y.falseWall || Vector3.Angle(x.inward, y.inward) > 3f) continue;
+                // (Same segment, not just the same false wall: two false walls of one segment meeting in line,
+                // like Store_21's, are one face and go together.)
+                if (x.segment != y.segment || Vector3.Angle(x.inward, y.inward) > 3f) continue;
                 if (Mathf.Abs(x.Off(y.f0)) > 0.05f || Mathf.Abs(x.Off(y.f1)) > 0.05f) continue;
                 Vector3 dir = x.Along;
                 float a0 = 0f, a1 = x.Length;
@@ -380,7 +390,7 @@ public static class StoreWallPanelMaker
             // A wall and a segment's false wall across it aren't a corner: the wall runs on into the false wall
             // (Reach Ahead) so it's covered where the false wall stood once the segment's bought. Joining them
             // here stopped it at the false wall's face and left a gap as wide as the false wall.
-            if (x.falseWall != y.falseWall) continue;
+            if (x.segment != y.segment) continue;
             float angle = Vector3.Angle(x.Along, y.Along);
             if (angle < 20f || angle > 160f) continue;
             for (int ex = 0; ex < 2; ex++)
