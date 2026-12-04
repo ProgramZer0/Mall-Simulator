@@ -202,13 +202,13 @@ public class CustomerView : MonoBehaviour
     // none of the set's meshes (dressed the old way).
     private bool DressFrom(ClothingSet set, uint pick, Renderer[] renderers, Color skin, bool clothes, Color shirt, Color pants, Color shoes)
     {
-        var have = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<Renderer>>();
+        var have = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<(Renderer r, PlayerBody.MeshRole role)>>();
         foreach (var r in renderers)
         {
-            int g = set.IndexOfMesh(r.gameObject.name);
+            int g = set.IndexOfMesh(r.gameObject.name, out var role);
             if (g < 0) continue;
-            if (!have.TryGetValue(g, out var list)) have[g] = list = new System.Collections.Generic.List<Renderer>();
-            list.Add(r);
+            if (!have.TryGetValue(g, out var list)) have[g] = list = new System.Collections.Generic.List<(Renderer, PlayerBody.MeshRole)>();
+            list.Add((r, role));
         }
         if (have.Count == 0) return false;
 
@@ -239,13 +239,17 @@ public class CustomerView : MonoBehaviour
         foreach (var kv in have)
         {
             bool on = worn.Contains(kv.Key);
-            var slot = set.garments[kv.Key].slot;
-            foreach (var r in kv.Value)
+            var piece = set.garments[kv.Key];
+            foreach (var (r, role) in kv.Value)
             {
                 r.gameObject.SetActive(on);
-                if (!on) continue;
-                if (slot == PlayerBody.Slot.Shoes) Tint(r, shoes);
-                else if (clothes) Tint(r, slot == PlayerBody.Slot.Bottom ? pants : shirt);
+                if (!on || role == PlayerBody.MeshRole.Extra) continue; // (extras keep their own material)
+                Color main;
+                if (piece.slot == PlayerBody.Slot.Shoes) main = shoes;
+                else if (clothes) main = piece.slot == PlayerBody.Slot.Bottom ? pants : shirt;
+                else continue;
+                if (role == PlayerBody.MeshRole.Main) Tint(r, main);
+                else if (piece.trim != PlayerBody.TrimStyle.OwnColor) Tint(r, PlayerBody.TrimColor(piece, main));
             }
         }
 

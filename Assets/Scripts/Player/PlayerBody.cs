@@ -45,6 +45,74 @@ public class PlayerBody : NetworkBehaviour
         public BodyPart covers;
         [Tooltip("How often customers wear it, against the other pieces for the same slot on their look (0: never).")]
         [Min(0f)] public float customerWeight = 1f;
+
+        [Header("Trim and extra parts")]
+        [Tooltip("Its trim meshes (collar, cuffs, stripes...): colored from its main color (see Trim). Empty: a mesh " +
+                 "named like the main one plus \"Trim\" (ShirtTrim, Pants Trim...; not case sensitive).")]
+        public string[] trimMeshes = new string[0];
+        [Tooltip("Other meshes that go with it but keep their own material (metal buttons, a zipper, shoe soles). " +
+                 "Empty: one named like the main one plus Metal, Sole or Buttons.")]
+        public string[] extraMeshes = new string[0];
+        [Tooltip("The trim's color: a shade of the main color (Trim Shade), near black, near white, or its own " +
+                 "material's color.")]
+        public TrimStyle trim = TrimStyle.Shade;
+        [Tooltip("(Shade.) How much darker (-) or lighter (+) than the main color.")]
+        [Range(-1f, 1f)] public float trimShade = -0.25f;
+    }
+
+    public enum TrimStyle { Shade, NearBlack, NearWhite, OwnColor }
+
+    /// <summary>What a mesh is to its piece of clothing.</summary>
+    public enum MeshRole { Main, Trim, Extra }
+
+    /// <summary>Which piece a mesh belongs to (its main mesh, trim or an extra part), or -1.</summary>
+    public static int PieceOfMesh(IReadOnlyList<Piece> list, string meshName, out MeshRole role)
+    {
+        role = MeshRole.Main;
+        if (list == null || string.IsNullOrEmpty(meshName)) return -1;
+        string n = Squash(meshName);
+        for (int i = 0; i < list.Count; i++)
+            if (list[i] != null && Squash(list[i].mesh) == n) return i;
+        for (int i = 0; i < list.Count; i++)
+        {
+            var p = list[i];
+            if (p == null || string.IsNullOrEmpty(p.mesh)) continue;
+            string main = Squash(p.mesh);
+            if (p.trimMeshes != null && p.trimMeshes.Length > 0)
+            { if (Array.Exists(p.trimMeshes, t => Squash(t) == n)) { role = MeshRole.Trim; return i; } }
+            else if (n == main + "trim") { role = MeshRole.Trim; return i; }
+            if (p.extraMeshes != null && p.extraMeshes.Length > 0)
+            { if (Array.Exists(p.extraMeshes, t => Squash(t) == n)) { role = MeshRole.Extra; return i; } }
+            else if (n == main + "metal" || n == main + "sole" || n == main + "buttons") { role = MeshRole.Extra; return i; }
+        }
+        return -1;
+    }
+
+    private static string Squash(string s) =>
+        string.IsNullOrEmpty(s) ? "" : s.ToLowerInvariant().Replace(" ", "").Replace("_", "").Replace("-", "").Replace(".", "");
+
+    /// <summary>A piece's trim color from its main color.</summary>
+    public static Color TrimColor(Piece p, Color main)
+    {
+        switch (p.trim)
+        {
+            case TrimStyle.NearBlack: return Color.Lerp(main, Color.black, 0.85f);
+            case TrimStyle.NearWhite: return Color.Lerp(main, Color.white, 0.85f);
+            default:
+                Color.RGBToHSV(main, out float h, out float s, out float v);
+                if (p.trimShade < 0f) v *= 1f + p.trimShade;                  // darker
+                else { v = Mathf.Lerp(v, 1f, p.trimShade); s *= 1f - p.trimShade * 0.5f; } // lighter
+                return Color.HSVToRGB(h, s, Mathf.Clamp01(v));
+        }
+    }
+
+    /// <summary>Color one of a piece's meshes: the main one the paint, trim from it, extras left alone.</summary>
+    public static void Dress(Renderer r, Piece p, MeshRole role, byte paint)
+    {
+        if (role == MeshRole.Main) { PaintPalette.Apply(r, -1, paint); return; }
+        if (role == MeshRole.Trim && p.trim != TrimStyle.OwnColor && PaintPalette.TryGetColor(paint, out Color c))
+        { PaintPalette.ApplyColor(r, -1, TrimColor(p, c), false); return; }
+        PaintPalette.Apply(r, -1, 0); // its own material
     }
 
     [Serializable]
@@ -354,11 +422,11 @@ public class PlayerBody : NetworkBehaviour
         var renderers = root.GetComponentsInChildren<Renderer>(true);
         foreach (var r in renderers)
         {
-            int piece = IndexOfMesh(r.gameObject.name);
+            int piece = PieceOfMesh(pieces, r.gameObject.name, out var role);
             if (piece < 0) continue;
             bool on = l.PieceIn(pieces[piece].slot) == piece;
             r.gameObject.SetActive(on);
-            if (on) PaintPalette.Apply(r, -1, l.ColorIn(pieces[piece].slot));
+            if (on) Dress(r, pieces[piece], role, l.ColorIn(pieces[piece].slot));
         }
         // Skin: the parts under what they're wearing hidden (BodySkin), the rest tinted.
         Color skin = skinTones.Evaluate(l.skin / 255f);
@@ -379,7 +447,7 @@ public class PlayerBody : NetworkBehaviour
         foreach (var r in renderers)
         {
             string n = r.gameObject.name;
-            if (IndexOfMesh(n) >= 0) continue;
+            if (PieceOfMesh(pieces, n, out _) >= 0) continue;
             bool isSkin = named ? Array.Exists(skinParts, p => string.Equals(p, n, StringComparison.OrdinalIgnoreCase))
                                 : n == "Body" || n == "Head" || n == "Skin" || n.EndsWith("_Body") || n.EndsWith("_Head");
             if (!isSkin) continue;

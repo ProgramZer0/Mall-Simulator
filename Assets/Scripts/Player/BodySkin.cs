@@ -18,6 +18,7 @@ public enum BodyPart
     Feet = 1 << 8,
     Neck = 1 << 9,
     Head = 1 << 10,
+    Knees = 1 << 11,     // between upper and lower legs (long shorts cover them, short ones don't)
 }
 
 /// <summary>
@@ -52,14 +53,17 @@ public class BodySkin : MonoBehaviour
         }
     }
 
-    /// <summary>Show every part but the covered ones.</summary>
+    /// <summary>
+    /// Show every part but the covered ones. A mesh that's more than one part (Arms: upper and lower; NeckHands)
+    /// hides only when all of them are covered.
+    /// </summary>
     public void Show(BodyPart covered)
     {
         EnsureFound();
         foreach (var e in parts)
         {
             if (e.renderers == null) continue;
-            bool on = (covered & e.part) == 0;
+            bool on = e.part == BodyPart.None || (covered & e.part) != e.part;
             foreach (var r in e.renderers) if (r != null) r.enabled = on;
         }
     }
@@ -108,11 +112,14 @@ public class BodySkin : MonoBehaviour
     public static BodyPart PartOf(string meshName)
     {
         string n = meshName.ToLowerInvariant().Replace(" ", "").Replace("_", "").Replace("-", "").Replace(".", "");
+        if (n.Contains("neck") && n.Contains("hand")) return BodyPart.Neck | BodyPart.Hands; // NeckHands
         if (n.Contains("uppertorso") || n.Contains("chest")) return BodyPart.UpperTorso;
         if (n.Contains("lowertorso") || n.Contains("belly") || n.Contains("stomach") || n.Contains("waist")) return BodyPart.LowerTorso;
         if (n.Contains("upperarm")) return BodyPart.UpperArms;
         if (n.Contains("lowerarm") || n.Contains("forearm")) return BodyPart.LowerArms;
         if (n.Contains("hand")) return BodyPart.Hands;
+        if (n == "arms" || n == "arm" || n.StartsWith("arms") || n.EndsWith("arms")) return BodyPart.UpperArms | BodyPart.LowerArms; // one mesh for both
+        if (n.Contains("knee")) return BodyPart.Knees;
         if (n.Contains("hips") || n.Contains("pelvis")) return BodyPart.Hips;
         if (n.Contains("upperleg") || n.Contains("thigh")) return BodyPart.UpperLegs;
         if (n.Contains("lowerleg") || n.Contains("shin") || n.Contains("calf") || n.Contains("calves")) return BodyPart.LowerLegs;
