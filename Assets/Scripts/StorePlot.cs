@@ -1553,7 +1553,7 @@ public class StorePlot : NetworkBehaviour
         var holes = new List<Rect>();
         foreach (var f in panel.Followers)
         {
-            if (f == null) continue;
+            if (f == null || !panel.InLine(f)) continue; // (the end of a wall, round a corner: not under the kit)
             float half = Mathf.Abs(f.transform.lossyScale.x) * 0.5f;
             float u = Vector3.Dot(f.transform.position - back, along);
             uMin = Mathf.Min(uMin, u - half);
@@ -1631,7 +1631,7 @@ public class StorePlot : NetworkBehaviour
             // over everything, which would close the doors.
             Bounds all = WallModule.GeometryBoundsIn(root, back, facing);
             var parts = new List<StoreWallPanel> { panel };
-            foreach (var f in panel.Followers) if (f != null) parts.Add(f);
+            foreach (var f in panel.Followers) if (f != null && panel.InLine(f)) parts.Add(f);
             foreach (var part in parts)
             {
                 var box = root.AddComponent<BoxCollider>();

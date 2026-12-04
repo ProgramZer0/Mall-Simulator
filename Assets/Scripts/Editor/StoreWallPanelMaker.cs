@@ -208,6 +208,12 @@ public static class StoreWallPanelMaker
         // one panel, painted (and kitted) as one wall once the segment's bought.
         JoinRuns(specs);
         doors.RemoveAll(d => !FitHeader(d, specs, plot, areaColliders, floorY, maxHeight)); // no wall beside it: left alone
+        // One strip per opening (two runs of door points could each make the same one, on top of each other).
+        for (int i = doors.Count - 1; i > 0; i--)
+            for (int j = 0; j < i; j++)
+                if (Vector3.Distance(doors[i].f0, doors[j].f0) + Vector3.Distance(doors[i].f1, doors[j].f1) < 0.1f ||
+                    Vector3.Distance(doors[i].f0, doors[j].f1) + Vector3.Distance(doors[i].f1, doors[j].f0) < 0.1f)
+                { doors.RemoveAt(i); break; }
         // Bits of wall back inside an opening that got a strip (beside a recessed door): no panel of their own.
         foreach (var d in doors)
             specs.RemoveAll(s =>
@@ -263,6 +269,15 @@ public static class StoreWallPanelMaker
                 if (side != null && madeFor.TryGetValue(side, out var p) && p.showWith == (d.leader != null && madeFor.TryGetValue(d.leader, out var l) ? l.showWith : null))
                     Join(kv.Value, p);
         }
+        // The end of a wall (a short panel, under a meter, with a corner at each end: a wall standing out into
+        // the room): painted with the longer side it turns to, not on its own (it stayed unpainted between them).
+        foreach (var kv in madeFor)
+        {
+            var e = kv.Key;
+            if (e.Length > 1f || e.corner0 == null || e.corner1 == null) continue;
+            var side = e.corner0.Length >= e.corner1.Length ? e.corner0 : e.corner1;
+            if (side.falseWall == e.falseWall && madeFor.TryGetValue(side, out var sp)) Join(kv.Value, sp);
+        }
         var walls = new Dictionary<StoreWallPanel, List<StoreWallPanel>>();
         foreach (var p in group.Keys.ToList()) { var r = Root(p); if (!walls.TryGetValue(r, out var w)) walls[r] = w = new List<StoreWallPanel>(); w.Add(p); }
         foreach (var members in walls.Values)
@@ -307,6 +322,7 @@ public static class StoreWallPanelMaker
         public Spec leader;          // a header: the panel it's painted with
         public Spec left, right;     // a header: the wall panels either side of its door
         public bool met0, met1;      // its ends were joined to another panel at a corner
+        public Spec corner0, corner1; // ...and which
 
         public Vector3 Along => (f1 - f0).normalized;
         public float Length => Vector3.Distance(f0, f1);
@@ -378,9 +394,9 @@ public static class StoreWallPanelMaker
                 // other's face instead of in the same plane (which flickered as a dark seam down the corner).
                 Vector3 xOut = (ex == 0 ? -x.Along : x.Along) * 0.002f, yOut = (ey == 0 ? -y.Along : y.Along) * 0.002f;
                 at.y = px.y;
-                if (ex == 0) { x.f0 = at + xOut; x.met0 = true; } else { x.f1 = at + xOut; x.met1 = true; }
+                if (ex == 0) { x.f0 = at + xOut; x.met0 = true; x.corner0 = y; } else { x.f1 = at + xOut; x.met1 = true; x.corner1 = y; }
                 at.y = py.y;
-                if (ey == 0) { y.f0 = at + yOut; y.met0 = true; } else { y.f1 = at + yOut; y.met1 = true; }
+                if (ey == 0) { y.f0 = at + yOut; y.met0 = true; y.corner0 = x; } else { y.f1 = at + yOut; y.met1 = true; y.corner1 = x; }
             }
         }
     }
