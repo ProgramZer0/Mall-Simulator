@@ -4,6 +4,12 @@ using UnityEngine;
 
 public class PlayerController3D : NetworkBehaviour
 {
+    /// <summary>The local player is sprinting: hand tools (paint brush, price scanner) are put away and can't come out.</summary>
+    public static bool LocalSprinting { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetSprinting() => LocalSprinting = false;
+
     [Header("Movement")]
     [SerializeField] private float walkSpeed = 4.5f;
     [SerializeField] private float sprintSpeed = 7.0f;
@@ -585,6 +591,7 @@ public class PlayerController3D : NetworkBehaviour
         bool sprintDir = v > 0.1f && (sprintDiagonally || Mathf.Abs(h) < 0.1f); // forward only, never back or sideways
         float targetSpeed = crouched ? crouchSpeed
                           : allowInput && sprintDir && Input.GetKey(KeyCode.LeftShift) ? sprintSpeed : walkSpeed;
+        if (IsOwner) LocalSprinting = targetSpeed == sprintSpeed && inputDir.sqrMagnitude > 0.01f;
 
         Vector3 horizontalVel = new Vector3(velocity.x, 0f, velocity.z);
         Vector3 targetHorizontal = moveDir * targetSpeed;

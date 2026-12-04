@@ -112,7 +112,8 @@ public class PaintBrush : NetworkBehaviour
 
         bool editing = storeEdit != null && storeEdit.IsEditing;
         bool holding = (inventory != null && inventory.HeldItemId.Value != 0) || CartNet.GetPushedBy(OwnerClientId) != null;
-        if (editing || holding)
+        // Sprinting: put away, and it can't come out until they stop.
+        if (editing || holding || PlayerController3D.LocalSprinting)
         {
             if (active) SetActive(false);
             if (wheelOpen) CloseWheel(false);

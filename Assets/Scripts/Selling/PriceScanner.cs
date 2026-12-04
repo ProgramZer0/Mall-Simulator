@@ -134,8 +134,9 @@ public class PriceScanner : NetworkBehaviour
 
         bool editing = storeEdit != null && storeEdit.IsEditing;
         bool holding = (inventory != null && inventory.HeldItemId.Value != 0) || CartNet.GetPushedBy(OwnerClientId) != null;
-        if (active && (editing || holding)) SetActive(false);
-        if (editing || UIState.IsMenuOpen) return;
+        bool sprinting = PlayerController3D.LocalSprinting && !typing; // (typing a price: they aren't running)
+        if (active && (editing || holding || sprinting)) SetActive(false);
+        if (editing || UIState.IsMenuOpen || sprinting) return;
 
         if (typing)
         {
