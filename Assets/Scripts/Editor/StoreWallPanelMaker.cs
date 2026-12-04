@@ -204,6 +204,9 @@ public static class StoreWallPanelMaker
         JoinRuns(specs);   // overlapping or nearly touching runs on the same wall: one panel
         MeetAtCorners(specs);
         foreach (var spec in specs) ReachAhead(spec, plot, areaColliders, allFalse); // up to the front wall (and anything else just past an end)
+        // Again: a wall's two halves either side of a segment's false wall now meet in its middle, so they become
+        // one panel, painted (and kitted) as one wall once the segment's bought.
+        JoinRuns(specs);
         doors.RemoveAll(d => !FitHeader(d, specs, plot, areaColliders, floorY, maxHeight)); // no wall beside it: left alone
         // Bits of wall back inside an opening that got a strip (beside a recessed door): no panel of their own.
         foreach (var d in doors)
