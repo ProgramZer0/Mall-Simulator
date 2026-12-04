@@ -38934,7 +38934,7 @@ MonoBehaviour:
   maxBags: 3
   outfitColors: 1
   skinParts: []
-  clothing: {fileID: 0}
+  clothing: {fileID: 11400000, guid: 0253b2bfb4361fe44b5017423616c9b8, type: 2}
   shoeColors:
   - {r: 0.08, g: 0.08, b: 0.08, a: 1}
   - {r: 0.08, g: 0.08, b: 0.08, a: 1}
