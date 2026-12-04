@@ -1,0 +1,181 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: febb77411bcb480eac45537f8e76d661, type: 3}
+  m_Name: Clothing Set
+  m_EditorClassIdentifier: Assembly-CSharp::ClothingSet
+  garments:
+  - mesh: Shirt
+    slot: 0
+    categories:
+    - T-Shirts
+    startsOwned: 1
+    covers: 3
+    customerWeight: 3
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+  - mesh: TankTop
+    slot: 0
+    categories:
+    - Tank Tops
+    startsOwned: 0
+    covers: 2
+    customerWeight: 1
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+  - mesh: ButtonDownShirt
+    slot: 0
+    categories:
+    - Button Downs
+    startsOwned: 0
+    covers: 3
+    customerWeight: 1
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+  - mesh: FancyShirt
+    slot: 0
+    categories: []
+    startsOwned: 0
+    covers: 3
+    customerWeight: 0.5
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+  - mesh: LongSleev
+    slot: 0
+    categories:
+    - Long Sleeves
+    startsOwned: 0
+    covers: 15
+    customerWeight: 1
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+  - mesh: ButtonDownLongSleeve
+    slot: 0
+    categories:
+    - Long Sleeve Button Downs
+    startsOwned: 0
+    covers: 15
+    customerWeight: 0.7
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+  - mesh: Hoodie
+    slot: 0
+    categories:
+    - Hoodies
+    startsOwned: 0
+    covers: 15
+    customerWeight: 1
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+  - mesh: Jacket
+    slot: 0
+    categories:
+    - Jackets
+    startsOwned: 0
+    covers: 15
+    customerWeight: 0.5
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+  - mesh: Pants
+    slot: 1
+    categories:
+    - Jeans
+    startsOwned: 1
+    covers: 2272
+    customerWeight: 3
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+  - mesh: CargoShorts
+    slot: 1
+    categories:
+    - Cargo Shorts
+    startsOwned: 0
+    covers: 2144
+    customerWeight: 1
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+  - mesh: Long Shorts
+    slot: 1
+    categories: []
+    startsOwned: 0
+    covers: 2144
+    customerWeight: 1
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+  - mesh: ShortShorts
+    slot: 1
+    categories:
+    - Sports Shorts
+    startsOwned: 0
+    covers: 96
+    customerWeight: 0.7
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+  - mesh: Shoes
+    slot: 2
+    categories:
+    - Low Cuts
+    - High Tops
+    - Flip-Flops
+    - Sandles
+    startsOwned: 1
+    covers: 256
+    customerWeight: 1
+    trimMeshes: []
+    extraMeshes: []
+    trim: 2
+    trimShade: 0.0
+  - mesh: Hat
+    slot: 3
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 1
+    trimMeshes:
+    - Hat1Trim
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+  - mesh: Hat2
+    slot: 3
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 1
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+  customerHatChance: 0.2
