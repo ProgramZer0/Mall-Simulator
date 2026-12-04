@@ -48,6 +48,7 @@ public class MallSetupWindow : EditorWindow
     private float ceilingBuffer = 0.25f;
     private bool fillShape = true;
     private float minFill = 0.5f;
+    private float lowCeiling = 1.5f;
 
     // Price settings (kept between sessions).
     private float pricePerSqFt = 10f;
@@ -73,6 +74,7 @@ public class MallSetupWindow : EditorWindow
         ceilingBuffer = EditorPrefs.GetFloat("MallSetup.CeilingBuffer", 0.25f);
         fillShape = EditorPrefs.GetBool("MallSetup.FillShape", true);
         minFill = EditorPrefs.GetFloat("MallSetup.MinFill", 0.5f);
+        lowCeiling = EditorPrefs.GetFloat("MallSetup.LowCeiling", 1.5f);
     }
 
     private void OnGUI()
@@ -302,9 +304,14 @@ public class MallSetupWindow : EditorWindow
         if (fillShape)
             minFill = Mathf.Max(0.1f, EditorGUILayout.FloatField(new GUIContent("  Smallest gap to fill (m²)",
                 "Uncovered floor smaller than this is left (and shown in red in the Scene view for 20 s)."), minFill));
+        if (fillShape)
+            lowCeiling = Mathf.Max(0.2f, EditorGUILayout.FloatField(new GUIContent("  Stop under low ceilings (m)",
+                "Filling doesn't go under a ceiling this much lower than the room's: a doorway's header, a dock door's " +
+                "bay or a low back corridor isn't the store's floor."), lowCeiling));
         if (EditorGUI.EndChangeCheck())
         {
             EditorPrefs.SetFloat("MallSetup.MinFill", minFill);
+            EditorPrefs.SetFloat("MallSetup.LowCeiling", lowCeiling);
             EditorPrefs.SetBool("MallSetup.FillShape", fillShape);
             EditorPrefs.SetInt("MallSetup.WallMask", wallMask);
             EditorPrefs.SetFloat("MallSetup.DefaultHeight", defaultHeight);
@@ -690,6 +697,10 @@ public class MallSetupWindow : EditorWindow
         float[] heights = { 0.3f, 1.0f, 1.7f };
         int reach = Mathf.CeilToInt(maxReach / Cell);
         leaked = false;
+        // The room's ceiling height where it starts: the flood doesn't go under a ceiling much lower than that (a
+        // doorway's header and the dock bay behind it, which got boxes of their own as if they were the store).
+        float roomHeight = Cast(origin + Vector3.up * 0.3f, Vector3.up, 30f, self, ignored) + 0.3f;
+        bool checkCeiling = roomHeight < 30f;
         while (todo.Count > 0)
         {
             var c = todo.Dequeue();
@@ -708,6 +719,7 @@ public class MallSetupWindow : EditorWindow
                 // Floor under it, at this floor's height (not a hole, stairs or a drop).
                 float d = Cast(b + Vector3.up * 0.5f, Vector3.down, 1.2f, self, ignored);
                 if (d >= 1.2f || Mathf.Abs(b.y + 0.5f - d - floor) > 0.3f) continue;
+                if (checkCeiling && Cast(b + Vector3.up * 0.3f, Vector3.up, roomHeight, self, ignored) + 0.3f < roomHeight - lowCeiling) continue;
                 room.Add(n);
                 todo.Enqueue(n);
             }
@@ -818,6 +830,13 @@ public class MallSetupWindow : EditorWindow
         float floor = seed.y - down;
         Vector3 low = new(seed.x, floor + 0.3f, seed.z);
         float up = Cast(low, Vector3.up, 30f, box, ignored);
+        // (Not just straight up from the middle: a light, sign or beam right there made the whole box too short.
+        // The highest of a few spots around it that hit something.)
+        foreach (var off in new[] { right, -right, forward, -forward })
+        {
+            float u = Cast(low + off * 1f, Vector3.up, 30f, box, ignored);
+            if (u < 30f && (up >= 30f || u > up)) up = u;
+        }
         float ceiling = up >= 30f ? floor + defaultHeight : low.y + up;
 
         // The four sides: first from the middle, then across each side's whole width (and a few heights),
