@@ -358,6 +358,10 @@ public static class StoreWallPanelMaker
         for (int j = i + 1; j < specs.Count; j++)
         {
             Spec x = specs[i], y = specs[j];
+            // A wall and a segment's false wall across it aren't a corner: the wall runs on into the false wall
+            // (Reach Ahead) so it's covered where the false wall stood once the segment's bought. Joining them
+            // here stopped it at the false wall's face and left a gap as wide as the false wall.
+            if (x.falseWall != y.falseWall) continue;
             float angle = Vector3.Angle(x.Along, y.Along);
             if (angle < 20f || angle > 160f) continue;
             for (int ex = 0; ex < 2; ex++)
@@ -388,6 +392,14 @@ public static class StoreWallPanelMaker
             if (end == 0 ? spec.met0 : spec.met1) continue;
             Vector3 from = end == 0 ? spec.f0 : spec.f1;
             Vector3 way = end == 0 ? -dir : dir;
+            // Ending at (or in) a segment's false wall: on to its middle, so once the segment's bought (and the
+            // false wall gone) the wall's covered where it stood; the panel from the other room comes to the
+            // middle too. (The ray below can't find a false wall the end is already inside.)
+            if (spec.falseWall == null && ToFalseWallMiddle(from, way, falseWalls, out Vector3 middle))
+            {
+                if (end == 0) spec.f0 = middle; else spec.f1 = middle;
+                continue;
+            }
             from -= way * 0.05f; // from just inside the panel
             foreach (var hit in Physics.RaycastAll(from, way, 0.65f, ~0, QueryTriggerInteraction.Ignore).OrderBy(x => x.distance))
             {
@@ -409,6 +421,38 @@ public static class StoreWallPanelMaker
                 break;
             }
         }
+    }
+
+    // A false wall right at (or just past, within 70 cm) this end, across it: where the end would be at its middle.
+    private static bool ToFalseWallMiddle(Vector3 end, Vector3 way, List<GameObject> falseWalls, out Vector3 middle)
+    {
+        middle = end;
+        foreach (var w in falseWalls)
+        {
+            if (w == null) continue;
+            foreach (var col in w.GetComponentsInChildren<Collider>(true))
+            {
+                if (col.isTrigger || !col.enabled) continue;
+                var b = col.bounds;
+                bool there = false;
+                for (float k = -0.05f; k <= 0.7f && !there; k += 0.05f) there = b.Contains(end + way * k);
+                if (!there) continue;
+                // Its middle along this way (half way through it, from the face this end meets).
+                float near = float.MaxValue, far = float.MinValue;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                    float d = Vector3.Dot(corner - end, way);
+                    near = Mathf.Min(near, d);
+                    far = Mathf.Max(far, d);
+                }
+                float toMiddle = (near + far) * 0.5f;
+                if (toMiddle < -0.05f || toMiddle > 0.8f) continue;
+                middle = end + way * toMiddle;
+                return true;
+            }
+        }
+        return false;
     }
 
     // Where two lines cross (on the floor plane).
