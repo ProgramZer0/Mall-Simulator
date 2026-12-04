@@ -358,10 +358,13 @@ public static class StoreWallPanelMaker
                 if (Vector3.Distance(Flat(px), Flat(py)) > 0.6f) continue;
                 if (!Cross(x.f0, x.Along, y.f0, y.Along, out Vector3 at)) continue;
                 if (Vector3.Distance(Flat(at), Flat(px)) > 0.8f || Vector3.Distance(Flat(at), Flat(py)) > 0.8f) continue;
+                // A couple of millimeters past where they cross: each one's end then sits just proud of the
+                // other's face instead of in the same plane (which flickered as a dark seam down the corner).
+                Vector3 xOut = (ex == 0 ? -x.Along : x.Along) * 0.002f, yOut = (ey == 0 ? -y.Along : y.Along) * 0.002f;
                 at.y = px.y;
-                if (ex == 0) { x.f0 = at; x.met0 = true; } else { x.f1 = at; x.met1 = true; }
+                if (ex == 0) { x.f0 = at + xOut; x.met0 = true; } else { x.f1 = at + xOut; x.met1 = true; }
                 at.y = py.y;
-                if (ey == 0) { y.f0 = at; y.met0 = true; } else { y.f1 = at; y.met1 = true; }
+                if (ey == 0) { y.f0 = at + yOut; y.met0 = true; } else { y.f1 = at + yOut; y.met1 = true; }
             }
         }
     }
