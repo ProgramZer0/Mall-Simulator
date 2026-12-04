@@ -205,6 +205,17 @@ public static class StoreWallPanelMaker
         MeetAtCorners(specs);
         foreach (var spec in specs) ReachAhead(spec, plot, areaColliders); // up to the front wall (and anything else just past an end)
         doors.RemoveAll(d => !FitHeader(d, specs, plot, areaColliders, floorY, maxHeight)); // no wall beside it: left alone
+        // Bits of wall back inside an opening that got a strip (beside a recessed door): no panel of their own.
+        foreach (var d in doors)
+            specs.RemoveAll(s =>
+            {
+                if (Vector3.Angle(s.inward, d.inward) > 3f) return false;
+                float behind = -d.Off(s.f0);
+                if (behind < 0.08f || behind > 3f) return false;
+                Vector3 dir = d.Along;
+                float a0 = Vector3.Dot(Flat(s.f0 - d.f0), dir), a1 = Vector3.Dot(Flat(s.f1 - d.f0), dir);
+                return Mathf.Min(a0, a1) > -0.1f && Mathf.Max(a0, a1) < d.Length + 0.1f;
+            });
 
         var made = new List<StoreWallPanel>();
         var madeFor = new Dictionary<Spec, StoreWallPanel>();
@@ -371,9 +382,8 @@ public static class StoreWallPanelMaker
     {
         Vector3 dir = header.Along, o0 = header.f0;
         float length = header.Length;
-        Spec left = null, right = null;
-        Vector3 leftEnd = default, rightEnd = default;
-        float bestLeft = 1.2f, bestRight = 1.2f;
+        // The panel ends near the door's edges (same way round, from level with the door to 2.5 m in front)...
+        var near = new List<(Spec s, Vector3 end, float along, float depth)>();
         foreach (var s in specs)
         {
             if (Vector3.Angle(s.inward, header.inward) > 3f) continue;
@@ -382,20 +392,24 @@ public static class StoreWallPanelMaker
             foreach (var end in new[] { s.f0, s.f1 })
             {
                 float along = Vector3.Dot(Flat(end - o0), dir);
-                if (along < length * 0.5f)
-                {
-                    float d = Mathf.Abs(along); // (near the door's start: the panel to its left)
-                    if (along <= 0.05f && d < bestLeft) { bestLeft = d; left = s; leftEnd = end; }
-                }
-                else
-                {
-                    float d = Mathf.Abs(along - length);
-                    if (along >= length - 0.05f && d < bestRight) { bestRight = d; right = s; rightEnd = end; }
-                }
+                if ((along <= 0.05f && along > -2f) || (along >= length - 0.05f && along < length + 2f)) near.Add((s, end, along, depth));
             }
         }
+        if (near.Count == 0) return false; // no wall panel either side (a door back in a recess): nothing
+        // ...only the ones in the wall's own plane (the front-most): not bits of wall back inside a recess, which
+        // put one end of the strip back there and the other in the wall (a slanted strip, half in the wall).
+        float front = near.Max(n => n.depth);
+        Spec left = null, right = null;
+        Vector3 leftEnd = default, rightEnd = default;
+        float bestLeft = float.MaxValue, bestRight = float.MaxValue;
+        foreach (var n in near)
+        {
+            if (front - n.depth > 0.05f) continue;
+            if (n.along < length * 0.5f) { if (-n.along < bestLeft) { bestLeft = -n.along; left = n.s; leftEnd = n.end; } }
+            else if (n.along - length < bestRight) { bestRight = n.along - length; right = n.s; rightEnd = n.end; }
+        }
         var plane = left ?? right;
-        if (plane == null) return false; // no wall panel either side (a door back in a recess): nothing
+        if (plane == null) return false;
 
         // Into the wall's plane, between the panels either side.
         float shift = header.Off(plane.f0);
