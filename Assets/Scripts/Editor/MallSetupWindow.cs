@@ -295,7 +295,7 @@ public class MallSetupWindow : EditorWindow
         maxReach = EditorGUILayout.FloatField(new GUIContent("Max reach", "Furthest a side grows (meters)."), maxReach);
         wallBuffer = EditorGUILayout.FloatField(new GUIContent("Wall buffer",
             "How far the box goes past the walls (meters), so things right against a wall are inside. " +
-            "Negative: a gap. (Segment walls: always to their middle.)"), wallBuffer);
+            "Negative: a gap. (Segment walls: always to their middle, plus 5 cm so the boxes either side overlap.)"), wallBuffer);
         ceilingBuffer = EditorGUILayout.FloatField(new GUIContent("Ceiling buffer",
             "How far the box goes past the ceiling (meters), so ceiling lights and signs are inside."), ceilingBuffer);
         fillShape = EditorGUILayout.Toggle(new GUIContent("Fill L shapes",
@@ -881,10 +881,13 @@ public class MallSetupWindow : EditorWindow
     }
 
     // A side's distance, to the middle of a segment wall or Wall Buffer past anything else.
+    // (A segment wall: a little past its middle, so the boxes from either side overlap instead of just touching:
+    // where they only met, the seam showed as a line in edit mode and points right on it fell between them.)
+    private const float SegmentOverlap = 0.05f;
     private float Edge(float distance, SideWall w, Vector3 outward)
     {
         if (w.wall == null || !segmentWalls.Contains(w.wall)) return distance + wallBuffer;
-        return distance + Thickness(w.wall, w.from, outward, distance) * 0.5f;
+        return distance + Thickness(w.wall, w.from, outward, distance) * 0.5f + SegmentOverlap;
     }
 
     // How far a side can go: rays along Out from points spread across the side (Across from -AcrossNeg to
