@@ -178,20 +178,13 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
         var root = model != null ? model : transform;
         foreach (var r in root.GetComponentsInChildren<Renderer>(true))
         {
-            int piece = IndexOfMesh(clothes, r.gameObject.name);
+            int piece = PlayerBody.PieceOfMesh(clothes, r.gameObject.name, out var role);
             if (piece < 0) continue;
             var slot = clothes[piece].slot;
             int item = d.ItemIn(slot);
             bool on = item != 0 && PlayerBody.ClothingPieceFor(item) == piece;
             r.gameObject.SetActive(on);
-            if (on) PaintPalette.Apply(r, -1, PaintSet.Get(d.PaintIn(slot), 0));
+            if (on) PlayerBody.Dress(r, clothes[piece], role, PaintSet.Get(d.PaintIn(slot), 0));
         }
-    }
-
-    private static int IndexOfMesh(System.Collections.Generic.IReadOnlyList<PlayerBody.Piece> list, string meshName)
-    {
-        for (int i = 0; i < list.Count; i++)
-            if (string.Equals(list[i].mesh, meshName, StringComparison.OrdinalIgnoreCase)) return i;
-        return -1;
     }
 }

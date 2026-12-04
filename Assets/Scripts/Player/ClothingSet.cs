@@ -18,11 +18,8 @@ public class ClothingSet : ScriptableObject
     [Tooltip("How many customers wear a hat (0-1), when their look has any.")]
     [Range(0f, 1f)] public float customerHatChance = 0.2f;
 
-    /// <summary>The garment with this mesh name, or -1.</summary>
-    public int IndexOfMesh(string meshName)
-    {
-        for (int i = 0; i < garments.Count; i++)
-            if (garments[i] != null && string.Equals(garments[i].mesh, meshName, System.StringComparison.OrdinalIgnoreCase)) return i;
-        return -1;
-    }
+    /// <summary>The garment a mesh belongs to (its main mesh, trim or an extra part), or -1.</summary>
+    public int IndexOfMesh(string meshName) => PlayerBody.PieceOfMesh(garments, meshName, out _);
+
+    public int IndexOfMesh(string meshName, out PlayerBody.MeshRole role) => PlayerBody.PieceOfMesh(garments, meshName, out role);
 }
