@@ -242,7 +242,16 @@ public static class StoreWallPanelMaker
         // door) are painted, and take a wall kit, as one: the longest panel is listed; the rest follow it.
         var group = new Dictionary<StoreWallPanel, StoreWallPanel>(); // panel → a panel of its wall (union-find)
         StoreWallPanel Root(StoreWallPanel p) { while (group.TryGetValue(p, out var up) && up != p) p = up; return p; }
-        void Join(StoreWallPanel a, StoreWallPanel b) { if (a != null && b != null) { var ra = Root(a); var rb = Root(b); if (ra != rb) group[ra] = rb; } }
+        void Join(StoreWallPanel a, StoreWallPanel b)
+        {
+            if (a == null || b == null) return;
+            // (Both listed, so both are counted as members of the wall below: the panel on a door's far side
+            // never was, and kept its own paint.)
+            if (!group.ContainsKey(a)) group[a] = a;
+            if (!group.ContainsKey(b)) group[b] = b;
+            var ra = Root(a); var rb = Root(b);
+            if (ra != rb) group[ra] = rb;
+        }
         foreach (var kv in madeStrips)
         {
             var d = kv.Key;
