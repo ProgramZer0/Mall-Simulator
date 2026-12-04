@@ -1583,7 +1583,14 @@ public class StorePlot : NetworkBehaviour
             copy.transform.position += facing * (bottomWant - bottomNow);
             copy.transform.SetParent(root.transform, true);
             foreach (var t in copy.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
-            if (holes.Count > 0) CutOpenings(copy, holes, ToWall);
+        }
+        if (holes.Count > 0)
+        {
+            // (Colliders report where they were until physics catches up with the tiles being moved: without
+            // this, the ones across the door were checked at the wrong place, kept, and blocked it.)
+            Physics.SyncTransforms();
+            foreach (Transform tile in root.transform) CutOpenings(tile.gameObject, holes, ToWall);
+            FrameOpenings(root, holes, back, facing, floorY);
         }
         if (root.GetComponentsInChildren<Collider>(true).Length == 0)
         {
@@ -1629,6 +1636,40 @@ public class StorePlot : NetworkBehaviour
         }
         foreach (var c in tile.GetComponentsInChildren<Collider>(true))
             if (Overlaps(c.bounds, holes, toWall)) Destroy(c);
+    }
+
+    // The cut leaves the tiles open (you could see inside them): a lining around each opening, the tiles'
+    // depth, in the kit's own material (painted with it), up both sides and across the top.
+    private static void FrameOpenings(GameObject root, List<Rect> holes, Vector3 back, Quaternion facing, float floorY)
+    {
+        Bounds all = WallModule.GeometryBoundsIn(root, back, facing);
+        if (all.size.z < 1e-3f) return;
+        Material mat = null;
+        foreach (var r in root.GetComponentsInChildren<Renderer>(true)) if (r.sharedMaterial != null) { mat = r.sharedMaterial; break; }
+        Vector3 along = facing * Vector3.right;
+        const float t = 0.01f;
+        int n = 0;
+        void Lining(float u0, float u1, float y0, float y1)
+        {
+            if (u1 - u0 < 1e-3f || y1 - y0 < 1e-3f) return;
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = $"Opening lining {++n}";
+            UnityEngine.Object.Destroy(go.GetComponent<Collider>());
+            go.layer = root.layer;
+            Vector3 center = back + along * ((u0 + u1) * 0.5f) + facing * Vector3.forward * all.center.z;
+            center.y = (y0 + y1) * 0.5f;
+            go.transform.SetPositionAndRotation(center, facing);
+            go.transform.localScale = new Vector3(u1 - u0, y1 - y0, all.size.z);
+            go.transform.SetParent(root.transform, true);
+            if (mat != null) go.GetComponent<Renderer>().sharedMaterial = mat;
+        }
+        foreach (var h in holes)
+        {
+            float top = h.yMax, bottom = Mathf.Max(h.yMin, floorY);
+            Lining(h.xMin - t, h.xMin, bottom, top);     // left side
+            Lining(h.xMax, h.xMax + t, bottom, top);     // right side
+            Lining(h.xMin - t, h.xMax + t, top, top + t); // across the top
+        }
     }
 
     private static bool Overlaps(Bounds b, List<Rect> holes, System.Func<Vector3, Vector2> toWall)
