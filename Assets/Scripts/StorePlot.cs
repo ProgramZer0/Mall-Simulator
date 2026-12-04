@@ -456,9 +456,35 @@ public class StorePlot : NetworkBehaviour
             if (BoxContains(box, worldPoint)) return true;
 
         for (int i = 0; i < SegmentCount; i++)
-            if (IsSegmentPurchased(i) && segments[i].Contains(worldPoint)) return true;
+            if (IsSegmentPurchased(i) && (segments[i].Contains(worldPoint) || InFalseWall(i, worldPoint))) return true;
 
         return false;
+    }
+
+    // Where a bought segment's false wall stood is the store's floor too (whether or not the area boxes reach
+    // its middle from both sides, which left a strip you couldn't place on).
+    private bool InFalseWall(int segment, Vector3 worldPoint)
+    {
+        foreach (var box in FalseWallBoxes(segment))
+            if (BoxContains(box, worldPoint)) return true;
+        return false;
+    }
+
+    private Dictionary<int, BoxCollider[]> falseWallBoxes;
+
+    // A segment's false walls' solid boxes (looked up once: Contains is called a lot).
+    private BoxCollider[] FalseWallBoxes(int segment)
+    {
+        falseWallBoxes ??= new Dictionary<int, BoxCollider[]>();
+        if (falseWallBoxes.TryGetValue(segment, out var found)) return found;
+        var list = new List<BoxCollider>();
+        var walls = segments[segment].falseWalls;
+        if (walls != null)
+            foreach (var w in walls)
+                if (w != null)
+                    foreach (var box in w.GetComponentsInChildren<BoxCollider>(true))
+                        if (!box.isTrigger) list.Add(box);
+        return falseWallBoxes[segment] = list.ToArray();
     }
 
     /// <summary>True if the point is in this plot's footprint, bought or not.</summary>
@@ -2642,7 +2668,10 @@ public class StorePlot : NetworkBehaviour
         if (baseAreas != null) foreach (var box in baseAreas) Add(box);
         for (int i = 0; i < SegmentCount; i++)
             if (IsSegmentPurchased(i))
+            {
                 foreach (var box in segments[i].Areas) Add(box);
+                foreach (var box in FalseWallBoxes(i)) Add(box);
+            }
         if (!any) ownedBounds = new Bounds(transform.position, Vector3.zero);
         ownedBounds.Expand(0.02f);
     }
