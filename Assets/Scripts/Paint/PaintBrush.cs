@@ -434,7 +434,7 @@ public class PaintBrush : NetworkBehaviour
     private void Paint()
     {
         DLog($"Click: {targetKind} {(targetKind == Kind.Item ? Describe(targetItem) : targetObject != null ? $"'{targetObject.name}'" : "")} " +
-             $"zone {targetZone}{(targetKind == Kind.Front ? $" (front type {targetModule})" : "")} → {PaintPalette.NameOf(color)} (id {color}), " +
+             $"zone {targetZone}{(targetKind == Kind.Front ? $" (front wall {targetModule})" : "")} → {PaintPalette.NameOf(color)} (id {color}), " +
              $"store '{(targetPlot != null ? targetPlot.DisplayName : "none")}'.");
         if (targetPlot == null) { DLog("  no store: nothing sent."); return; }
         Vector3 at = targetItem != null ? targetItem.transform.position : targetObject != null ? targetObject.transform.position : transform.position;
@@ -498,12 +498,12 @@ public class PaintBrush : NetworkBehaviour
     private void RequestPaintFrontRpc(int plotId, int moduleId, int zone, byte paint, RpcParams rpcParams = default)
     {
         if (MallManager.Instance == null || !MallManager.Instance.TryGetPlot(plotId, out var plot)) { DLog($"Host: store {plotId} not found."); return; }
-        if (plot.GetFrontPaint(moduleId, zone) == paint) { DLog($"Host: storefront type {moduleId} part {zone} is already {PaintPalette.NameOf(paint)}."); return; }
+        if (plot.GetFrontPaint(moduleId, zone) == paint) { DLog($"Host: storefront wall {moduleId} part {zone} is already {PaintPalette.NameOf(paint)}."); return; }
         if (!ServerCanPaint(rpcParams, plot, paint, transform.position, out var palette)) return;
         if (!ColorRules.AllowsPlain(paint, Team, out string why)) { DLog($"Host: not allowed: {why}."); return; }
         if (!ServerPay(palette.FrontFee)) { DLog("Host: can't pay."); return; }
         plot.ServerPaintFront(moduleId, zone, paint);
-        DLog($"Host: painted storefront type {moduleId} part {zone} {PaintPalette.NameOf(paint)}.");
+        DLog($"Host: painted storefront wall {moduleId} part {zone} {PaintPalette.NameOf(paint)}.");
     }
 
     [Rpc(SendTo.Server)]

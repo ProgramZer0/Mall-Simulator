@@ -161,8 +161,7 @@ public class StorePlot : NetworkBehaviour
         new(NoOwner, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
     // Paint colors (PaintPalette ids, 0 = own colors) for the storefront and the floor. The storefront
-    // is painted per front wall type and paint part (see FrontPaintKey): every section of that type
-    // shows the same colors.
+    // is painted per wall (each section, or a plain front wall) and paint part (see FrontPaintKey).
     private NetworkList<int> frontPaints;
     private readonly NetworkVariable<byte> floorPaint =
         new(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
@@ -1333,8 +1332,16 @@ public class StorePlot : NetworkBehaviour
 
     /* ========================= PAINT ========================= */
 
-    // One entry per painted (type, part): type << 16 | part << 8 | color.
-    private static int FrontPaintKey(int moduleId, int zone) => ((moduleId & 0xFFFF) << 16) | ((zone & 0xFF) << 8);
+    // One entry per painted (wall, part): wall << 16 | part << 8 | color. A wall: a storefront section (its
+    // slot, whatever kit is in it) or a plain storefront wall (by its place in Storefront Walls). Every section
+    // used to share its type's colors, so the whole front changed at once.
+    private static int FrontPaintKey(int wall, int zone) => ((wall & 0xFFFF) << 16) | ((zone & 0xFF) << 8);
+    private static int SlotWall(int slot) => 1 + slot;
+    private int PlainWall(CuttableWall w)
+    {
+        int i = storefrontWalls != null ? System.Array.IndexOf(storefrontWalls, w) : -1;
+        return 0x8000 + (i < 0 ? 0x7FFF : i);
+    }
 
     /// <summary>
     /// The storefront's color for one paint part of one front wall type (0 = its own colors). Part 0 of a
@@ -1394,18 +1401,18 @@ public class StorePlot : NetworkBehaviour
         if (t == null) return false;
 
         GameObject shown;
+        // (moduleId out: the wall's paint key, painted on its own.)
         if (TryGetFrontSlot(t, out int slot))
         {
             shown = GetFrontSlotShown(slot);
-            moduleId = GetFrontSlotModuleId(slot);
+            moduleId = SlotWall(slot);
         }
         else
         {
             var wall = t.GetComponentInParent<CuttableWall>();
             if (wall == null || wall.Plot != this || !wall.IsStorefront) return false;
             shown = wall.gameObject;
-            var m = wall.GetComponentInParent<WallModule>();
-            moduleId = m != null ? m.ModuleId : 0;
+            moduleId = PlainWall(wall);
         }
         if (shown == null) return false;
 
@@ -1760,15 +1767,15 @@ public class StorePlot : NetworkBehaviour
 
         foreach (var w in CuttableWall.All)
             if (w != null && w.Plot == this && w.IsStorefront && w.GetComponentInParent<WallModule>() == null)
-                PaintCopy(w.gameObject, 0);
+                PaintCopy(w.gameObject, PlainWall(w));
         EnsureFrontSlots();
         for (int i = 0; i < frontSlots.Count; i++)
         {
             var slot = frontSlots[i];
             // The scene's wall too while a kit hides it, so it's right when it comes back.
-            if (slot.original != null) PaintCopy(slot.original.gameObject, slot.original.ModuleId);
+            if (slot.original != null) PaintCopy(slot.original.gameObject, SlotWall(i));
             if (slot.replacement != null)
-                foreach (var copy in ModulesIn(slot.replacement)) PaintCopy(copy, slot.replacementId);
+                foreach (var copy in ModulesIn(slot.replacement)) PaintCopy(copy, SlotWall(i));
         }
     }
 
