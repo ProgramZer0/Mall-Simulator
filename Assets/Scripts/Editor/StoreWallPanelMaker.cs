@@ -242,7 +242,16 @@ public static class StoreWallPanelMaker
         // door) are painted, and take a wall kit, as one: the longest panel is listed; the rest follow it.
         var group = new Dictionary<StoreWallPanel, StoreWallPanel>(); // panel → a panel of its wall (union-find)
         StoreWallPanel Root(StoreWallPanel p) { while (group.TryGetValue(p, out var up) && up != p) p = up; return p; }
-        void Join(StoreWallPanel a, StoreWallPanel b) { if (a != null && b != null) { var ra = Root(a); var rb = Root(b); if (ra != rb) group[ra] = rb; } }
+        void Join(StoreWallPanel a, StoreWallPanel b)
+        {
+            if (a == null || b == null) return;
+            // (Both listed, so both are counted as members of the wall below: the panel on a door's far side
+            // never was, and kept its own paint.)
+            if (!group.ContainsKey(a)) group[a] = a;
+            if (!group.ContainsKey(b)) group[b] = b;
+            var ra = Root(a); var rb = Root(b);
+            if (ra != rb) group[ra] = rb;
+        }
         foreach (var kv in madeStrips)
         {
             var d = kv.Key;
@@ -358,10 +367,13 @@ public static class StoreWallPanelMaker
                 if (Vector3.Distance(Flat(px), Flat(py)) > 0.6f) continue;
                 if (!Cross(x.f0, x.Along, y.f0, y.Along, out Vector3 at)) continue;
                 if (Vector3.Distance(Flat(at), Flat(px)) > 0.8f || Vector3.Distance(Flat(at), Flat(py)) > 0.8f) continue;
+                // A couple of millimeters past where they cross: each one's end then sits just proud of the
+                // other's face instead of in the same plane (which flickered as a dark seam down the corner).
+                Vector3 xOut = (ex == 0 ? -x.Along : x.Along) * 0.002f, yOut = (ey == 0 ? -y.Along : y.Along) * 0.002f;
                 at.y = px.y;
-                if (ex == 0) { x.f0 = at; x.met0 = true; } else { x.f1 = at; x.met1 = true; }
+                if (ex == 0) { x.f0 = at + xOut; x.met0 = true; } else { x.f1 = at + xOut; x.met1 = true; }
                 at.y = py.y;
-                if (ey == 0) { y.f0 = at; y.met0 = true; } else { y.f1 = at; y.met1 = true; }
+                if (ey == 0) { y.f0 = at + yOut; y.met0 = true; } else { y.f1 = at + yOut; y.met1 = true; }
             }
         }
     }
