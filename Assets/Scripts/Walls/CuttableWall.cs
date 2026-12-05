@@ -70,6 +70,12 @@ public class CuttableWall : MonoBehaviour
     /// <summary>Windows and doors in this wall at the last cut.</summary>
     public int OpeningCount => holes.Count;
 
+    /// <summary>The openings at the last cut (wall space: u along from one end, v up from the bottom).</summary>
+    public IReadOnlyList<Rect> Openings => builtHoles;
+
+    /// <summary>It was cut again (openings added, moved or taken out).</summary>
+    public event System.Action Recut;
+
     public float Length { get; private set; }
     public float Height { get; private set; }
     public float Thickness { get; private set; }
@@ -530,6 +536,12 @@ public class CuttableWall : MonoBehaviour
     /* ========================= BUILDING ========================= */
 
     private void Build()
+    {
+        BuildCut();
+        Recut?.Invoke();
+    }
+
+    private void BuildCut()
     {
         built = true;
         builtHoles.Clear();
