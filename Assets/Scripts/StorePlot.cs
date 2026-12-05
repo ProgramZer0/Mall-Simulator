@@ -1063,8 +1063,8 @@ public class StorePlot : NetworkBehaviour
             {
                 var kits = go.AddComponent<BuiltWallKits>();
                 kits.Set(this, w, cuttable);
-                // Kitted on both faces, the kit is the wall: its own box isn't drawn (it's still what you hit).
-                cuttable.SetHidden(w.kitRight != 0 && w.kitLeft != 0);
+                // (The wall's own box stays drawn: it fills the middle between the two faces' kits, where a
+                // kit thinner than half the wall would leave a dark gap, and caps the wall's ends.)
             }
         }
         PlaceWallPosts(settings);
