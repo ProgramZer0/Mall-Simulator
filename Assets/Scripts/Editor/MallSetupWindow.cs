@@ -9,8 +9,9 @@ using UnityEngine;
 /// Fit: drop a small BoxCollider anywhere inside a room and Fit grows it out to the room's walls, floor
 /// and ceiling (things for sale, other stores' areas, docks, for-sale and renovation walls don't stop it).
 /// Put down a store's segment walls (its False Walls) first and each area stops at them, so the base area
-/// and every expansion fill their own part. Areas go to the middle of a segment wall (not its face), so once
-/// the wall's gone with the expansion bought there's no strip of floor between them that isn't the store's.
+/// and every expansion fill their own part. Areas go to the middle of a segment wall (not its face), and a
+/// segment's own areas right through its wall, so once the wall's gone with the expansion bought there's no strip
+/// of floor between them that isn't the store's.
 /// "Fit Store" refits every area box of the selected stores. Fill L Shapes: a room that isn't a rectangle
 /// (an L, a side room) gets more boxes until it's covered (found on a 25 cm floor grid; walls stop it).
 ///
@@ -295,7 +296,8 @@ public class MallSetupWindow : EditorWindow
         maxReach = EditorGUILayout.FloatField(new GUIContent("Max reach", "Furthest a side grows (meters)."), maxReach);
         wallBuffer = EditorGUILayout.FloatField(new GUIContent("Wall buffer",
             "How far the box goes past the walls (meters), so things right against a wall are inside. " +
-            "Negative: a gap. (Segment walls: always to their middle, plus 5 cm so the boxes either side overlap.)"), wallBuffer);
+            "Negative: a gap. (Segment walls: to their middle, or right through for the segment's own areas, plus 5 cm so " +
+            "the boxes either side overlap.)"), wallBuffer);
         ceilingBuffer = EditorGUILayout.FloatField(new GUIContent("Ceiling buffer",
             "How far the box goes past the ceiling (meters), so ceiling lights and signs are inside."), ceilingBuffer);
         fillShape = EditorGUILayout.Toggle(new GUIContent("Fill L shapes",
@@ -814,9 +816,25 @@ public class MallSetupWindow : EditorWindow
         return Mathf.Clamp(beyond - back.distance, 0f, 2f);
     }
 
+    // The segment walls of the segment the box being fitted is in (its own): it goes right through those.
+    private HashSet<Collider> ownSegmentWalls = new();
+
+    // A segment's area box: the colliders of its own False Walls (empty for a Base Areas box).
+    private static HashSet<Collider> OwnSegmentWalls(BoxCollider box)
+    {
+        var set = new HashSet<Collider>();
+        if (!TryFindList(box, out var plot, out string path) || !path.StartsWith("segments")) return set;
+        var seg = new SerializedObject(plot).FindProperty(path.Substring(0, path.Length - ".areas".Length));
+        if (seg == null) return set;
+        foreach (var g in Objects<GameObject>(seg.FindPropertyRelative("falseWalls")))
+            if (g != null) foreach (var c in g.GetComponentsInChildren<Collider>(true)) set.Add(c);
+        return set;
+    }
+
     private bool FitBox(BoxCollider box, HashSet<Collider> ignored, out string why)
     {
         why = null;
+        ownSegmentWalls = OwnSegmentWalls(box);
         var t = box.transform;
         Vector3 seed = t.TransformPoint(box.center);
         Vector3 right = t.right, forward = t.forward;
@@ -860,7 +878,8 @@ public class MallSetupWindow : EditorWindow
             return false;
         }
 
-        // Walls: Wall Buffer past them. A segment wall: to its middle (the next area comes to it from the other side).
+        // Walls: Wall Buffer past them. A segment wall: to its middle (the next area comes to it from the other side);
+        // a segment's own wall, from its segment's box: right through it (the wall's space is the segment's).
         pr = Edge(pr, walls[0], right); nr = Edge(nr, walls[1], -right);
         pf = Edge(pf, walls[2], forward); nf = Edge(nf, walls[3], -forward);
         ceiling += ceilingBuffer;
@@ -887,7 +906,8 @@ public class MallSetupWindow : EditorWindow
     private float Edge(float distance, SideWall w, Vector3 outward)
     {
         if (w.wall == null || !segmentWalls.Contains(w.wall)) return distance + wallBuffer;
-        return distance + Thickness(w.wall, w.from, outward, distance) * 0.5f + SegmentOverlap;
+        float thickness = Thickness(w.wall, w.from, outward, distance);
+        return distance + (ownSegmentWalls.Contains(w.wall) ? thickness : thickness * 0.5f) + SegmentOverlap;
     }
 
     // How far a side can go: rays along Out from points spread across the side (Across from -AcrossNeg to
