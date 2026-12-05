@@ -856,19 +856,19 @@ public class StorePlot : NetworkBehaviour
         return id;
     }
 
-    /* ---- wall kits on built walls (each face its own) ---- */
+    /* ---- wall kits on built walls (a kit replaces the whole wall: both faces) ---- */
 
-    /// <summary>The kit on one face of a built wall (side 0: right of a to b, 1: left), 0 = plain.</summary>
-    public int GetBuiltWallKit(int id, int side) => TryGetBuiltWallById(id, out var w) ? w.KitOn(side) : 0;
+    /// <summary>The kit on a built wall, 0 = plain. (Both faces get it; kept per face in the data.)</summary>
+    public int GetBuiltWallKit(int id) => TryGetBuiltWallById(id, out var w) ? (w.kitRight != 0 ? w.kitRight : w.kitLeft) : 0;
 
-    public string GetBuiltWallKitName(int id, int side)
+    public string GetBuiltWallKitName(int id)
     {
-        int kit = GetBuiltWallKit(id, side);
+        int kit = GetBuiltWallKit(id);
         return kit != 0 && FrontWallCatalog.TryGet(kit, out var m) ? m.DisplayName : "plain wall";
     }
 
-    /// <summary>Host: put a kit up on one face of a built wall (0: take it down). False if nothing changed.</summary>
-    public bool ServerTrySetBuiltWallKit(int id, int side, int moduleId)
+    /// <summary>Host: put a kit up on a built wall, both faces (0: take it down). False if nothing changed.</summary>
+    public bool ServerTrySetBuiltWallKit(int id, int moduleId)
     {
         if (!IsServer || moduleId < 0 || moduleId > 255) return false;
         if (moduleId != 0 && (!FrontWallCatalog.TryGet(moduleId, out var m) || !m.OnStoreWalls)) return false;
@@ -876,21 +876,22 @@ public class StorePlot : NetworkBehaviour
         {
             if (builtWalls[i].id != id) continue;
             var w = builtWalls[i];
-            if (w.KitOn(side) == moduleId) return false;
-            w.SetKit(side, (byte)moduleId);
+            if (w.kitRight == moduleId && w.kitLeft == moduleId) return false;
+            w.kitRight = w.kitLeft = (byte)moduleId;
             builtWalls[i] = w;
             return true;
         }
         return false;
     }
 
-    /// <summary>Host: the kits on a wall that's coming down go back in boxes, beside it.</summary>
+    /// <summary>Host: the kit(s) on a built wall go back in boxes beside it (one box for a kit on both faces).</summary>
     public void ServerReturnWallKits(BuiltWall w)
     {
         if (!IsServer) return;
         for (int side = 0; side < 2; side++)
         {
             int kit = w.KitOn(side);
+            if (side == 1 && kit == w.kitRight) continue; // (the same kit: one box)
             if (kit != 0 && FrontWallKit.TryFindKitItem(kit, out var item))
                 ServerQueueBoxOnSave(item.id, 0, BuiltWallFaceMiddle(w, side, 0.6f));
         }
@@ -1062,6 +1063,8 @@ public class StorePlot : NetworkBehaviour
             {
                 var kits = go.AddComponent<BuiltWallKits>();
                 kits.Set(this, w, cuttable);
+                // Kitted on both faces, the kit is the wall: its own box isn't drawn (it's still what you hit).
+                cuttable.SetHidden(w.kitRight != 0 && w.kitLeft != 0);
             }
         }
         PlaceWallPosts(settings);
