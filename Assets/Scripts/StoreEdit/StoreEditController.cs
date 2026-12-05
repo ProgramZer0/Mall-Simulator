@@ -975,6 +975,11 @@ public class StoreEditController : NetworkBehaviour
         int now = editPlot.GetBuiltWallKit(wallId, side);
         if (!module.OnStoreWalls) why = $"{module.DisplayName} only goes on the storefront";
         else if (now == module.ModuleId) why = $"This side is already {module.DisplayName}";
+        else
+        {
+            int hung = CountHungOnBuiltWall(wallId, side);
+            if (hung > 0) why = $"Take the {hung} thing{(hung == 1 ? "" : "s")} hung on this side of the wall off first";
+        }
         kitInfo = why ?? $"Click: put up {module.DisplayName} on this side of the wall (now {editPlot.GetBuiltWallKitName(wallId, side)})";
         if (!Input.GetMouseButtonDown(0) || why != null) return;
         RequestApplyBuiltWallKitRpc(wallId, side, kitBox.NetworkObjectId);
@@ -1034,6 +1039,28 @@ public class StoreEditController : NetworkBehaviour
             if (item == null || !item.gameObject.activeInHierarchy || item.Opening != null) return;
             Transform t = item.transform;
             if (PlacementCheck.IsHungAgainst(item.Def, t.position, t.rotation, floor, IsWall)) n++;
+        }
+        foreach (var item in localItems) Check(item);
+        foreach (var item in addedItems) Check(item);
+        return n;
+    }
+
+    // Things hung on one side of a built wall (a kit can't go up over them).
+    private int CountHungOnBuiltWall(int wallId, int side)
+    {
+        if (!editPlot.TryGetBuiltWallById(wallId, out var wall)) return 0;
+        bool IsWall(Collider c)
+        {
+            var piece = c.GetComponentInParent<BuiltWallPiece>();
+            return piece != null && piece.Plot == editPlot && piece.WallId == wallId;
+        }
+        float floor = editPlot.FloorHeight;
+        int n = 0;
+        void Check(EditLocalItem item)
+        {
+            if (item == null || !item.gameObject.activeInHierarchy || item.Opening != null) return;
+            Transform t = item.transform;
+            if (wall.SideOf(t.position) == side && PlacementCheck.IsHungAgainst(item.Def, t.position, t.rotation, floor, IsWall)) n++;
         }
         foreach (var item in localItems) Check(item);
         foreach (var item in addedItems) Check(item);
