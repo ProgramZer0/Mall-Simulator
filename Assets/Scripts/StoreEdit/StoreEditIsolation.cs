@@ -11,6 +11,8 @@ using UnityEngine.Rendering;
 ///     every remaining pixel outside the store's boxes, cutting walls and floors that cross the
 ///     boundary exactly at the edge. Without that pass, those just show in full.
 ///
+/// The store's plain wall panels are hidden too (they get in the way of the view from above).
+///
 /// Only the edit camera is affected. Objects are turned off just before that camera draws and
 /// back on right after, so nobody else (and no other camera) ever sees anything hidden.
 /// StoreEditController adds and drives this; you don't need to add it yourself.
@@ -167,6 +169,9 @@ public class StoreEditIsolation : MonoBehaviour
     {
         if (r == null) return;
         bool hide = r.enabled && r.gameObject.activeInHierarchy && !IsAlwaysShown(r.transform);
+        // The store's own wall panels (plain ones: a kit's row still shows) get in the way from above: never drawn
+        // in edit mode. (Still there to click, for wall kits.)
+        if (hide && r.TryGetComponent<StoreWallPanel>(out _)) { outside.Add(r); return; }
         if (hide)
         {
             Bounds b = r.bounds;
