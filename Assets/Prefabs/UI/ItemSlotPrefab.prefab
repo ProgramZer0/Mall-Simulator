@@ -387,4 +387,5 @@ MonoBehaviour:
   buyButton: {fileID: 17103804418337506}
   nameText: {fileID: 0}
   priceText: {fileID: 0}
+  buyLabel: {fileID: 1214932620965808337}
   colors: {fileID: 0}

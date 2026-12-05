@@ -490,7 +490,7 @@ public class BuyMenu : MonoBehaviour, IShopScreen
             nameText.text = def.displayName;
             nameText.gameObject.SetActive(!compactTiles); // compact: the name's in the tooltip
         }
-        if (compactTiles && button != null) SetButtonLabel(button, "");
+        if (compactTiles) SetLabel(LabelOf(go, button), "");
         if (go != null && go.TryGetComponent<BuyItemSlot>(out var filled) && filled != hoveredTile) labelled.Remove(filled);
         // Locked until the team's level reaches the item's level (its Min Level, or its categories' unlock level).
         bool levelLocked = !ProgressionManager.CanOrder(LocalTeam, def);
@@ -539,7 +539,26 @@ public class BuyMenu : MonoBehaviour, IShopScreen
         // Faded out, not switched off: a switched-off picture stops catching the mouse, which reads as the
         // mouse leaving the tile (the tooltip and label would flicker off and on, or not show at all).
         if (icon != null) iconFades[icon] = show ? hoverIconAlpha : 1f; // faded in LateUpdate
-        if (button != null) SetButtonLabel(button, show ? hoverLabel : "");
+        SetLabel(LabelOf(tile.gameObject, button), show ? hoverLabel : "");
+    }
+
+    // The tile's "Click to buy" text: its Buy Label, else the text in its button, else its one other text
+    // (not the name or price), so a label beside the button works too.
+    private static TMP_Text LabelOf(GameObject tile, Button button)
+    {
+        BuyItemSlot slot = tile != null ? tile.GetComponent<BuyItemSlot>() : null;
+        if (slot != null && slot.buyLabel != null) return slot.buyLabel;
+        var inButton = button != null ? button.GetComponentInChildren<TMP_Text>(true) : null;
+        if (inButton != null || tile == null) return inButton;
+        TMP_Text name = slot != null ? slot.nameText : null, price = slot != null ? slot.priceText : null;
+        foreach (var t in tile.GetComponentsInChildren<TMP_Text>(true))
+            if (t != name && t != price) return t;
+        return null;
+    }
+
+    private static void SetLabel(TMP_Text label, string text)
+    {
+        if (label != null) label.text = text;
     }
 
     private readonly HashSet<BuyItemSlot> labelled = new(); // tiles showing "Click to buy" now
@@ -573,12 +592,6 @@ public class BuyMenu : MonoBehaviour, IShopScreen
         foreach (var img in tile.GetComponentsInChildren<Image>(true))
             if (img.gameObject != tile && (button == null || img.gameObject != button.gameObject) && img.sprite != null) return img;
         return null;
-    }
-
-    private static void SetButtonLabel(Button button, string text)
-    {
-        var label = button.GetComponentInChildren<TMP_Text>(true);
-        if (label != null) label.text = text;
     }
 
     /// <summary>The size picker's up: hide the tooltip (it opened over the tiles).</summary>
