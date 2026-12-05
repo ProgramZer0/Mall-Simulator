@@ -45,6 +45,9 @@ public class PlayerBody : NetworkBehaviour
         public BodyPart covers;
         [Tooltip("How often customers wear it, against the other pieces for the same slot on their look (0: never).")]
         [Min(0f)] public float customerWeight = 1f;
+        [Tooltip("Worn, its main mesh takes the material of the store item it came from (the jeans' denim, a silk " +
+                 "shirt's sheen). Off: it keeps the body model's own material.")]
+        public bool useItemMaterial = true;
 
         [Header("Trim and extra parts")]
         [Tooltip("Its trim meshes (collar, cuffs, stripes...): colored from its main color (see Trim). Empty: a mesh " +
@@ -67,6 +70,34 @@ public class PlayerBody : NetworkBehaviour
 
     /// <summary>Which piece a mesh belongs to (its main mesh, trim or an extra part), or -1.</summary>
     public static int PieceOfMesh(IReadOnlyList<Piece> list, string meshName, out MeshRole role)
+    {
+        int i = PieceOfName(list, meshName, out role);
+        if (i < 0)
+        {
+            // "Pants_LOD0", "Pants.001": the name without the LOD or copy number.
+            string bare = System.Text.RegularExpressions.Regex.Replace(meshName ?? "", @"([ ._-]?lod\d+|\.\d+)$", "",
+                                                                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (bare != meshName) i = PieceOfName(list, bare, out role);
+        }
+        return i;
+    }
+
+    /// <summary>
+    /// Which piece a renderer belongs to: by its own name, else by a parent's up to Root (a piece whose mesh
+    /// is a group of several renderers).
+    /// </summary>
+    public static int PieceOfRenderer(IReadOnlyList<Piece> list, Renderer r, Transform root, out MeshRole role)
+    {
+        role = MeshRole.Main;
+        for (var t = r != null ? r.transform : null; t != null && t != root; t = t.parent)
+        {
+            int i = PieceOfMesh(list, t.name, out role);
+            if (i >= 0) return i;
+        }
+        return -1;
+    }
+
+    private static int PieceOfName(IReadOnlyList<Piece> list, string meshName, out MeshRole role)
     {
         role = MeshRole.Main;
         if (list == null || string.IsNullOrEmpty(meshName)) return -1;
@@ -110,8 +141,9 @@ public class PlayerBody : NetworkBehaviour
     /// Color one of a piece's meshes: the main one the paint, trim from it, extras left alone. A Clothing Maker
     /// design (a color from ClothingDesigns.DyeBase up) gets its color, texture and trim.
     /// </summary>
-    public static void Dress(Renderer r, Piece p, MeshRole role, ushort dye)
+    public static void Dress(Renderer r, Piece p, MeshRole role, ushort dye, int item = 0)
     {
+        if (role == MeshRole.Main) UseMaterial(r, p.useItemMaterial ? ItemMaterial(item) : null);
         ClothingDesigns.ClearLook(r); // (nothing left over from what was on before: a design's texture)
         if (dye >= ClothingDesigns.DyeBase)
         {
@@ -125,6 +157,53 @@ public class PlayerBody : NetworkBehaviour
         PaintPalette.Apply(r, -1, 0); // its own material
     }
 
+    // Renderers' own materials, kept while they wear a store item's (by renderer).
+    private static readonly Dictionary<Renderer, Material[]> ownMaterials = new();
+    private static readonly Dictionary<int, Material> itemMaterials = new();
+
+    // A renderer in a material (every slot), or back in its own (null).
+    private static void UseMaterial(Renderer r, Material m)
+    {
+        if (r == null) return;
+        if (!ownMaterials.TryGetValue(r, out var own))
+        {
+            if (m == null) return;
+            ownMaterials[r] = own = r.sharedMaterials;
+        }
+        if (m == null) { r.sharedMaterials = own; return; }
+        var mats = new Material[own.Length];
+        for (int i = 0; i < mats.Length; i++) mats[i] = m;
+        r.sharedMaterials = mats;
+    }
+
+    /// <summary>
+    /// The material of a store item's product model (a design: its crate's), the one on its biggest part, or
+    /// null (0, not found).
+    /// </summary>
+    public static Material ItemMaterial(int itemId)
+    {
+        if (itemId == 0 || ItemCatalog.Instance == null || !ItemCatalog.Instance.TryGet(itemId, out var def)) return null;
+        int id = def.IsDesign ? def.designOf : def.BaseId;
+        if (itemMaterials.TryGetValue(id, out var m)) return m;
+        var model = StockContainer.GetStockedPrefab(id, false);
+        if (model == null) model = StockContainer.GetStockedPrefab(id, true);
+        if (model == null && ItemCatalog.Instance.TryGet(id, out var bare) && !StockContainer.IsStockCrate(id)) model = bare.worldNetworkPrefab;
+        float best = -1f;
+        if (model != null)
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is ParticleSystemRenderer || r.sharedMaterial == null) continue;
+                var size = r.bounds.size;
+                if (r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null) size = Vector3.Scale(mf.sharedMesh.bounds.size, r.transform.lossyScale);
+                else if (r is SkinnedMeshRenderer sk && sk.sharedMesh != null) size = Vector3.Scale(sk.sharedMesh.bounds.size, r.transform.lossyScale);
+                float v = size.x * size.y + size.y * size.z + size.x * size.z;
+                if (v > best) { best = v; m = r.sharedMaterial; }
+            }
+        itemMaterials[id] = m;
+        if (m == null) Debug.Log($"[PlayerBody] '{def.displayName}' (id {id}): no product model with a material to wear; the body's own is used.");
+        return m;
+    }
+
     [Serializable]
     public struct Look : INetworkSerializable, IEquatable<Look>
     {
@@ -132,29 +211,35 @@ public class PlayerBody : NetworkBehaviour
         public byte top, bottom, shoes, hat;                      // piece index, 255 = nothing
         // Paint ids (0 = the mesh's own), or from ClothingDesigns.DyeBase up a Clothing Maker design.
         public ushort topColor, bottomColor, shoesColor, hatColor;
+        // The store item each came from (its material; 0 = the body model's own).
+        public int topItem, bottomItem, shoesItem, hatItem;
 
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
             s.SerializeValue(ref body); s.SerializeValue(ref skin);
             s.SerializeValue(ref top); s.SerializeValue(ref bottom); s.SerializeValue(ref shoes); s.SerializeValue(ref hat);
             s.SerializeValue(ref topColor); s.SerializeValue(ref bottomColor); s.SerializeValue(ref shoesColor); s.SerializeValue(ref hatColor);
+            s.SerializeValue(ref topItem); s.SerializeValue(ref bottomItem); s.SerializeValue(ref shoesItem); s.SerializeValue(ref hatItem);
         }
 
         public bool Equals(Look o) => body == o.body && skin == o.skin && top == o.top && bottom == o.bottom && shoes == o.shoes &&
                                       hat == o.hat && topColor == o.topColor && bottomColor == o.bottomColor &&
-                                      shoesColor == o.shoesColor && hatColor == o.hatColor;
+                                      shoesColor == o.shoesColor && hatColor == o.hatColor && topItem == o.topItem &&
+                                      bottomItem == o.bottomItem && shoesItem == o.shoesItem && hatItem == o.hatItem;
 
         public byte PieceIn(Slot s) => s switch { Slot.Top => top, Slot.Bottom => bottom, Slot.Shoes => shoes, _ => hat };
         public ushort ColorIn(Slot s) => s switch { Slot.Top => topColor, Slot.Bottom => bottomColor, Slot.Shoes => shoesColor, _ => hatColor };
 
-        public void Set(Slot s, byte piece, ushort color)
+        public int ItemIn(Slot s) => s switch { Slot.Top => topItem, Slot.Bottom => bottomItem, Slot.Shoes => shoesItem, _ => hatItem };
+
+        public void Set(Slot s, byte piece, ushort color, int item = 0)
         {
             switch (s)
             {
-                case Slot.Top: top = piece; topColor = color; break;
-                case Slot.Bottom: bottom = piece; bottomColor = color; break;
-                case Slot.Shoes: shoes = piece; shoesColor = color; break;
-                default: hat = piece; hatColor = color; break;
+                case Slot.Top: top = piece; topColor = color; topItem = item; break;
+                case Slot.Bottom: bottom = piece; bottomColor = color; bottomItem = item; break;
+                case Slot.Shoes: shoes = piece; shoesColor = color; shoesItem = item; break;
+                default: hat = piece; hatColor = color; hatItem = item; break;
             }
         }
     }
@@ -185,8 +270,9 @@ public class PlayerBody : NetworkBehaviour
     public Look Current => look.Value;
     public GameObject ActiveModel => bodies != null && look.Value.body < bodies.Length ? bodies[look.Value.body].model : null;
 
-    // Owned pieces (this player, this session): piece index → the colors (and designs) they have it in.
-    private readonly Dictionary<int, List<ushort>> owned = new();
+    // Owned pieces (this player, this session): piece index → the colors (and designs) they have it in, and
+    // the store item each came from (its material).
+    private readonly Dictionary<int, List<(ushort color, int item)>> owned = new();
     private int shownBody = -1;
     private Look shown;
     private bool shownOnce;
@@ -219,7 +305,7 @@ public class PlayerBody : NetworkBehaviour
             for (int i = 0; i < pieces.Count && i < None; i++)
             {
                 if (!pieces[i].startsOwned) continue;
-                Own(i, 0);
+                Own(i, 0, 0);
                 if (l.PieceIn(pieces[i].slot) == None) l.Set(pieces[i].slot, (byte)i, 0);
             }
             l.body = (byte)Mathf.Clamp(GameSettings.BodyIndex, 0, Mathf.Max(0, bodies.Length - 1));
@@ -254,23 +340,22 @@ public class PlayerBody : NetworkBehaviour
 
     /* ---------- owning and wearing (owner) ---------- */
 
-    public bool Owns(int piece, ushort color) => owned.TryGetValue(piece, out var c) && c.Contains(color);
-    public IReadOnlyList<ushort> ColorsOwned(int piece) => owned.TryGetValue(piece, out var c) ? c : (IReadOnlyList<ushort>)Array.Empty<ushort>();
+    public bool Owns(int piece, ushort color, int item) => owned.TryGetValue(piece, out var c) && c.Contains((color, item));
 
-    public void Own(int piece, ushort color)
+    public void Own(int piece, ushort color, int item)
     {
         if (piece < 0 || piece >= pieces.Count) return;
-        if (!owned.TryGetValue(piece, out var c)) owned[piece] = c = new List<ushort>();
-        if (!c.Contains(color)) c.Add(color);
+        if (!owned.TryGetValue(piece, out var c)) owned[piece] = c = new List<(ushort, int)>();
+        if (!c.Contains((color, item))) c.Add((color, item));
         if (IsOwner) LocalChanged?.Invoke();
     }
 
-    /// <summary>Wear a piece they own in one of its colors (owner only).</summary>
-    public bool Wear(int piece, ushort color)
+    /// <summary>Wear a piece they own in one of its colors, as the item it came from (owner only).</summary>
+    public bool Wear(int piece, ushort color, int item)
     {
-        if (!IsOwner || piece < 0 || piece >= pieces.Count || !Owns(piece, color)) return false;
+        if (!IsOwner || piece < 0 || piece >= pieces.Count || !Owns(piece, color, item)) return false;
         var l = look.Value;
-        l.Set(pieces[piece].slot, (byte)piece, color);
+        l.Set(pieces[piece].slot, (byte)piece, color, item);
         look.Value = l;
         LocalChanged?.Invoke();
         return true;
@@ -288,6 +373,10 @@ public class PlayerBody : NetworkBehaviour
 
     /* ---------- wearing what's in your hands ---------- */
 
+    /// <summary>The item a worn piece remembers (for its material): sizes are all the same item.</summary>
+    public static int WornItemId(int itemId) =>
+        itemId != 0 && ItemCatalog.Instance != null && ItemCatalog.Instance.TryGet(itemId, out var def) && !def.IsDesign ? def.BaseId : itemId;
+
     /// <summary>The piece a store item (by id) is when worn, or -1.</summary>
     public int PieceForItem(int itemId) =>
         itemId != 0 && ItemCatalog.Instance != null && ItemCatalog.Instance.TryGet(itemId, out var def) ? PieceFor(def) : -1;
@@ -298,9 +387,11 @@ public class PlayerBody : NetworkBehaviour
         int p = PieceForItem(heldId);
         if (p < 0) return null;
         ushort color = ClothingDesigns.DyeOf(heldId, heldPaint);
+        int item = WornItemId(heldId);
         var l = look.Value;
-        if (l.PieceIn(pieces[p].slot) == p && l.ColorIn(pieces[p].slot) == color) return null;
-        return Owns(p, color) ? $"{key}: Wear (you have one)" : $"{key}: Wear it";
+        var slot = pieces[p].slot;
+        if (l.PieceIn(slot) == p && l.ColorIn(slot) == color && l.ItemIn(slot) == item) return null;
+        return Owns(p, color, item) ? $"{key}: Wear (you have one)" : $"{key}: Wear it";
     }
 
     /// <summary>
@@ -313,7 +404,8 @@ public class PlayerBody : NetworkBehaviour
         int p = PieceForItem(heldId);
         if (p < 0) return;
         ushort color = ClothingDesigns.DyeOf(heldId, heldPaint);
-        if (Owns(p, color)) Wear(p, color);
+        int item = WornItemId(heldId);
+        if (Owns(p, color, item)) Wear(p, color, item);
         else WearHeldRpc();
     }
 
@@ -327,27 +419,27 @@ public class PlayerBody : NetworkBehaviour
         int p = PieceForItem(held);
         if (p < 0) return;
         if (inv.ServerTakeOneHeld(out uint paint) == 0) return;
-        GotPieceRpc(p, ClothingDesigns.DyeOf(held, paint));
+        GotPieceRpc(p, ClothingDesigns.DyeOf(held, paint), WornItemId(held));
     }
 
     [Rpc(SendTo.Owner)]
-    private void GotPieceRpc(int piece, ushort color)
+    private void GotPieceRpc(int piece, ushort color, int item)
     {
-        Own(piece, color);
-        Wear(piece, color);
+        Own(piece, color, item);
+        Wear(piece, color, item);
     }
 
     /* ---------- the wardrobe (switching between what they own) ---------- */
 
-    /// <summary>Everything they own for a slot, as (piece, color); (None, 0) first when the slot can be empty.</summary>
-    public List<(int piece, ushort color)> Owned(Slot slot, bool canBeNone)
+    /// <summary>Everything they own for a slot, as (piece, color, item); (None, 0, 0) first when the slot can be empty.</summary>
+    public List<(int piece, ushort color, int item)> Owned(Slot slot, bool canBeNone)
     {
-        var list = new List<(int, ushort)>();
-        if (canBeNone) list.Add((None, 0));
+        var list = new List<(int, ushort, int)>();
+        if (canBeNone) list.Add((None, 0, 0));
         for (int i = 0; i < pieces.Count; i++)
         {
             if (pieces[i].slot != slot || !owned.TryGetValue(i, out var colors)) continue;
-            foreach (var c in colors) list.Add((i, c));
+            foreach (var c in colors) list.Add((i, c.color, c.item));
         }
         return list;
     }
@@ -358,7 +450,8 @@ public class PlayerBody : NetworkBehaviour
         var list = Owned(slot, canBeNone);
         count = list.Count;
         var l = look.Value;
-        return list.IndexOf((l.PieceIn(slot), l.PieceIn(slot) == None ? (ushort)0 : l.ColorIn(slot)));
+        bool none = l.PieceIn(slot) == None;
+        return list.IndexOf((l.PieceIn(slot), none ? (ushort)0 : l.ColorIn(slot), none ? 0 : l.ItemIn(slot)));
     }
 
     /// <summary>Owner: the next (or previous) thing they own for a slot.</summary>
@@ -370,7 +463,7 @@ public class PlayerBody : NetworkBehaviour
         int at = WornIndex(slot, canBeNone, out _);
         int next = ((at < 0 ? 0 : at + delta) % list.Count + list.Count) % list.Count;
         if (list[next].piece == None) TakeOff(slot);
-        else Wear(list[next].piece, list[next].color);
+        else Wear(list[next].piece, list[next].color, list[next].item);
     }
 
     /// <summary>The piece a store item is when worn (by its categories), or -1.</summary>
@@ -439,12 +532,14 @@ public class PlayerBody : NetworkBehaviour
         var renderers = root.GetComponentsInChildren<Renderer>(true);
         foreach (var r in renderers)
         {
-            int piece = PieceOfMesh(pieces, r.gameObject.name, out var role);
+            int piece = PieceOfRenderer(pieces, r, root.transform, out var role);
             if (piece < 0) continue;
-            bool on = l.PieceIn(pieces[piece].slot) == piece;
+            var slot = pieces[piece].slot;
+            bool on = l.PieceIn(slot) == piece;
             r.gameObject.SetActive(on);
-            if (on) Dress(r, pieces[piece], role, l.ColorIn(pieces[piece].slot));
+            if (on) Dress(r, pieces[piece], role, l.ColorIn(slot), l.ItemIn(slot));
         }
+        LogUnmatched(root, renderers);
         // Skin: the parts under what they're wearing hidden (BodySkin), the rest tinted.
         Color skin = skinTones.Evaluate(l.skin / 255f);
         BodyPart covered = BodyPart.None;
@@ -470,6 +565,28 @@ public class PlayerBody : NetworkBehaviour
             if (!isSkin) continue;
             TintSkin(r, skin);
         }
+    }
+
+    private static readonly HashSet<GameObject> logged = new();
+
+    // Once per body model: the meshes that aren't clothing (so they're never switched off). Clothing listed
+    // here is named differently from its piece's mesh (the Clothing Set).
+    private void LogUnmatched(GameObject root, Renderer[] renderers)
+    {
+        if (!IsOwner || !logged.Add(root)) return;
+        var names = new List<string>();
+        foreach (var r in renderers)
+            if (PieceOfRenderer(pieces, r, root.transform, out _) < 0) names.Add(r.gameObject.name);
+        var worn = new List<string>();
+        for (int i = 0; i < pieces.Count; i++)
+        {
+            bool found = false;
+            foreach (var r in renderers)
+                if (PieceOfRenderer(pieces, r, root.transform, out var role) == i && role == MeshRole.Main) { found = true; break; }
+            if (!found && !string.IsNullOrEmpty(pieces[i].mesh)) worn.Add(pieces[i].mesh);
+        }
+        Debug.Log($"[PlayerBody] '{root.name}': meshes that aren't clothing (always shown, or skin): {string.Join(", ", names)}" +
+                  (worn.Count > 0 ? $"\n  Clothing pieces with no mesh by that name on this body: {string.Join(", ", worn)}" : ""));
     }
 
     private void TintSkin(Renderer r, Color skin)

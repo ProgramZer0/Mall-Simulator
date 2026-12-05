@@ -181,13 +181,13 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
         var root = model != null ? model : transform;
         foreach (var r in root.GetComponentsInChildren<Renderer>(true))
         {
-            int piece = PlayerBody.PieceOfMesh(clothes, r.gameObject.name, out var role);
+            int piece = PlayerBody.PieceOfRenderer(clothes, r, root, out var role);
             if (piece < 0) continue;
             var slot = clothes[piece].slot;
             int item = d.ItemIn(slot);
             bool on = item != 0 && PlayerBody.ClothingPieceFor(item) == piece;
             r.gameObject.SetActive(on);
-            if (on) PlayerBody.Dress(r, clothes[piece], role, ClothingDesigns.DyeOf(item, d.PaintIn(slot)));
+            if (on) PlayerBody.Dress(r, clothes[piece], role, ClothingDesigns.DyeOf(item, d.PaintIn(slot)), PlayerBody.WornItemId(item));
         }
     }
 }
