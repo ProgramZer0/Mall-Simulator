@@ -794,17 +794,17 @@ public class StoreEditController : NetworkBehaviour
             return;
         }
 
-        if (TryPickBuiltWallFace(ray, out int wallId, out int side))
+        if (TryPickBuiltWallFace(ray, out int wallId, out _))
         {
             Deselect();
-            int kit = editPlot.GetBuiltWallKit(wallId, side);
+            int kit = editPlot.GetBuiltWallKit(wallId);
             if (kit != 0 && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
             {
-                RequestRemoveBuiltWallKitRpc(wallId, side);
-                ShowEditMessage($"{editPlot.GetBuiltWallKitName(wallId, side)} taken down: it's back in a box nearby.");
+                RequestRemoveBuiltWallKitRpc(wallId);
+                ShowEditMessage($"{editPlot.GetBuiltWallKitName(wallId)} taken down: it's back in a box nearby.");
             }
             else if (kit != 0)
-                ShowEditMessage($"This side of the wall is {editPlot.GetBuiltWallKitName(wallId, side)}. Shift+click to take it down (back in a box), or click another wall kit box, then this.");
+                ShowEditMessage($"This wall is {editPlot.GetBuiltWallKitName(wallId)}. Shift+click to take it down (back in a box), or click another wall kit box, then this.");
             // (A plain built wall: nothing to say, so clicks for building and painting aren't talked over.)
             return;
         }
@@ -897,11 +897,11 @@ public class StoreEditController : NetworkBehaviour
             UpdateApplyingPanelKit(def, module, panelIndex);
             return;
         }
-        // One side of a wall built in the store.
-        if (TryPickBuiltWallFace(ray, out int wallId, out int side))
+        // A wall built in the store (the kit goes on both its sides).
+        if (TryPickBuiltWallFace(ray, out int wallId, out _))
         {
             selectedSlot = -1;
-            UpdateApplyingBuiltWallKit(module, wallId, side);
+            UpdateApplyingBuiltWallKit(module, wallId);
             return;
         }
 
@@ -968,17 +968,23 @@ public class StoreEditController : NetworkBehaviour
             : $"{module.DisplayName} put up.");
     }
 
-    // A kit picked and a side of a built wall under the mouse: click to put it up on that side.
-    private void UpdateApplyingBuiltWallKit(WallModule module, int wallId, int side)
+    // A kit picked and a built wall under the mouse: click to put it up (the whole wall, both sides).
+    private void UpdateApplyingBuiltWallKit(WallModule module, int wallId)
     {
         string why = null;
-        int now = editPlot.GetBuiltWallKit(wallId, side);
+        int now = editPlot.GetBuiltWallKit(wallId);
+        bool both = editPlot.TryGetBuiltWallById(wallId, out var w) && w.kitRight == w.kitLeft;
         if (!module.OnStoreWalls) why = $"{module.DisplayName} only goes on the storefront";
-        else if (now == module.ModuleId) why = $"This side is already {module.DisplayName}";
-        kitInfo = why ?? $"Click: put up {module.DisplayName} on this side of the wall (now {editPlot.GetBuiltWallKitName(wallId, side)})";
+        else if (now == module.ModuleId && both) why = $"This wall is already {module.DisplayName}";
+        else
+        {
+            int hung = CountHungOnBuiltWall(wallId, 0) + CountHungOnBuiltWall(wallId, 1);
+            if (hung > 0) why = $"Take the {hung} thing{(hung == 1 ? "" : "s")} hung on this wall off first";
+        }
+        kitInfo = why ?? $"Click: put up {module.DisplayName} on this wall, both sides (now {editPlot.GetBuiltWallKitName(wallId)})";
         if (!Input.GetMouseButtonDown(0) || why != null) return;
-        RequestApplyBuiltWallKitRpc(wallId, side, kitBox.NetworkObjectId);
-        StopApplyingKit(now != 0 && FrontWallKit.TryFindKitItem(now, out _)
+        RequestApplyBuiltWallKitRpc(wallId, kitBox.NetworkObjectId);
+        StopApplyingKit(now != 0 && now != module.ModuleId && FrontWallKit.TryFindKitItem(now, out _)
             ? $"{module.DisplayName} put up. The old wall kit is back in a box nearby."
             : $"{module.DisplayName} put up.");
     }
@@ -1034,6 +1040,28 @@ public class StoreEditController : NetworkBehaviour
             if (item == null || !item.gameObject.activeInHierarchy || item.Opening != null) return;
             Transform t = item.transform;
             if (PlacementCheck.IsHungAgainst(item.Def, t.position, t.rotation, floor, IsWall)) n++;
+        }
+        foreach (var item in localItems) Check(item);
+        foreach (var item in addedItems) Check(item);
+        return n;
+    }
+
+    // Things hung on one side of a built wall (a kit can't go up over them).
+    private int CountHungOnBuiltWall(int wallId, int side)
+    {
+        if (!editPlot.TryGetBuiltWallById(wallId, out var wall)) return 0;
+        bool IsWall(Collider c)
+        {
+            var piece = c.GetComponentInParent<BuiltWallPiece>();
+            return piece != null && piece.Plot == editPlot && piece.WallId == wallId;
+        }
+        float floor = editPlot.FloorHeight;
+        int n = 0;
+        void Check(EditLocalItem item)
+        {
+            if (item == null || !item.gameObject.activeInHierarchy || item.Opening != null) return;
+            Transform t = item.transform;
+            if (wall.SideOf(t.position) == side && PlacementCheck.IsHungAgainst(item.Def, t.position, t.rotation, floor, IsWall)) n++;
         }
         foreach (var item in localItems) Check(item);
         foreach (var item in addedItems) Check(item);
@@ -2976,40 +3004,33 @@ public class StoreEditController : NetworkBehaviour
             plot.ServerQueueBoxOnSave(oldKit.id, 0, panel.transform.position + panel.transform.forward * 0.6f);
     }
 
-    /// <summary>Host: put up a wall kit (from a box in the store) on one side of a wall built in the store.</summary>
+    /// <summary>Host: put up a wall kit (from a box in the store) on a wall built in the store, both sides.</summary>
     [Rpc(SendTo.Server)]
-    private void RequestApplyBuiltWallKitRpc(int wallId, int side, ulong boxId, RpcParams rpcParams = default)
+    private void RequestApplyBuiltWallKitRpc(int wallId, ulong boxId, RpcParams rpcParams = default)
     {
-        if (rpcParams.Receive.SenderClientId != OwnerClientId || MallManager.Instance == null || side < 0 || side > 1) return;
+        if (rpcParams.Receive.SenderClientId != OwnerClientId || MallManager.Instance == null) return;
         var plot = MallManager.Instance.GetPlotEditedBy(OwnerClientId);
         if (plot == null || !plot.TryGetBoxInStore(boxId, out var box) || !plot.TryGetBuiltWallById(wallId, out var wall)) return;
         if (ItemCatalog.Instance == null || !ItemCatalog.Instance.TryGet(box.ContainedItemId, out var def) ||
             !FrontWallKit.TryGetModule(def, out var module) || !module.OnStoreWalls) return;
-        int old = wall.KitOn(side);
-        if (!plot.ServerTrySetBuiltWallKit(wallId, side, module.ModuleId)) return;
+        if (!plot.ServerTrySetBuiltWallKit(wallId, module.ModuleId)) return;
         box.NetworkObject.Despawn(true);
-        if (old != 0)
-        {
-            var gone = wall;
-            gone.kitRight = gone.kitLeft = 0;
-            gone.SetKit(side, (byte)old);
-            plot.ServerReturnWallKits(gone); // (just that side's old kit)
-        }
+        // What was up before goes back in a box (a side already this kit stays put).
+        var gone = wall;
+        if (gone.kitRight == module.ModuleId) gone.kitRight = 0;
+        if (gone.kitLeft == module.ModuleId) gone.kitLeft = 0;
+        plot.ServerReturnWallKits(gone);
     }
 
-    /// <summary>Host: take a wall kit down off one side of a built wall; it goes back in a box nearby.</summary>
+    /// <summary>Host: take the wall kit down off a built wall; it goes back in a box nearby.</summary>
     [Rpc(SendTo.Server)]
-    private void RequestRemoveBuiltWallKitRpc(int wallId, int side, RpcParams rpcParams = default)
+    private void RequestRemoveBuiltWallKitRpc(int wallId, RpcParams rpcParams = default)
     {
-        if (rpcParams.Receive.SenderClientId != OwnerClientId || MallManager.Instance == null || side < 0 || side > 1) return;
+        if (rpcParams.Receive.SenderClientId != OwnerClientId || MallManager.Instance == null) return;
         var plot = MallManager.Instance.GetPlotEditedBy(OwnerClientId);
         if (plot == null || !plot.TryGetBuiltWallById(wallId, out var wall)) return;
-        int old = wall.KitOn(side);
-        if (old == 0 || !plot.ServerTrySetBuiltWallKit(wallId, side, 0)) return;
-        var gone = wall;
-        gone.kitRight = gone.kitLeft = 0;
-        gone.SetKit(side, (byte)old);
-        plot.ServerReturnWallKits(gone);
+        if (wall.kitRight == 0 && wall.kitLeft == 0 || !plot.ServerTrySetBuiltWallKit(wallId, 0)) return;
+        plot.ServerReturnWallKits(wall);
     }
 
     /// <summary>Host: take a wall kit down off one of the store's walls; it goes back in a box nearby.</summary>

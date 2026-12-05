@@ -538,7 +538,25 @@ public class CuttableWall : MonoBehaviour
     private void Build()
     {
         BuildCut();
+        ApplyHidden();
         Recut?.Invoke();
+    }
+
+    private bool hidden;
+
+    /// <summary>Don't draw it (something else shows the wall: a wall kit on both faces). It still cuts and collides.</summary>
+    public void SetHidden(bool hide)
+    {
+        hidden = hide;
+        ApplyHidden();
+    }
+
+    private void ApplyHidden()
+    {
+        if (!hidden) return;
+        if (originalRenderer == null) originalRenderer = GetComponent<Renderer>();
+        if (originalRenderer != null) originalRenderer.enabled = false;
+        if (cut != null) foreach (var r in cut.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
     }
 
     private void BuildCut()

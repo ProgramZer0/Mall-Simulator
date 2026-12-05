@@ -856,19 +856,19 @@ public class StorePlot : NetworkBehaviour
         return id;
     }
 
-    /* ---- wall kits on built walls (each face its own) ---- */
+    /* ---- wall kits on built walls (a kit replaces the whole wall: both faces) ---- */
 
-    /// <summary>The kit on one face of a built wall (side 0: right of a to b, 1: left), 0 = plain.</summary>
-    public int GetBuiltWallKit(int id, int side) => TryGetBuiltWallById(id, out var w) ? w.KitOn(side) : 0;
+    /// <summary>The kit on a built wall, 0 = plain. (Both faces get it; kept per face in the data.)</summary>
+    public int GetBuiltWallKit(int id) => TryGetBuiltWallById(id, out var w) ? (w.kitRight != 0 ? w.kitRight : w.kitLeft) : 0;
 
-    public string GetBuiltWallKitName(int id, int side)
+    public string GetBuiltWallKitName(int id)
     {
-        int kit = GetBuiltWallKit(id, side);
+        int kit = GetBuiltWallKit(id);
         return kit != 0 && FrontWallCatalog.TryGet(kit, out var m) ? m.DisplayName : "plain wall";
     }
 
-    /// <summary>Host: put a kit up on one face of a built wall (0: take it down). False if nothing changed.</summary>
-    public bool ServerTrySetBuiltWallKit(int id, int side, int moduleId)
+    /// <summary>Host: put a kit up on a built wall, both faces (0: take it down). False if nothing changed.</summary>
+    public bool ServerTrySetBuiltWallKit(int id, int moduleId)
     {
         if (!IsServer || moduleId < 0 || moduleId > 255) return false;
         if (moduleId != 0 && (!FrontWallCatalog.TryGet(moduleId, out var m) || !m.OnStoreWalls)) return false;
@@ -876,21 +876,22 @@ public class StorePlot : NetworkBehaviour
         {
             if (builtWalls[i].id != id) continue;
             var w = builtWalls[i];
-            if (w.KitOn(side) == moduleId) return false;
-            w.SetKit(side, (byte)moduleId);
+            if (w.kitRight == moduleId && w.kitLeft == moduleId) return false;
+            w.kitRight = w.kitLeft = (byte)moduleId;
             builtWalls[i] = w;
             return true;
         }
         return false;
     }
 
-    /// <summary>Host: the kits on a wall that's coming down go back in boxes, beside it.</summary>
+    /// <summary>Host: the kit(s) on a built wall go back in boxes beside it (one box for a kit on both faces).</summary>
     public void ServerReturnWallKits(BuiltWall w)
     {
         if (!IsServer) return;
         for (int side = 0; side < 2; side++)
         {
             int kit = w.KitOn(side);
+            if (side == 1 && kit == w.kitRight) continue; // (the same kit: one box)
             if (kit != 0 && FrontWallKit.TryFindKitItem(kit, out var item))
                 ServerQueueBoxOnSave(item.id, 0, BuiltWallFaceMiddle(w, side, 0.6f));
         }
@@ -1062,6 +1063,8 @@ public class StorePlot : NetworkBehaviour
             {
                 var kits = go.AddComponent<BuiltWallKits>();
                 kits.Set(this, w, cuttable);
+                // Kitted on both faces, the kit is the wall: its own box isn't drawn (it's still what you hit).
+                cuttable.SetHidden(w.kitRight != 0 && w.kitLeft != 0);
             }
         }
         PlaceWallPosts(settings);
@@ -1156,9 +1159,12 @@ public class StorePlot : NetworkBehaviour
                 holes.Add(Rect.MinMaxRect(Mathf.Min(u0, u1), Mathf.Min(p0.y, p1.y), Mathf.Max(u0, u1), Mathf.Max(p0.y, p1.y)));
             }
         var root = BuildKitRow(prefab, back, facing, -length * 0.5f, length * 0.5f, w.height, holes,
-                               cuttable != null ? cuttable.gameObject.layer : 0, $"{prefab.name} ({displayName} built wall {w.id} {(side == 0 ? "right" : "left")})");
+                               cuttable != null ? cuttable.gameObject.layer : 0, $"{prefab.name} ({displayName} built wall {w.id} {(side == 0 ? "right" : "left")})",
+                               settings.Thickness * 0.5f);
         if (root == null) return null;
-        foreach (var c in root.GetComponentsInChildren<Collider>(true)) Destroy(c);
+        // Its colliders go (the wall's box is what you hit), but not its No Place Areas (wall items keep off those).
+        foreach (var c in root.GetComponentsInChildren<Collider>(true))
+            if (!c.TryGetComponent<NoPlaceArea>(out _)) Destroy(c);
         foreach (var r in root.GetComponentsInChildren<Renderer>(true)) PaintPalette.Apply(r, -1, w.paint);
         return root;
     }
@@ -1753,7 +1759,7 @@ public class StorePlot : NetworkBehaviour
     // scaled to the height, sunk into the wall by the kit's Store Wall Depth, cut around Holes (x along, y world
     // height) with linings. Unparented, on Layer.
     private GameObject BuildKitRow(WallModule prefab, Vector3 back, Quaternion facing, float uMin, float uMax, float height,
-                                   List<Rect> holes, int layer, string name)
+                                   List<Rect> holes, int layer, string name, float maxDepth = 0f)
     {
         Vector3 along = facing * Vector3.right;
         float floorY = back.y - height * 0.5f;
@@ -1785,6 +1791,9 @@ public class StorePlot : NetworkBehaviour
         Vector3 localAlong = first.transform.InverseTransformDirection(along);
         Vector3 localUp = first.transform.InverseTransformDirection(Vector3.up);
         int axis = Biggest(localAlong), upAxis = Biggest(localUp);
+        int thickAxis = 3 - axis - upAxis; // (the one left: out of the wall)
+        if (thickAxis < 0 || thickAxis > 2 || thickAxis == axis || thickAxis == upAxis)
+            thickAxis = Biggest(first.transform.InverseTransformDirection(facing * Vector3.forward));
 
         var root = new GameObject(name);
         root.transform.SetPositionAndRotation(back, facing);
@@ -1800,16 +1809,30 @@ public class StorePlot : NetworkBehaviour
             scale[axis] *= squeeze;
             if (!even && upAxis != axis) scale[upAxis] *= heightScale;
             copy.transform.localScale = scale;
+            if (maxDepth > 0f)
+            {
+                // Inside the wall (a built wall's half of its thickness): made thinner if it's deeper than that.
+                float depth = WallModule.GeometryBoundsIn(copy, back, facing).size.z;
+                if (depth > maxDepth && thickAxis != axis && thickAxis != upAxis)
+                {
+                    scale[thickAxis] *= maxDepth / depth;
+                    copy.transform.localScale = scale;
+                }
+            }
             // In place: centered on its stretch of the wall, standing on the floor, sunk into the wall by its Store
             // Wall Depth (0.5: centered on the wall's face, so it doesn't stick out into the store as much).
             Bounds b = WallModule.GeometryBoundsIn(copy, back, facing);
-            Vector3 want = new(middle - length * 0.5f + (i + 0.5f) * step, 0f, b.size.z * (0.5f - prefab.StoreWallDepth));
+            // (Fitted in the wall: its front a millimeter out from the wall's face, the rest inside.)
+            float z = maxDepth > 0f ? 0.001f - b.size.z * 0.5f : b.size.z * (0.5f - prefab.StoreWallDepth);
+            Vector3 want = new(middle - length * 0.5f + (i + 0.5f) * step, 0f, z);
             Vector3 have = b.center;
             Vector3 bottomNow = new(have.x, have.y - b.size.y * 0.5f, have.z);
             Vector3 bottomWant = new(want.x, -height * 0.5f, want.z);
             copy.transform.position += facing * (bottomWant - bottomNow);
             copy.transform.SetParent(root.transform, true);
-            foreach (var t in copy.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
+            // (No Place Areas stay on Ignore Raycast: they keep wall items off without being a wall to hang on.)
+            foreach (var t in copy.GetComponentsInChildren<Transform>(true))
+                if (!t.TryGetComponent<NoPlaceArea>(out _)) t.gameObject.layer = layer;
         }
         if (holes.Count > 0)
         {
