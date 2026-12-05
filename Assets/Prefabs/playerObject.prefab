@@ -979,7 +979,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -6641938711269587848, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
       propertyPath: m_Name
-      value: Jeansmetal
+      value: Pantsmetal
       objectReference: {fileID: 0}
     - target: {fileID: -6297675124743723268, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
       propertyPath: m_Layer
@@ -1195,7 +1195,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1222348550683569081, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
       propertyPath: m_Name
-      value: JeansTrim
+      value: PantsTrim
       objectReference: {fileID: 0}
     - target: {fileID: 1320446627967450289, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
@@ -1355,7 +1355,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 7faece0c78cc74940a04084e8c2ee582, type: 2}
     - target: {fileID: 8228481481743427302, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
       propertyPath: m_Name
-      value: Jeans
+      value: Pants
       objectReference: {fileID: 0}
     - target: {fileID: 8228481481743427302, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
       propertyPath: m_Layer
