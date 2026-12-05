@@ -50,6 +50,10 @@ public class WallModule : MonoBehaviour
     [Tooltip("(Store walls.) Scale each tile evenly to the wall's height (wider and thicker too, so posts and planks " +
              "keep their shape), then fit as many as there's room for. Off: only stretched taller, keeping its width.")]
     [SerializeField] private bool storeWallScaleEvenly;
+    [Tooltip("Walls built in a store with this kit on them: a post put where they bend or join another wall, and at " +
+             "their open ends, covering the seam (a model standing on its pivot or bottom; stretched to the wall's " +
+             "height, its width and depth kept). Empty: no posts.")]
+    [SerializeField] private GameObject storeWallPost;
 
     public int ModuleId => moduleId;
     public string DisplayName => displayName;
@@ -63,6 +67,7 @@ public class WallModule : MonoBehaviour
     public bool OnStoreWalls => onStoreWalls;
     public float StoreWallDepth => storeWallDepth;
     public bool StoreWallScaleEvenly => storeWallScaleEvenly;
+    public GameObject StoreWallPost => storeWallPost;
 
     /// <summary>
     /// Make a store's plain storefront wall (a CuttableWall in its Storefront Walls) a section front wall

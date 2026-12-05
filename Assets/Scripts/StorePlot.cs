@@ -1064,6 +1064,66 @@ public class StorePlot : NetworkBehaviour
                 kits.Set(this, w, cuttable);
             }
         }
+        PlaceWallPosts(settings);
+    }
+
+    // Posts where built walls with kits end: at each bend or joint, and at open ends, one post (the kit's Store
+    // Wall Post). Where several walls meet, the oldest kitted wall's kit picks the post.
+    private void PlaceWallPosts(BuiltWallSettings settings)
+    {
+        var ends = new List<(Vector3 p, BuiltWall w, bool atA)>();
+        foreach (var w in builtWalls.Each())
+        {
+            ends.Add((w.a, w, true));
+            ends.Add((w.b, w, false));
+        }
+        var done = new bool[ends.Count];
+        for (int i = 0; i < ends.Count; i++)
+        {
+            if (done[i]) continue;
+            // Every wall end at this spot.
+            BuiltWall? pick = null;
+            WallModule post = null;
+            bool pickAtA = false;
+            for (int j = i; j < ends.Count; j++)
+            {
+                if (done[j] || Flat(ends[j].p - ends[i].p, false).sqrMagnitude > 0.0004f) continue;
+                done[j] = true;
+                var w = ends[j].w;
+                if (pick.HasValue && pick.Value.id < w.id) continue;
+                WallModule m = null;
+                for (int side = 0; side < 2 && m == null; side++)
+                    if (w.KitOn(side) != 0 && FrontWallCatalog.TryGet(w.KitOn(side), out var k) && k.StoreWallPost != null) m = k;
+                if (m == null) continue;
+                pick = w;
+                post = m;
+                pickAtA = ends[j].atA;
+            }
+            if (!pick.HasValue) continue;
+            var pw = pick.Value;
+            Vector3 dir = Flat(pickAtA ? pw.b - pw.a : pw.a - pw.b); // into the wall from this end
+            if (dir == Vector3.zero) continue;
+            var go = Instantiate(post.StoreWallPost, ends[i].p, Quaternion.LookRotation(dir, Vector3.up), builtWallRoot);
+            go.name = $"Wall Post ({post.DisplayName})";
+            foreach (var c in go.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            // Stretched to the wall's height, standing on the floor at the end.
+            var renderers = go.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) continue;
+            Bounds b = renderers[0].bounds;
+            foreach (var r in renderers) b.Encapsulate(r.bounds);
+            if (b.size.y > 1e-3f)
+            {
+                var s = go.transform.localScale;
+                s.y *= pw.height / b.size.y;
+                go.transform.localScale = s;
+                b = renderers[0].bounds;
+                foreach (var r in renderers) b.Encapsulate(r.bounds);
+            }
+            Vector3 at = ends[i].p;
+            go.transform.position += new Vector3(at.x - b.center.x, at.y - b.min.y, at.z - b.center.z);
+            foreach (var r in renderers) PaintPalette.Apply(r, -1, pw.paint);
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = builtWallRoot.gameObject.layer;
+        }
     }
 
     /// <summary>
