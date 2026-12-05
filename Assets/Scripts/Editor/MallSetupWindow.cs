@@ -500,6 +500,13 @@ public class MallSetupWindow : EditorWindow
         }
         foreach (var n in Object.FindObjectsByType<NoPlaceArea>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             foreach (var c in n.GetComponentsInChildren<Collider>(true)) set.Add(c);
+        // Wall panels (and kits over them) are dressing in front of the walls, not the walls: areas go past them
+        // to the wall itself. (A panel on a segment wall is under that wall, so it counted as the wall, and only its
+        // own thin box was measured: the segment's area stopped just past the panel, not through the wall.)
+        foreach (var p in Object.FindObjectsByType<StoreWallPanel>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var c in p.GetComponentsInChildren<Collider>(true)) set.Add(c);
+        foreach (var k in Object.FindObjectsByType<WallKitRow>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var c in k.GetComponentsInChildren<Collider>(true)) set.Add(c);
         return set;
     }
 
