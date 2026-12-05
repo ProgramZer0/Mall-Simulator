@@ -95,6 +95,26 @@ public class StoreEditIsolation : MonoBehaviour
             r.forceRenderingOff = true;
             hidden.Add(r);
         }
+        HideKitsFromBehind();
+    }
+
+    // Wall kits over the store's wall panels: like the panels (just a face), not drawn when the camera's
+    // behind them (outside the store, looking in), so the near walls don't block the view.
+    private void HideKitsFromBehind()
+    {
+        Vector3 eye = cam.transform.position;
+        foreach (var row in WallKitRow.All)
+        {
+            if (row == null || row.Panel == null || row.Panel.Plot != Plot) continue;
+            var t = row.transform; // (its forward looks into the store)
+            if (Vector3.Dot(eye - t.position, t.forward) >= 0f) continue;
+            foreach (var r in row.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || r.forceRenderingOff) continue;
+                r.forceRenderingOff = true;
+                hidden.Add(r);
+            }
+        }
     }
 
     /* What to hide is kept up to date a little at a time, so a full mall (tens of thousands of
