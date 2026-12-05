@@ -187,7 +187,7 @@ public class PlayerBody : NetworkBehaviour
         if (itemMaterials.TryGetValue(id, out var m)) return m;
         var model = StockContainer.GetStockedPrefab(id, false);
         if (model == null) model = StockContainer.GetStockedPrefab(id, true);
-        if (model == null && ItemCatalog.Instance.TryGet(id, out var bare) && !StockContainer.IsStockCrate(id)) model = bare.worldNetworkPrefab;
+        if (model == null && ItemCatalog.Instance.TryGet(id, out var bare) && !StockContainer.IsStockCrate(id)) model = bare.worldNetworkPrefab != null ? bare.worldNetworkPrefab.gameObject : null;
         float best = -1f;
         if (model != null)
             foreach (var r in model.GetComponentsInChildren<Renderer>(true))
