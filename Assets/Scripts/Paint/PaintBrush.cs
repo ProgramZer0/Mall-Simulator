@@ -163,6 +163,7 @@ public class PaintBrush : NetworkBehaviour
     private int previewZone;
     private int previewWallId;
     private byte previewColor;
+    private int previewModule;
 
     // Show what's under the brush in the brush's color; put it back once the brush moves off it.
     // After a click it stays in the new color until the host's change arrives, so nothing flickers.
@@ -170,7 +171,7 @@ public class PaintBrush : NetworkBehaviour
     {
         Object obj = targetKind == Kind.Item ? targetItem : targetKind == Kind.Wall ? targetObject : null;
         bool same = targetKind == previewKind && obj == previewObject && targetPlot == previewPlot &&
-                    targetZone == previewZone && color == previewColor &&
+                    targetZone == previewZone && targetModule == previewModule && color == previewColor &&
                     (targetKind != Kind.Wall || targetWall.id == previewWallId);
         if (same) return;
 
@@ -180,6 +181,7 @@ public class PaintBrush : NetworkBehaviour
         previewObject = obj;
         previewPlot = targetPlot;
         previewZone = targetZone;
+        previewModule = targetModule;
         previewWallId = targetWall.id;
         previewColor = color;
 
@@ -194,7 +196,7 @@ public class PaintBrush : NetworkBehaviour
                 break;
             case Kind.Front: targetPlot.PreviewFrontPaint(targetModule, targetZone, color); break;
             case Kind.Floor: targetPlot.PreviewFloorPaint(color); break;
-            case Kind.Panel: targetPlot.PreviewWallPanelPaint(targetZone, color); break;
+            case Kind.Panel: targetPlot.PreviewWallPanelPaint(targetZone, color, targetModule); break;
         }
     }
 
@@ -367,12 +369,15 @@ public class PaintBrush : NetworkBehaviour
             }
             else if (panel != null && panel.Plot == plot && panel.Index >= 0)
             {
+                // (targetModule: which paint part of its kit; 0 the wall's own color, the rest on their own.)
                 targetKind = Kind.Panel;
                 targetZone = panel.Index;
+                targetModule = plot.KitPartAt(panel, t, hit.point, out string kitPart);
                 targetObject = panel.gameObject;
-                current = plot.GetWallPanelPaint(panel.Index);
+                current = targetModule == 0 ? plot.GetWallPanelPaint(panel.Index)
+                                            : plot.GetFrontPaint(StorePlot.PanelWall(panel.Index), targetModule);
                 fee = palette.WallFee(panel.Length);
-                what = $"Wall ({panel.Length:0.0} m)";
+                what = kitPart.Length > 0 ? $"Wall ({kitPart})" : $"Wall ({panel.Length:0.0} m)";
             }
             else if (plot.TryGetFrontZoneAt(t, hit.point, out targetModule, out targetZone, out string part))
             {
@@ -448,7 +453,7 @@ public class PaintBrush : NetworkBehaviour
             case Kind.Wall: RequestPaintWallRpc(targetPlot.PlotId, targetWall.id, color); break;
             case Kind.Front: RequestPaintFrontRpc(targetPlot.PlotId, targetModule, targetZone, color); break;
             case Kind.Floor: RequestPaintFloorRpc(targetPlot.PlotId, color); break;
-            case Kind.Panel: RequestPaintPanelRpc(targetPlot.PlotId, targetZone, color); break;
+            case Kind.Panel: RequestPaintPanelRpc(targetPlot.PlotId, targetZone, targetModule, color); break;
         }
     }
 
@@ -521,16 +526,19 @@ public class PaintBrush : NetworkBehaviour
     }
 
     [Rpc(SendTo.Server)]
-    private void RequestPaintPanelRpc(int plotId, int index, byte paint, RpcParams rpcParams = default)
+    private void RequestPaintPanelRpc(int plotId, int index, int part, byte paint, RpcParams rpcParams = default)
     {
         if (MallManager.Instance == null || !MallManager.Instance.TryGetPlot(plotId, out var plot)) { DLog($"Host: store {plotId} not found."); return; }
         if (!plot.TryGetWallPanel(index, out var panel)) { DLog($"Host: wall panel {index} not found."); return; }
-        if (plot.GetWallPanelPaint(index) == paint) { DLog($"Host: wall panel {index} is already {PaintPalette.NameOf(paint)}."); return; }
+        if (part < 0 || part >= 0xFF) return;
+        byte now = part == 0 ? plot.GetWallPanelPaint(index) : plot.GetFrontPaint(StorePlot.PanelWall(index), part);
+        if (now == paint) { DLog($"Host: wall panel {index} (part {part}) is already {PaintPalette.NameOf(paint)}."); return; }
         if (!ServerCanPaint(rpcParams, plot, paint, panel.transform.position, out var palette, panel.Length * 0.5f)) return;
         if (!ColorRules.AllowsPlain(paint, Team, out string why)) { DLog($"Host: not allowed: {why}."); return; }
         if (!ServerPay(palette.WallFee(panel.Length))) { DLog("Host: can't pay."); return; }
-        plot.ServerPaintWallPanel(index, paint);
-        DLog($"Host: painted wall panel {index} {PaintPalette.NameOf(paint)}.");
+        if (part == 0) plot.ServerPaintWallPanel(index, paint);
+        else plot.ServerPaintFront(StorePlot.PanelWall(index), part, paint); // a kit part: kept with the storefront's
+        DLog($"Host: painted wall panel {index} (part {part}) {PaintPalette.NameOf(paint)}.");
     }
 
     // The sender is this player, the store is theirs (and not being edited), the color is real, and
