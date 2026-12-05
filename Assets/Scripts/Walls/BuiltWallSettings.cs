@@ -10,10 +10,22 @@ public struct BuiltWall : INetworkSerializeByMemcpy, IEquatable<BuiltWall>
     public Vector3 b;     // end, on the floor
     public float height;  // meters
     public byte paint;    // PaintPalette color id (0 = the wall material's own color)
+    // Wall kits (WallModule ids, 0 = plain) on each face: Right is the side to the right walking from a to b.
+    public byte kitRight, kitLeft;
 
     public float Length => Vector3.Distance(a, b);
 
-    public bool Equals(BuiltWall o) => id == o.id && a == o.a && b == o.b && height == o.height && paint == o.paint;
+    public byte KitOn(int side) => side == 0 ? kitRight : kitLeft;
+    public void SetKit(int side, byte id) { if (side == 0) kitRight = id; else kitLeft = id; }
+    /// <summary>Which side a world point is on (0 = right of a to b, 1 = left).</summary>
+    public int SideOf(Vector3 p)
+    {
+        Vector3 d = b - a, q = p - a;
+        return d.x * q.z - d.z * q.x > 0f ? 1 : 0; // (Cross(up, d) is d turned right: (d.z, -d.x))
+    }
+
+    public bool Equals(BuiltWall o) => id == o.id && a == o.a && b == o.b && height == o.height && paint == o.paint &&
+                                       kitRight == o.kitRight && kitLeft == o.kitLeft;
     public override bool Equals(object obj) => obj is BuiltWall o && Equals(o);
     public override int GetHashCode() => id;
 }

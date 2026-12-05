@@ -761,14 +761,21 @@ public class StorePlot : NetworkBehaviour
     public int ServerBuildPlannedWall(WallPlan plan, float height)
     {
         if (!IsServer) return 0;
-        // Joined walls keep the first one's paint.
-        byte paint = 0;
+        // Joined walls keep the first one's paint and wall kits (the others' kits go back in boxes).
+        byte paint = 0, kitRight = 0, kitLeft = 0;
         bool first = true;
+        Vector3 dir = Flat(plan.b - plan.a);
         foreach (int id in plan.joins)
         {
-            if (ServerRemoveWall(id, out var old) && first) { paint = old.paint; first = false; }
+            if (!ServerRemoveWall(id, out var old)) continue;
+            if (!first) { ServerReturnWallKits(old); continue; }
+            first = false;
+            paint = old.paint;
+            bool same = Vector3.Dot(Flat(old.b - old.a), dir) >= 0f; // drawn the other way: its sides swap
+            kitRight = same ? old.kitRight : old.kitLeft;
+            kitLeft = same ? old.kitLeft : old.kitRight;
         }
-        return ServerAddWall(plan.a, plan.b, height, paint);
+        return ServerAddWall(plan.a, plan.b, height, paint, kitRight, kitLeft);
     }
 
     /// <summary>
@@ -841,12 +848,62 @@ public class StorePlot : NetworkBehaviour
     public bool IsInsideOrNear(Vector3 worldPoint, float reach) => Contains(worldPoint) || DistanceToSpace(worldPoint) <= reach;
 
     /// <summary>Server: add a wall (checks done by the caller). Returns its id.</summary>
-    public int ServerAddWall(Vector3 a, Vector3 b, float height, byte paint = 0)
+    public int ServerAddWall(Vector3 a, Vector3 b, float height, byte paint = 0, byte kitRight = 0, byte kitLeft = 0)
     {
         if (!IsServer) return 0;
         int id = nextWallId++;
-        builtWalls.Add(new BuiltWall { id = id, a = a, b = b, height = height, paint = paint });
+        builtWalls.Add(new BuiltWall { id = id, a = a, b = b, height = height, paint = paint, kitRight = kitRight, kitLeft = kitLeft });
         return id;
+    }
+
+    /* ---- wall kits on built walls (each face its own) ---- */
+
+    /// <summary>The kit on one face of a built wall (side 0: right of a to b, 1: left), 0 = plain.</summary>
+    public int GetBuiltWallKit(int id, int side) => TryGetBuiltWallById(id, out var w) ? w.KitOn(side) : 0;
+
+    public string GetBuiltWallKitName(int id, int side)
+    {
+        int kit = GetBuiltWallKit(id, side);
+        return kit != 0 && FrontWallCatalog.TryGet(kit, out var m) ? m.DisplayName : "plain wall";
+    }
+
+    /// <summary>Host: put a kit up on one face of a built wall (0: take it down). False if nothing changed.</summary>
+    public bool ServerTrySetBuiltWallKit(int id, int side, int moduleId)
+    {
+        if (!IsServer || moduleId < 0 || moduleId > 255) return false;
+        if (moduleId != 0 && (!FrontWallCatalog.TryGet(moduleId, out var m) || !m.OnStoreWalls)) return false;
+        for (int i = 0; i < builtWalls.Count; i++)
+        {
+            if (builtWalls[i].id != id) continue;
+            var w = builtWalls[i];
+            if (w.KitOn(side) == moduleId) return false;
+            w.SetKit(side, (byte)moduleId);
+            builtWalls[i] = w;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Host: the kits on a wall that's coming down go back in boxes, beside it.</summary>
+    public void ServerReturnWallKits(BuiltWall w)
+    {
+        if (!IsServer) return;
+        for (int side = 0; side < 2; side++)
+        {
+            int kit = w.KitOn(side);
+            if (kit != 0 && FrontWallKit.TryFindKitItem(kit, out var item))
+                ServerQueueBoxOnSave(item.id, 0, BuiltWallFaceMiddle(w, side, 0.6f));
+        }
+    }
+
+    // A point beside the middle of a built wall's face (out from it by Out meters), on the floor.
+    private static Vector3 BuiltWallFaceMiddle(BuiltWall w, int side, float outward)
+    {
+        Vector3 d = Flat(w.b - w.a);
+        Vector3 right = new(d.z, 0f, -d.x);
+        var settings = BuiltWallSettings.Instance;
+        float half = settings != null ? settings.Thickness * 0.5f : 0.075f;
+        return (w.a + w.b) * 0.5f + right * ((side == 0 ? 1f : -1f) * (half + outward));
     }
 
     /// <summary>Server: paint a built wall. False if there's no such wall.</summary>
@@ -949,8 +1006,10 @@ public class StorePlot : NetworkBehaviour
             if (!ServerRemoveWall(span.wall.id, out var w)) continue;
             bool half = w.height < BuiltWallFullHeight - 0.01f;
             Vector3 d = Flat(w.b - w.a);
-            if (span.from > 0f) ServerAddWall(w.a, w.a + d * span.from, w.height, w.paint);
-            if (span.to < w.Length) ServerAddWall(w.a + d * span.to, w.b, w.height, w.paint);
+            // What's left keeps its kits; a wall taken away whole gives its kits back.
+            if (span.from > 0f) ServerAddWall(w.a, w.a + d * span.from, w.height, w.paint, w.kitRight, w.kitLeft);
+            if (span.to < w.Length) ServerAddWall(w.a + d * span.to, w.b, w.height, w.paint, w.kitRight, w.kitLeft);
+            if (span.from <= 0f && span.to >= w.Length) ServerReturnWallKits(w);
             meters += span.Length;
             refund += settings.GetRefund(span.Length, half);
         }
@@ -998,7 +1057,50 @@ public class StorePlot : NetworkBehaviour
             cuttable.Plot = this;
             cuttable.SetEndSlopes(mitreA ? slopeA : 0f, mitreB ? slopeB : 0f);
             cuttable.SetPaint(w.paint);
+            // Wall kits on its faces: built now, and again whenever windows or doors cut it.
+            if (w.kitRight != 0 || w.kitLeft != 0)
+            {
+                var kits = go.AddComponent<BuiltWallKits>();
+                kits.Set(this, w, cuttable);
+            }
         }
+    }
+
+    /// <summary>
+    /// A wall kit along one face of a built wall: like a store wall's (BuildKitRow), the face's whole length,
+    /// cut around its windows and doors. No colliders: the wall itself is still what you bump into, hang
+    /// things on and put windows in.
+    /// </summary>
+    public GameObject BuildBuiltWallKit(BuiltWall w, int side, CuttableWall cuttable)
+    {
+        int id = w.KitOn(side);
+        var settings = BuiltWallSettings.Instance;
+        if (id == 0 || settings == null || !FrontWallCatalog.TryGet(id, out var prefab)) return null;
+        Vector3 d = Flat(w.b - w.a);
+        if (d == Vector3.zero) return null;
+        Vector3 outward = new Vector3(d.z, 0f, -d.x) * (side == 0 ? 1f : -1f);
+        Quaternion facing = Quaternion.LookRotation(outward, Vector3.up);
+        Vector3 along = facing * Vector3.right;
+        float floorY = (w.a.y + w.b.y) * 0.5f;
+        Vector3 back = (w.a + w.b) * 0.5f + outward * (settings.Thickness * 0.5f);
+        back.y = floorY + w.height * 0.5f;
+        float length = w.Length;
+
+        // Its openings, in the kit's wall space (x along from the middle, y world height).
+        var holes = new List<Rect>();
+        if (cuttable != null)
+            foreach (var h in cuttable.Openings)
+            {
+                Vector3 p0 = cuttable.FromWall(h.xMin, h.yMin), p1 = cuttable.FromWall(h.xMax, h.yMax);
+                float u0 = Vector3.Dot(p0 - back, along), u1 = Vector3.Dot(p1 - back, along);
+                holes.Add(Rect.MinMaxRect(Mathf.Min(u0, u1), Mathf.Min(p0.y, p1.y), Mathf.Max(u0, u1), Mathf.Max(p0.y, p1.y)));
+            }
+        var root = BuildKitRow(prefab, back, facing, -length * 0.5f, length * 0.5f, w.height, holes,
+                               cuttable != null ? cuttable.gameObject.layer : 0, $"{prefab.name} ({displayName} built wall {w.id} {(side == 0 ? "right" : "left")})");
+        if (root == null) return null;
+        foreach (var c in root.GetComponentsInChildren<Collider>(true)) Destroy(c);
+        foreach (var r in root.GetComponentsInChildren<Renderer>(true)) PaintPalette.Apply(r, -1, w.paint);
+        return root;
     }
 
     /// <summary>
@@ -1562,6 +1664,39 @@ public class StorePlot : NetworkBehaviour
             float stripBottom = f.transform.position.y - Mathf.Abs(f.transform.lossyScale.y) * 0.5f;
             holes.Add(Rect.MinMaxRect(u - half, floorY - 5f, u + half, stripBottom));
         }
+        var root = BuildKitRow(prefab, back, facing, uMin, uMax, height, holes, panel.gameObject.layer,
+                               $"{prefab.name} ({displayName} wall {panel.Index})");
+        if (root == null) return null;
+        root.transform.SetParent(pt.parent, true);
+        if (root.GetComponentsInChildren<Collider>(true).Length == 0)
+        {
+            // A box per stretch of the wall (this panel, the rest of its wall, the strips over its doors): not one
+            // over everything, which would close the doors.
+            Bounds all = WallModule.GeometryBoundsIn(root, back, facing);
+            var parts = new List<StoreWallPanel> { panel };
+            foreach (var f in panel.Followers) if (f != null && panel.InLine(f)) parts.Add(f);
+            foreach (var part in parts)
+            {
+                var box = root.AddComponent<BoxCollider>();
+                Vector3 c = root.transform.InverseTransformPoint(part.transform.position);
+                Vector3 sz = part.transform.lossyScale;
+                box.center = new Vector3(c.x, c.y, all.center.z);
+                box.size = new Vector3(Mathf.Abs(sz.x), Mathf.Abs(sz.y), Mathf.Max(0.02f, all.size.z));
+            }
+            root.layer = panel.gameObject.layer;
+        }
+        return root;
+    }
+
+    // A kit tiled along a wall's face from U Min to U Max (meters along it from Back, the face's middle at half
+    // Height; Facing looks out of the face): as many tiles as fit (each squeezed a little to fill the length),
+    // scaled to the height, sunk into the wall by the kit's Store Wall Depth, cut around Holes (x along, y world
+    // height) with linings. Unparented, on Layer.
+    private GameObject BuildKitRow(WallModule prefab, Vector3 back, Quaternion facing, float uMin, float uMax, float height,
+                                   List<Rect> holes, int layer, string name)
+    {
+        Vector3 along = facing * Vector3.right;
+        float floorY = back.y - height * 0.5f;
         float length = uMax - uMin, middle = (uMin + uMax) * 0.5f;
         Vector2 ToWall(Vector3 world) => new(Vector3.Dot(world - back, along), world.y);
 
@@ -1591,10 +1726,9 @@ public class StorePlot : NetworkBehaviour
         Vector3 localUp = first.transform.InverseTransformDirection(Vector3.up);
         int axis = Biggest(localAlong), upAxis = Biggest(localUp);
 
-        var root = new GameObject($"{prefab.name} ({displayName} wall {panel.Index})");
+        var root = new GameObject(name);
         root.transform.SetPositionAndRotation(back, facing);
-        root.transform.SetParent(pt.parent, true);
-        int layer = panel.gameObject.layer;
+        root.layer = layer;
         for (int i = 0; i < count; i++)
         {
             var copy = i == 0 ? first : MakeModuleCopy(prefab, back, rot);
@@ -1624,23 +1758,6 @@ public class StorePlot : NetworkBehaviour
             Physics.SyncTransforms();
             foreach (Transform child in root.transform) CutOpenings(child.gameObject, holes, ToWall);
             FrameOpenings(root, holes, back, facing, floorY);
-        }
-        if (root.GetComponentsInChildren<Collider>(true).Length == 0)
-        {
-            // A box per stretch of the wall (this panel, the rest of its wall, the strips over its doors): not one
-            // over everything, which would close the doors.
-            Bounds all = WallModule.GeometryBoundsIn(root, back, facing);
-            var parts = new List<StoreWallPanel> { panel };
-            foreach (var f in panel.Followers) if (f != null && panel.InLine(f)) parts.Add(f);
-            foreach (var part in parts)
-            {
-                var box = root.AddComponent<BoxCollider>();
-                Vector3 c = root.transform.InverseTransformPoint(part.transform.position);
-                Vector3 sz = part.transform.lossyScale;
-                box.center = new Vector3(c.x, c.y, all.center.z);
-                box.size = new Vector3(Mathf.Abs(sz.x), Mathf.Abs(sz.y), Mathf.Max(0.02f, all.size.z));
-            }
-            root.layer = layer;
         }
         return root;
     }
