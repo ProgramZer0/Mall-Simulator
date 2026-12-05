@@ -2,7 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// One wall of a store's own room (the walls the mall model gives it, not ones built in edit mode): a thin
-/// box just in front of the model's wall, painted with the brush on its own (each panel its own color, synced
+/// box just in front of the model's wall, drawn as just its front face (the one into the store: from behind,
+/// outside the store or looking in from edit mode, it's see-through; its collider is still the whole box), painted with the brush on its own (each panel its own color, synced
 /// by the store). Hang things on it like any wall (it's on the walls layer).
 ///
 /// Made by Tools > Mall Sim > Stores > Make Wall Panels (rays out from the store's floor space find the walls;
@@ -37,6 +38,8 @@ public class StoreWallPanel : MonoBehaviour
     private void Awake()
     {
         if (paintWith != null && paintWith != this) paintWith.followers.Add(this);
+        // Just a face: the box's front (into the store), so from behind it's see-through.
+        if (TryGetComponent<MeshFilter>(out var mf)) mf.sharedMesh = TiledFace(transform.lossyScale, textureMeters);
     }
 
     /// <summary>The panel that's painted (itself, or the one it's painted with).</summary>
@@ -53,8 +56,16 @@ public class StoreWallPanel : MonoBehaviour
         mf.sharedMesh = TiledBox(transform.lossyScale, textureMeters);
     }
 
+    /// <summary>
+    /// Just the front (+Z) face of a unit box, UVs in meters / metersPerTile for a box of this size: seen only
+    /// from in front (from behind it isn't drawn, with the usual back-face culling).
+    /// </summary>
+    public static Mesh TiledFace(Vector3 size, float metersPerTile) => TiledBox(size, metersPerTile, true);
+
     /// <summary>A unit box (like Unity's cube) with its UVs in meters / metersPerTile for a box of this size.</summary>
-    public static Mesh TiledBox(Vector3 size, float metersPerTile)
+    public static Mesh TiledBox(Vector3 size, float metersPerTile) => TiledBox(size, metersPerTile, false);
+
+    private static Mesh TiledBox(Vector3 size, float metersPerTile, bool frontOnly)
     {
         float tm = Mathf.Max(0.01f, metersPerTile);
         size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
@@ -80,12 +91,15 @@ public class StoreWallPanel : MonoBehaviour
             else tris.AddRange(new[] { start, start + 2, start + 1, start, start + 3, start + 2 });
         }
         Face(Vector3.forward, Vector3.left, Vector3.up);
-        Face(Vector3.back, Vector3.right, Vector3.up);
-        Face(Vector3.right, Vector3.forward, Vector3.up);
-        Face(Vector3.left, Vector3.back, Vector3.up);
-        Face(Vector3.up, Vector3.right, Vector3.forward);
-        Face(Vector3.down, Vector3.right, Vector3.back);
-        var mesh = new Mesh { name = "Wall Panel (tiled)" };
+        if (!frontOnly)
+        {
+            Face(Vector3.back, Vector3.right, Vector3.up);
+            Face(Vector3.right, Vector3.forward, Vector3.up);
+            Face(Vector3.left, Vector3.back, Vector3.up);
+            Face(Vector3.up, Vector3.right, Vector3.forward);
+            Face(Vector3.down, Vector3.right, Vector3.back);
+        }
+        var mesh = new Mesh { name = frontOnly ? "Wall Panel Face (tiled)" : "Wall Panel (tiled)" };
         mesh.SetVertices(verts);
         mesh.SetNormals(normals);
         mesh.SetUVs(0, uvs);

@@ -5,6 +5,11 @@ public class WallKitRow : MonoBehaviour
 {
     public StoreWallPanel Panel;
 
+    /// <summary>Every kit row over a store wall panel (for edit mode: hidden from behind, like the panels).</summary>
+    public static readonly System.Collections.Generic.List<WallKitRow> All = new();
+    private void OnEnable() => All.Add(this);
+    private void OnDisable() => All.Remove(this);
+
     /// <summary>The panel under a collider: the panel itself, or a kit row over it.</summary>
     public static StoreWallPanel PanelOf(Transform t)
     {

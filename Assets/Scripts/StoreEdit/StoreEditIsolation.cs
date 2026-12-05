@@ -11,8 +11,6 @@ using UnityEngine.Rendering;
 ///     every remaining pixel outside the store's boxes, cutting walls and floors that cross the
 ///     boundary exactly at the edge. Without that pass, those just show in full.
 ///
-/// The store's plain wall panels are hidden too (they get in the way of the view from above).
-///
 /// Only the edit camera is affected. Objects are turned off just before that camera draws and
 /// back on right after, so nobody else (and no other camera) ever sees anything hidden.
 /// StoreEditController adds and drives this; you don't need to add it yourself.
@@ -97,6 +95,26 @@ public class StoreEditIsolation : MonoBehaviour
             r.forceRenderingOff = true;
             hidden.Add(r);
         }
+        HideKitsFromBehind();
+    }
+
+    // Wall kits over the store's wall panels: like the panels (just a face), not drawn when the camera's
+    // behind them (outside the store, looking in), so the near walls don't block the view.
+    private void HideKitsFromBehind()
+    {
+        Vector3 eye = cam.transform.position;
+        foreach (var row in WallKitRow.All)
+        {
+            if (row == null || row.Panel == null || row.Panel.Plot != Plot) continue;
+            var t = row.transform; // (its forward looks into the store)
+            if (Vector3.Dot(eye - t.position, t.forward) >= 0f) continue;
+            foreach (var r in row.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || r.forceRenderingOff) continue;
+                r.forceRenderingOff = true;
+                hidden.Add(r);
+            }
+        }
     }
 
     /* What to hide is kept up to date a little at a time, so a full mall (tens of thousands of
@@ -169,9 +187,6 @@ public class StoreEditIsolation : MonoBehaviour
     {
         if (r == null) return;
         bool hide = r.enabled && r.gameObject.activeInHierarchy && !IsAlwaysShown(r.transform);
-        // The store's own wall panels (plain ones: a kit's row still shows) get in the way from above: never drawn
-        // in edit mode. (Still there to click, for wall kits.)
-        if (hide && r.TryGetComponent<StoreWallPanel>(out _)) { outside.Add(r); return; }
         if (hide)
         {
             Bounds b = r.bounds;
