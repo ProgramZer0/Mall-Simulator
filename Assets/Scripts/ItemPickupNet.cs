@@ -27,16 +27,23 @@ public class ItemPickupNet : NetworkBehaviour
     private readonly NetworkVariable<byte> size =
         new(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
-    /// <summary>The catalog id of what this really is: a size of its item, or the item.</summary>
-    public int ItemId => Size == 0 ? itemId : Sizes.SizedId(itemId, Size - 1);
+    // A Clothing Maker design made from this crate (its number; 0 = it's just this item).
+    private readonly NetworkVariable<ushort> design =
+        new(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+    /// <summary>The catalog id of what this really is: a design, a size of its item, or the item.</summary>
+    public int ItemId => Design != 0 ? ClothingDesigns.FirstId + Design : Size == 0 ? itemId : Sizes.SizedId(itemId, Size - 1);
 
     // Set before spawning (Netcode warns about writing a NetworkVariable then): kept here and written in
     // OnNetworkSpawn, before anyone is sent it. The getters read these until then.
-    private int pendingSize = -1, pendingUnits = -1;
+    private int pendingSize = -1, pendingUnits = -1, pendingDesign = -1;
     private uint? pendingPaint;
     private FreezeState? pendingFreeze;
 
     private byte Size => pendingSize >= 0 ? (byte)pendingSize : size.Value;
+    private ushort Design => pendingDesign >= 0 ? (ushort)pendingDesign : design.Value;
+
+    private void SetDesign(ushort v) { if (IsSpawned) design.Value = v; else pendingDesign = v; }
 
     private void SetSize(byte v) { if (IsSpawned) size.Value = v; else pendingSize = v; }
 
@@ -47,16 +54,18 @@ public class ItemPickupNet : NetworkBehaviour
         if (pendingUnits >= 0) units.Value = pendingUnits;
         if (pendingPaint.HasValue) paint.Value = pendingPaint.Value;
         if (pendingFreeze.HasValue) freeze.Value = pendingFreeze.Value;
-        pendingSize = pendingUnits = -1;
+        if (pendingDesign >= 0) design.Value = (ushort)pendingDesign;
+        pendingSize = pendingUnits = pendingDesign = -1;
         pendingPaint = null;
         pendingFreeze = null;
     }
 
-    /// <summary>Host: make this the given id (one of its item's sizes). Before or after spawning.</summary>
+    /// <summary>Host: make this the given id (one of its item's sizes, or a design made from it). Before or after spawning.</summary>
     public void ServerSetItemId(int id)
     {
-        if (Sizes.TrySplit(id, out int baseId, out int index) && baseId == itemId) SetSize((byte)(index + 1));
-        else if (id == itemId) SetSize(0);
+        if (ClothingDesigns.IsDesignId(id) && ClothingDesigns.TemplateOf(id) == itemId) { SetSize(0); SetDesign((ushort)(id - ClothingDesigns.FirstId)); }
+        else if (Sizes.TrySplit(id, out int baseId, out int index) && baseId == itemId) { SetSize((byte)(index + 1)); SetDesign(0); }
+        else if (id == itemId) { SetSize(0); SetDesign(0); }
         else Debug.LogWarning($"[ItemPickupNet] '{name}' (item {itemId}) can't become item {id}.", this);
     }
     [Tooltip("Floor: stands on floors and shelves. Wall: hangs on walls (pictures, signs). FloorOrWall: either.\n" +

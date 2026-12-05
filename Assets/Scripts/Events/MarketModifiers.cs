@@ -54,8 +54,10 @@ public static class MarketModifiers
     public static int MarketPriceCents(ItemDef def) =>
         def == null ? 0 : Mathf.RoundToInt(Capped(MallEventDef.Stat.MarketPrice, def.marketPrice, Get(def, MallEventDef.Stat.MarketPrice).Apply(def.marketPrice)) * 100f);
 
+    // (A Clothing Maker design's own boost, for being new, a limited drop or popular, on top.)
     public static float Demand(ItemDef def) =>
-        def == null ? 0f : Capped(MallEventDef.Stat.Demand, 1f, Get(def, MallEventDef.Stat.Demand).Apply(1f));
+        def == null ? 0f : Capped(MallEventDef.Stat.Demand, 1f, Get(def, MallEventDef.Stat.Demand).Apply(1f)) *
+                           (def.IsDesign ? ClothingDesigns.DemandBoost(def.id) : 1f);
 
     public static float Attractiveness(ItemDef def) =>
         def == null ? 0f : Capped(MallEventDef.Stat.Attractiveness, 1f, Get(def, MallEventDef.Stat.Attractiveness).Apply(1f));

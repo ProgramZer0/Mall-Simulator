@@ -805,6 +805,7 @@ public class BuyMenu : MonoBehaviour, IShopScreen
         EconomyManager.OrderResult.LevelTooLow => "Your team's level is too low for one of those items.",
         EconomyManager.OrderResult.NeedsLicense => "One of those items needs a license (Licenses tab).",
         EconomyManager.OrderResult.NeedsFranchise => "One of those items belongs to a franchise your team doesn't hold.",
+        EconomyManager.OrderResult.NotYourDesign => "That design is another team's exclusive, or a limited drop that's already been made.",
         EconomyManager.OrderResult.CantAddOn => "Couldn't add to the delivery on its way (it's here already, or it wouldn't fit): order it on its own.",
         _ => r.ToString(),
     };

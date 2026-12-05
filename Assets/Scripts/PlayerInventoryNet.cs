@@ -565,7 +565,7 @@ public class PlayerInventoryNet : NetworkBehaviour
         if (!onWall && cart == null) FreezeWhatsBelow(def, position, rotation);
 
         var spawned = Instantiate(def.worldNetworkPrefab, position, rotation);
-        if (def.IsSize && spawned.TryGetComponent<ItemPickupNet>(out var sized))
+        if ((def.IsSize || def.IsDesign) && spawned.TryGetComponent<ItemPickupNet>(out var sized))
         {
             sized.ServerSetItemId(id);
             ItemDebug.Log($"Placed size: spawned '{spawned.name}' now reads {ItemDebug.Describe(sized.ItemId)}.", spawned);

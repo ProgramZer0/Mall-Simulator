@@ -2635,7 +2635,7 @@ public class StorePlot : NetworkBehaviour
         // Edit mode already let the player choose whether it falls, so it comes back exactly as left.
         if (spawned.TryGetComponent<ItemPickupNet>(out var item))
         {
-            if (def.IsSize) item.ServerSetItemId(def.id);
+            if (def.IsSize || def.IsDesign) item.ServerSetItemId(def.id);
             // Hung on a wall in edit mode? Then it stays up even if what's below it is picked up.
             // Windows and doors are always held by their wall.
             bool onWall = WallOpening.IsOpening(def) ||

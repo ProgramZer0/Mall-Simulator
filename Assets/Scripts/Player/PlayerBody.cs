@@ -106,9 +106,19 @@ public class PlayerBody : NetworkBehaviour
         }
     }
 
-    /// <summary>Color one of a piece's meshes: the main one the paint, trim from it, extras left alone.</summary>
-    public static void Dress(Renderer r, Piece p, MeshRole role, byte paint)
+    /// <summary>
+    /// Color one of a piece's meshes: the main one the paint, trim from it, extras left alone. A Clothing Maker
+    /// design (a color from ClothingDesigns.DyeBase up) gets its color, texture and trim.
+    /// </summary>
+    public static void Dress(Renderer r, Piece p, MeshRole role, ushort dye)
     {
+        ClothingDesigns.ClearLook(r); // (nothing left over from what was on before: a design's texture)
+        if (dye >= ClothingDesigns.DyeBase)
+        {
+            if (ClothingDesigns.TryGetDye(dye, out var design)) ClothingDesigns.DressPiece(r, p, role, design);
+            return;
+        }
+        byte paint = (byte)dye;
         if (role == MeshRole.Main) { PaintPalette.Apply(r, -1, paint); return; }
         if (role == MeshRole.Trim && p.trim != TrimStyle.OwnColor && PaintPalette.TryGetColor(paint, out Color c))
         { PaintPalette.ApplyColor(r, -1, TrimColor(p, c), false); return; }
@@ -120,7 +130,8 @@ public class PlayerBody : NetworkBehaviour
     {
         public byte body, skin;          // body: index in Bodies; skin: 0..255 along Skin Tones
         public byte top, bottom, shoes, hat;                      // piece index, 255 = nothing
-        public byte topColor, bottomColor, shoesColor, hatColor;  // paint ids (0 = the mesh's own)
+        // Paint ids (0 = the mesh's own), or from ClothingDesigns.DyeBase up a Clothing Maker design.
+        public ushort topColor, bottomColor, shoesColor, hatColor;
 
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
@@ -134,9 +145,9 @@ public class PlayerBody : NetworkBehaviour
                                       shoesColor == o.shoesColor && hatColor == o.hatColor;
 
         public byte PieceIn(Slot s) => s switch { Slot.Top => top, Slot.Bottom => bottom, Slot.Shoes => shoes, _ => hat };
-        public byte ColorIn(Slot s) => s switch { Slot.Top => topColor, Slot.Bottom => bottomColor, Slot.Shoes => shoesColor, _ => hatColor };
+        public ushort ColorIn(Slot s) => s switch { Slot.Top => topColor, Slot.Bottom => bottomColor, Slot.Shoes => shoesColor, _ => hatColor };
 
-        public void Set(Slot s, byte piece, byte color)
+        public void Set(Slot s, byte piece, ushort color)
         {
             switch (s)
             {
@@ -174,8 +185,8 @@ public class PlayerBody : NetworkBehaviour
     public Look Current => look.Value;
     public GameObject ActiveModel => bodies != null && look.Value.body < bodies.Length ? bodies[look.Value.body].model : null;
 
-    // Owned pieces (this player, this session): piece index → the colors they have it in.
-    private readonly Dictionary<int, List<byte>> owned = new();
+    // Owned pieces (this player, this session): piece index → the colors (and designs) they have it in.
+    private readonly Dictionary<int, List<ushort>> owned = new();
     private int shownBody = -1;
     private Look shown;
     private bool shownOnce;
@@ -199,6 +210,7 @@ public class PlayerBody : NetworkBehaviour
     public override void OnNetworkSpawn()
     {
         look.OnValueChanged += (_, _) => Show();
+        ClothingDesigns.Added += Reshow;
         if (IsOwner)
         {
             Local = this;
@@ -218,8 +230,12 @@ public class PlayerBody : NetworkBehaviour
         Show();
     }
 
+    // A design they're wearing may have only just arrived on this machine.
+    private void Reshow() { shownOnce = false; Show(); }
+
     public override void OnNetworkDespawn()
     {
+        ClothingDesigns.Added -= Reshow;
         if (IsOwner) GameSettings.Changed -= OnSettings;
         if (Local == this) Local = null;
     }
@@ -238,19 +254,19 @@ public class PlayerBody : NetworkBehaviour
 
     /* ---------- owning and wearing (owner) ---------- */
 
-    public bool Owns(int piece, byte color) => owned.TryGetValue(piece, out var c) && c.Contains(color);
-    public IReadOnlyList<byte> ColorsOwned(int piece) => owned.TryGetValue(piece, out var c) ? c : (IReadOnlyList<byte>)Array.Empty<byte>();
+    public bool Owns(int piece, ushort color) => owned.TryGetValue(piece, out var c) && c.Contains(color);
+    public IReadOnlyList<ushort> ColorsOwned(int piece) => owned.TryGetValue(piece, out var c) ? c : (IReadOnlyList<ushort>)Array.Empty<ushort>();
 
-    public void Own(int piece, byte color)
+    public void Own(int piece, ushort color)
     {
         if (piece < 0 || piece >= pieces.Count) return;
-        if (!owned.TryGetValue(piece, out var c)) owned[piece] = c = new List<byte>();
+        if (!owned.TryGetValue(piece, out var c)) owned[piece] = c = new List<ushort>();
         if (!c.Contains(color)) c.Add(color);
         if (IsOwner) LocalChanged?.Invoke();
     }
 
     /// <summary>Wear a piece they own in one of its colors (owner only).</summary>
-    public bool Wear(int piece, byte color)
+    public bool Wear(int piece, ushort color)
     {
         if (!IsOwner || piece < 0 || piece >= pieces.Count || !Owns(piece, color)) return false;
         var l = look.Value;
@@ -281,7 +297,7 @@ public class PlayerBody : NetworkBehaviour
     {
         int p = PieceForItem(heldId);
         if (p < 0) return null;
-        byte color = PaintSet.Get(heldPaint, 0);
+        ushort color = ClothingDesigns.DyeOf(heldId, heldPaint);
         var l = look.Value;
         if (l.PieceIn(pieces[p].slot) == p && l.ColorIn(pieces[p].slot) == color) return null;
         return Owns(p, color) ? $"{key}: Wear (you have one)" : $"{key}: Wear it";
@@ -296,7 +312,7 @@ public class PlayerBody : NetworkBehaviour
         if (!IsOwner) return;
         int p = PieceForItem(heldId);
         if (p < 0) return;
-        byte color = PaintSet.Get(heldPaint, 0);
+        ushort color = ClothingDesigns.DyeOf(heldId, heldPaint);
         if (Owns(p, color)) Wear(p, color);
         else WearHeldRpc();
     }
@@ -307,14 +323,15 @@ public class PlayerBody : NetworkBehaviour
         var inv = GetComponentInChildren<PlayerInventoryNet>();
         if (inv == null) inv = GetComponentInParent<PlayerInventoryNet>();
         if (inv == null) return;
-        int p = PieceForItem(inv.HeldItemId.Value);
+        int held = inv.HeldItemId.Value;
+        int p = PieceForItem(held);
         if (p < 0) return;
         if (inv.ServerTakeOneHeld(out uint paint) == 0) return;
-        GotPieceRpc(p, PaintSet.Get(paint, 0));
+        GotPieceRpc(p, ClothingDesigns.DyeOf(held, paint));
     }
 
     [Rpc(SendTo.Owner)]
-    private void GotPieceRpc(int piece, byte color)
+    private void GotPieceRpc(int piece, ushort color)
     {
         Own(piece, color);
         Wear(piece, color);
@@ -323,9 +340,9 @@ public class PlayerBody : NetworkBehaviour
     /* ---------- the wardrobe (switching between what they own) ---------- */
 
     /// <summary>Everything they own for a slot, as (piece, color); (None, 0) first when the slot can be empty.</summary>
-    public List<(int piece, byte color)> Owned(Slot slot, bool canBeNone)
+    public List<(int piece, ushort color)> Owned(Slot slot, bool canBeNone)
     {
-        var list = new List<(int, byte)>();
+        var list = new List<(int, ushort)>();
         if (canBeNone) list.Add((None, 0));
         for (int i = 0; i < pieces.Count; i++)
         {
@@ -341,7 +358,7 @@ public class PlayerBody : NetworkBehaviour
         var list = Owned(slot, canBeNone);
         count = list.Count;
         var l = look.Value;
-        return list.IndexOf((l.PieceIn(slot), l.PieceIn(slot) == None ? (byte)0 : l.ColorIn(slot)));
+        return list.IndexOf((l.PieceIn(slot), l.PieceIn(slot) == None ? (ushort)0 : l.ColorIn(slot)));
     }
 
     /// <summary>Owner: the next (or previous) thing they own for a slot.</summary>
