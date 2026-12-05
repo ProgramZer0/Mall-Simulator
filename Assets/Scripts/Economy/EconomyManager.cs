@@ -42,6 +42,7 @@ public class EconomyManager : NetworkBehaviour
         NeedsLicense,    // an item is in a licensed category the team doesn't hold (LicenseManager)
         NeedsFranchise,  // a franchise's item, and the team doesn't hold the franchise (FranchiseManager)
         CantAddOn,       // Add To Delivery: level too low, nothing on its way to add to, or it wouldn't fit in that truck
+        NotYourDesign,   // a Clothing Maker design that's another team's exclusive, or a limited drop that's been made
     }
 
     [Header("Deliveries")]
@@ -510,6 +511,7 @@ public class EconomyManager : NetworkBehaviour
                 if (!ProgressionManager.CanOrder(team, def)) return OrderResult.LevelTooLow;
                 if (!LicenseManager.CanOrder(team, def, out _)) return OrderResult.NeedsLicense;
                 if (!FranchiseManager.CanOrder(team, def, out _)) return OrderResult.NeedsFranchise;
+                if (!ClothingDesigns.CanOrder(team, def, out _)) return OrderResult.NotYourDesign;
             }
 
             boxes += quantities[i];
@@ -921,8 +923,9 @@ public class EconomyManager : NetworkBehaviour
         return spawned;
     }
 
+    // The id the item's world prefab has (a size's item, a design's crate).
     private static int BaseIdOf(int itemId) =>
-        ItemCatalog.Instance != null && ItemCatalog.Instance.TryGet(itemId, out var def) ? def.BaseId : itemId;
+        ItemCatalog.Instance != null && ItemCatalog.Instance.TryGet(itemId, out var def) ? def.PrefabItemId : itemId;
 
     // By hand: time's up, the delivery guy sets off (or, if he can't come, the package is set down at the store).
     private void ServerCourierSetOff(int index, OrderInfo o, StorePlot plot)

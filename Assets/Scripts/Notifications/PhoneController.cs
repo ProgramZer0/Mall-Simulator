@@ -122,7 +122,7 @@ public class PhoneController : MonoBehaviour
     private void Update()
     {
         if (!IsMine || phone == null || !IsOpen) return;
-        if (Input.GetKeyDown(notificationsKey)) { Close(); return; }
+        if (Input.GetKeyDown(notificationsKey) && !PhoneUI.Typing()) { Close(); return; } // (Tab in a text box isn't "put it away")
         if (Input.GetKeyDown(homeKey))
         {
             if (homeKey == KeyCode.Escape) UIState.MarkEscapeTaken();

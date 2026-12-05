@@ -144,6 +144,23 @@ public class ItemCatalog : MonoBehaviour
         return map.TryGetValue(id, out def);
     }
 
+    /// <summary>
+    /// Add an item made during play (a Clothing Maker design). It can be looked up by id like any other, but
+    /// isn't in Items (the shop's list).
+    /// </summary>
+    public void Register(ItemDef def)
+    {
+        if (def == null) return;
+        map ??= new Dictionary<int, ItemDef>();
+        map[def.id] = def;
+    }
+
+    /// <summary>Take out an item added with Register.</summary>
+    public void Unregister(int id)
+    {
+        if (map != null && ClothingDesigns.IsDesignId(id)) map.Remove(id);
+    }
+
     /// <summary>A sized item's sizes, smallest first (null if it has none).</summary>
     public IReadOnlyList<ItemDef> GetSizes(int itemId)
     {
@@ -276,6 +293,12 @@ public class ItemDef
     [Tooltip("Each size up from the middle (M, or 8) costs this much more, each size down this much less " +
              "(0.03 = 3%). Market price too.")]
     [Range(0f, 0.25f)] public float sizePriceStep = 0.03f;
+
+    /// <summary>A Clothing Maker design: the clothing crate it's made from (0 for anything else).</summary>
+    [System.NonSerialized] public int designOf;
+    public bool IsDesign => designOf != 0;
+    /// <summary>The id its world prefab's ItemPickupNet has (a size's item, a design's crate, else its own).</summary>
+    public int PrefabItemId => IsDesign ? designOf : BaseId;
 
     [System.NonSerialized] private ItemDef sizeOf;   // a size: the item it's a size of
     [System.NonSerialized] private int sizeIndex = -1;

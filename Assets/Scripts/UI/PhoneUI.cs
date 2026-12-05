@@ -142,6 +142,53 @@ public static class PhoneUI
         return slider;
     }
 
+    /// <summary>A one-line text box (a name...). On Change gets the text as it's typed.</summary>
+    public static TMP_InputField Input(RectTransform parent, string value, string placeholder, float y, Style s, int limit,
+                                       UnityAction<string> onChange, float left = -1f, float right = -1f)
+    {
+        var rt = Row("Input", parent, y, s.rowHeight, s, left, right);
+        var bg = rt.gameObject.AddComponent<Image>();
+        bg.color = PhoneTheme.TrackOf(s);
+        rt.gameObject.AddComponent<PhoneThemeRole>().role = PhoneThemeRole.Role.Keep; // themed already, as built
+        var area = Rect("Text Area", rt);
+        Stretch(area, 6f);
+        area.gameObject.AddComponent<RectMask2D>();
+        TMP_Text Label(string name, string text, Color color, FontStyles style)
+        {
+            var t = Rect(name, area).gameObject.AddComponent<TextMeshProUGUI>();
+            if (s.font != null) t.font = s.font;
+            t.text = text;
+            t.fontSize = s.fontSize;
+            t.fontStyle = style;
+            t.color = color;
+            t.alignment = TextAlignmentOptions.MidlineLeft;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            Stretch(t.rectTransform);
+            t.gameObject.AddComponent<PhoneThemeRole>().role = PhoneThemeRole.Role.Keep;
+            return t;
+        }
+        var text = Label("Text", "", PhoneTheme.TextOf(s), FontStyles.Normal);
+        var ph = Label("Placeholder", placeholder, PhoneTheme.DimOf(s), FontStyles.Italic);
+        var field = rt.gameObject.AddComponent<TMP_InputField>();
+        field.textViewport = area;
+        field.textComponent = text;
+        field.placeholder = ph;
+        field.characterLimit = limit;
+        field.lineType = TMP_InputField.LineType.SingleLine;
+        if (s.font != null) field.fontAsset = s.font;
+        field.text = value ?? "";
+        if (onChange != null) field.onValueChanged.AddListener(onChange);
+        return field;
+    }
+
+    /// <summary>Is a text box being typed in (keys are letters then, not shortcuts)?</summary>
+    public static bool Typing()
+    {
+        var es = UnityEngine.EventSystems.EventSystem.current;
+        var go = es != null ? es.currentSelectedGameObject : null;
+        return go != null && go.TryGetComponent<TMP_InputField>(out var field) && field.isFocused;
+    }
+
     // A rect at y (down from the top of Parent), Height tall, inset Left / Right (padding when < 0).
     /// <summary>
     /// Where a button's pictures really reach, in its own space: its rect, grown by any picture that pokes

@@ -3023,6 +3023,7 @@ public partial class CustomerManager : NetworkBehaviour
                 var spawned = Instantiate(def.worldNetworkPrefab, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
                 if (spawned.TryGetComponent<ItemPickupNet>(out var crate))
                 {
+                    if (def.IsSize || def.IsDesign) crate.ServerSetItemId(def.id); // which size / design
                     if (crate.IsStockCrate) crate.ServerSetUnits(Mathf.Min(left, perCrate));
                     if (kv.Key.paint != 0) crate.ServerSetPaint(kv.Key.paint);
                 }

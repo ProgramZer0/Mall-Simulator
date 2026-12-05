@@ -65,8 +65,11 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
     public override void OnNetworkSpawn()
     {
         dress.OnValueChanged += (_, _) => Show();
+        ClothingDesigns.Added += Show; // a design it's wearing may have only just arrived
         Show();
     }
+
+    public override void OnNetworkDespawn() => ClothingDesigns.Added -= Show;
 
     private void Start() => Show(); // (a preview / edit-mode copy that's never spawned: everything off)
 
@@ -184,7 +187,7 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
             int item = d.ItemIn(slot);
             bool on = item != 0 && PlayerBody.ClothingPieceFor(item) == piece;
             r.gameObject.SetActive(on);
-            if (on) PlayerBody.Dress(r, clothes[piece], role, PaintSet.Get(d.PaintIn(slot), 0));
+            if (on) PlayerBody.Dress(r, clothes[piece], role, ClothingDesigns.DyeOf(item, d.PaintIn(slot)));
         }
     }
 }

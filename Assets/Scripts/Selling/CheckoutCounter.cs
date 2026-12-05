@@ -1074,7 +1074,8 @@ public class CheckoutCounter : NetworkBehaviour
         {
             // A whole stock crate's color is its products' (the crate itself stays as it is).
             bool crate = it.whole != 0 && StockContainer.IsStockCrate(it.itemId);
-            go = StockContainer.MakeVisual(shape.model, transform.position, transform.rotation, null, paint: crate ? 0u : it.paint);
+            go = StockContainer.MakeVisual(shape.model, transform.position, transform.rotation, null, paint: crate ? 0u : it.paint,
+                                           itemId: crate ? 0 : it.itemId); // (a Clothing Maker design: its look)
         }
         else if (it.tag == 2)
             go = bagPrefab != null ? StockContainer.MakeVisual(bagPrefab, transform.position, transform.rotation, null) : MakeBag();

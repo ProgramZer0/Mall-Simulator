@@ -1293,7 +1293,7 @@ public class StockContainer : NetworkBehaviour
                 GetSlotPose(box, hang, part, layout, k, out Vector3 pos, out Quaternion rot);
                 var model = GetVariantPrefab(part.itemId, hang, part.seed, k) ?? prefab;
                 var template = BatchedTemplateFor(model, out var shape);
-                shape = PaintedShape(model, shape, paint);
+                shape = ClothingDesigns.IsDesignId(part.itemId) ? ClothingDesigns.ShapeFor(shape, part.itemId) : PaintedShape(model, shape, paint);
                 if (shape != null)
                 {
                     var world = Matrix4x4.TRS(pos, rot, template.transform.localScale);
@@ -1305,7 +1305,7 @@ public class StockContainer : NetworkBehaviour
                     holder = StockVisualFollower.Create(copyRoot, null).transform;
                     made.objects.Add(holder.gameObject);
                 }
-                var go = MakeVisual(model, pos, rot, holder, paint: paint);
+                var go = MakeVisual(model, pos, rot, holder, paint: paint, itemId: part.itemId);
                 foreach (var c in go.GetComponentsInChildren<Collider>()) c.enabled = false;
                 made.objects.Add(go);
             }
@@ -1399,7 +1399,7 @@ public class StockContainer : NetworkBehaviour
         {
             GetSlotPose(box, IsHangRail(zone), state, layout, list.Count, out Vector3 pos, out Quaternion rot);
             var model = GetVariantPrefab(state.itemId, IsHangRail(zone), state.seed, list.Count) ?? prefab;
-            var product = MakeVisual(model, pos, rot, root, batched: true, paint: state.paint);
+            var product = MakeVisual(model, pos, rot, root, batched: true, paint: state.paint, itemId: state.itemId);
             ShelfStockLayer.Apply(product); // players walk through it (the shelf is what blocks them)
             list.Add(product);
         }
@@ -1413,13 +1413,15 @@ public class StockContainer : NetworkBehaviour
     /// or networking. Each prefab is stripped once; after that a copy is a single Instantiate.
     /// </summary>
     public static GameObject MakeVisual(GameObject prefab, Vector3 position, Quaternion rotation, Transform parent,
-                                       bool batched = false, uint paint = 0)
+                                       bool batched = false, uint paint = 0, int itemId = 0)
     {
         List<StockBatcher.PartShape> shape = null;
         var template = batched ? BatchedTemplateFor(prefab, out shape) : TemplateFor(prefab);
         var go = Instantiate(template, position, rotation, parent); // parent is unscaled, so the prefab keeps its size
         go.name = prefab.name;
-        if (batched && shape != null) shape = PaintedShape(prefab, shape, paint);
+        bool design = ClothingDesigns.IsDesignId(itemId); // a Clothing Maker design: its color and texture
+        if (batched && shape != null) shape = design ? ClothingDesigns.ShapeFor(shape, itemId) : PaintedShape(prefab, shape, paint);
+        else if (design) ClothingDesigns.DressModel(go, itemId);
         else if (paint != 0 || PaintParts.HasOriginalColors(prefab)) PaintParts.ApplySetToCopy(prefab, go, paint); // drawn by its own renderers
         if (batched && shape != null)
         {

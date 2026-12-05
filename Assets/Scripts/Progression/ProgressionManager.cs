@@ -402,6 +402,7 @@ public class ProgressionManager : NetworkBehaviour
     public void ServerRecordSale(StorePlot plot, IList<Sold> items, int receivedCents)
     {
         if (!IsServer || plot == null || !plot.HasOwner || items == null) return;
+        if (ClothingDesigns.Instance != null) foreach (var s in items) ClothingDesigns.Instance.ServerSold(s.itemId, Mathf.Max(1, s.products));
         ulong team = plot.OwnerTeamId;
         long cost = 0;
         foreach (var s in items) cost += TakeCost(team, s.itemId, Mathf.Max(1, s.products));
