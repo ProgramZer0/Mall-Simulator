@@ -7,6 +7,9 @@ using UnityEngine;
 ///   does the body turn, all the way, at Standing Turn Speed (AnimCues sets "Turn" from it: turn-in-place clips).
 /// - Walking: the body follows smoothly, at most Walk Lag behind. Running: tighter (Run Lag).
 /// Runs on every machine from the synced player rotation, so nothing extra is sent.
+///
+/// The hand (what's held: a box, the scanner) turns with the body, not the look, so it stays in the arms
+/// while the head looks round: the Hand Anchor is put under a pivot at the player's feet that this turns.
 /// </summary>
 public class BodyTurn : MonoBehaviour
 {
@@ -17,6 +20,8 @@ public class BodyTurn : MonoBehaviour
     private bool turning;
     private Vector3 lastPos;
     private float speed;
+    private Transform handPivot; // turns the hand with the body
+
 
     public void Set(AnimCues owner) => cues = owner;
 
@@ -29,7 +34,22 @@ public class BodyTurn : MonoBehaviour
         {
             bodyYaw = player.eulerAngles.y;
             lastPos = player.position;
+            PivotHand();
         }
+    }
+
+    // The hand anchor (straight under the player) moved under a pivot at the player's origin, keeping where
+    // it is; turning the pivot swings the hand round with the body.
+    private void PivotHand()
+    {
+        var inv = player.GetComponentInChildren<PlayerInventoryNet>(true);
+        var hand = inv != null ? inv.HandAnchor : null;
+        if (hand == null || hand.parent != player) return;
+        var pivot = new GameObject("Hand Pivot (turns with the body)").transform;
+        pivot.SetParent(player, false);
+        pivot.gameObject.layer = hand.gameObject.layer;
+        hand.SetParent(pivot, false); // the pivot sits at the player's origin, so local stays the same
+        handPivot = pivot;
     }
 
     private void LateUpdate()
@@ -69,11 +89,14 @@ public class BodyTurn : MonoBehaviour
             if (Mathf.Abs(off) > lag) bodyYaw = lookYaw - Mathf.Sign(off) * lag;
         }
 
-        transform.localRotation = Quaternion.Euler(0f, Mathf.DeltaAngle(lookYaw, bodyYaw), 0f) * baseLocal;
+        var turn = Quaternion.Euler(0f, Mathf.DeltaAngle(lookYaw, bodyYaw), 0f);
+        transform.localRotation = turn * baseLocal;
+        if (handPivot != null) handPivot.localRotation = turn;
     }
 
     private void OnDisable()
     {
         transform.localRotation = baseLocal;
+        if (handPivot != null) handPivot.localRotation = Quaternion.identity;
     }
 }
