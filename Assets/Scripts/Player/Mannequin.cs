@@ -150,7 +150,7 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
         if (!shownOnce) Show();
     }
 
-    private bool shownOnce;
+    private bool shownOnce, warnedNoSkin;
 
     /* ---------- F ---------- */
 
@@ -260,9 +260,17 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
             r.gameObject.SetActive(on);
             if (on) PlayerBody.Dress(r, clothes[piece], role, ClothingDesigns.DyeOf(item, d.PaintIn(slot)), PlayerBody.WornItemId(item));
         }
-        // Its skin under what it's wearing hidden, with a BodySkin on the model (like the player's).
+        // Its skin under what it's wearing hidden (BodySkin: added if it has none, finding the parts by mesh name,
+        // like the player's body does).
         var bodySkin = root.GetComponentInChildren<BodySkin>(true);
-        if (bodySkin != null && bodySkin.HasParts)
+        if (bodySkin == null) bodySkin = root.gameObject.AddComponent<BodySkin>();
+        if (!bodySkin.HasParts && !warnedNoSkin)
+        {
+            warnedNoSkin = true;
+            Debug.LogWarning($"[Mannequin] '{name}': no skin parts found on its model (BodySkin finds meshes named like " +
+                             "UpperArm, Forearm, Thigh, Shin...), so skin can't hide under clothes. Fill its BodySkin's Parts.", this);
+        }
+        if (bodySkin.HasParts)
         {
             BodyPart covered = BodyPart.None;
             foreach (PlayerBody.Slot slot in Enum.GetValues(typeof(PlayerBody.Slot)))
