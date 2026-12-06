@@ -436,7 +436,7 @@ MonoBehaviour:
   hand: {fileID: 8889426271458825080}
   handOffset: {x: 0.00024, y: -0.000022, z: -0.000279}
   handRotation: {x: -68.125, y: -239.384, z: 74.298}
-  range: 4
+  range: 20
   debugLogs: 0
   storeBuffer: 0.75
   outlineColor: {r: 1, g: 0.85, b: 0.3, a: 1}
