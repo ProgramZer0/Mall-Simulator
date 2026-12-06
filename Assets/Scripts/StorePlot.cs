@@ -1165,7 +1165,13 @@ public class StorePlot : NetworkBehaviour
         // Its colliders go (the wall's box is what you hit), but not its No Place Areas (wall items keep off those).
         foreach (var c in root.GetComponentsInChildren<Collider>(true))
             if (!c.TryGetComponent<NoPlaceArea>(out _)) Destroy(c);
-        foreach (var r in root.GetComponentsInChildren<Renderer>(true)) PaintPalette.Apply(r, -1, w.paint);
+        // The wall's color on the kit's first paint part; its other parts (trim) keep their own colors.
+        foreach (Transform tile in root.transform)
+        {
+            var zones = FrontZonesOf(tile.gameObject);
+            if (zones.Count == 0) foreach (var r in tile.GetComponentsInChildren<Renderer>(true)) PaintPalette.Apply(r, -1, w.paint);
+            else for (int i = 0; i < zones.Count; i++) zones[i].Apply(i == 0 ? w.paint : (byte)0);
+        }
         return root;
     }
 
@@ -1505,6 +1511,8 @@ public class StorePlot : NetworkBehaviour
     // used to share its type's colors, so the whole front changed at once.
     private static int FrontPaintKey(int wall, int zone) => ((wall & 0xFFFF) << 16) | ((zone & 0xFF) << 8);
     private static int SlotWall(int slot) => 1 + slot;
+    /// <summary>A store wall (wall panel) with a kit: its kit's parts past the first are painted on their own.</summary>
+    public static int PanelWall(int index) => 0x4000 + (index & 0x3FFF);
     private int PlainWall(CuttableWall w)
     {
         int i = storefrontWalls != null ? System.Array.IndexOf(storefrontWalls, w) : -1;
@@ -1650,9 +1658,56 @@ public class StorePlot : NetworkBehaviour
         wallPanelPaints[index] = id;
     }
 
-    public void PreviewWallPanelPaint(int index, byte id)
+    /// <summary>Preview: a wall panel in a color (part 0: the panel and its kit's first part; more: that kit part).</summary>
+    public void PreviewWallPanelPaint(int index, byte id, int part = 0)
     {
-        if (TryGetWallPanel(index, out var p)) p.Apply(id);
+        if (!TryGetWallPanel(index, out var p)) return;
+        if (part == 0) p.Apply(id);
+        else if (p.KitRow != null) PaintKitRow(p.KitRow, index, GetWallPanelPaint(index), part, id);
+    }
+
+    /// <summary>
+    /// A wall kit's tiles over a store wall in its colors: each tile's paint parts in order, the first in the
+    /// wall's color, the rest in their own (PanelWall keys; Preview Part shows Preview Color instead). A tile
+    /// with no parts (and the linings round openings) is all the wall's color.
+    /// </summary>
+    public void PaintKitRow(GameObject row, int panelIndex, byte wallColor, int previewPart = -1, byte previewColor = 0)
+    {
+        if (row == null) return;
+        foreach (Transform tile in row.transform)
+        {
+            var zones = FrontZonesOf(tile.gameObject);
+            if (zones.Count == 0)
+            {
+                foreach (var r in tile.GetComponentsInChildren<Renderer>(true)) PaintPalette.Apply(r, -1, wallColor);
+                continue;
+            }
+            for (int i = 0; i < zones.Count; i++)
+                zones[i].Apply(i == 0 ? wallColor : i == previewPart ? previewColor : GetFrontPaint(PanelWall(panelIndex), i));
+        }
+        foreach (var r in row.GetComponents<Renderer>()) PaintPalette.Apply(r, -1, wallColor);
+    }
+
+    /// <summary>
+    /// Which paint part of a store wall's kit is at a point (the smallest with a model there), and its name ("" for
+    /// a kit with one part). 0 with no kit or no parts.
+    /// </summary>
+    public int KitPartAt(StoreWallPanel panel, Transform t, Vector3 point, out string name)
+    {
+        name = "";
+        if (panel == null || panel.KitRow == null || t == null || !t.IsChildOf(panel.KitRow.transform)) return 0;
+        Transform tile = t;
+        while (tile.parent != null && tile.parent != panel.KitRow.transform) tile = tile.parent;
+        var zones = FrontZonesOf(tile.gameObject);
+        int best = 0;
+        float bestSize = float.MaxValue;
+        for (int i = 0; i < zones.Count; i++)
+        {
+            float size = zones[i].SizeAt(point);
+            if (size < bestSize) { bestSize = size; best = i; }
+        }
+        if (zones.Count > 1) name = zones[best].DisplayName;
+        return best;
     }
 
     private void OnWallPanelPaintChanged(NetworkListEvent<byte> e) => ApplyWallPanelPaint();
@@ -1930,7 +1985,11 @@ public class StorePlot : NetworkBehaviour
             if (wallPanels[i] != null) wallPanels[i].Apply(GetWallPanelPaint(i));
     }
 
-    private void OnFrontPaintChanged(NetworkListEvent<int> e) => ApplyFrontPaint();
+    private void OnFrontPaintChanged(NetworkListEvent<int> e)
+    {
+        ApplyFrontPaint();
+        ApplyWallPanelPaint(); // (kit parts on store walls are kept with the storefront's)
+    }
     private void OnFloorPaintChanged(byte before, byte now) => ApplyFloorPaint();
 
     /// <summary>

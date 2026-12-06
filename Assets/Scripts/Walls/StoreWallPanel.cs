@@ -144,8 +144,10 @@ public class StoreWallPanel : MonoBehaviour
         if (rend == null) rend = GetComponent<Renderer>();
         if (rend != null) PaintPalette.Apply(rend, -1, paint);
         foreach (var f in followers) if (f != null) f.Apply(paint);
-        if (KitRow != null)
-            foreach (var r in KitRow.GetComponentsInChildren<Renderer>(true)) PaintPalette.Apply(r, -1, paint);
+        if (KitRow == null) return;
+        // The kit: its first paint part in this color, the others in their own (kept by the store).
+        if (Plot != null) Plot.PaintKitRow(KitRow, Index, paint);
+        else foreach (var r in KitRow.GetComponentsInChildren<Renderer>(true)) PaintPalette.Apply(r, -1, paint);
     }
 
     /// <summary>Show a kit's row instead of the plain panel (null: the panel again). The old row is removed.</summary>
