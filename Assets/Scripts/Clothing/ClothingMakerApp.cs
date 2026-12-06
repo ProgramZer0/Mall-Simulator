@@ -13,6 +13,9 @@ using UnityEngine.UI;
 /// (or from the color), then name it, set its shelf price and how many crates, Limited Drop / Exclusive, and
 /// Make it. The home page lists your designs and other teams' open ones, to order more.
 ///
+/// New designs are painted at a Design Station (DesignStationScreen hosts this app beside its painter, At Station);
+/// on the phone it lists the designs and orders more.
+///
 /// Every control is a normal UI button or slider, so keyboard and gamepad navigation work.
 ///
 /// Setup: like the Help app (duplicate that app object under the phone prefab's screen and swap HelpApp for
@@ -26,6 +29,18 @@ public class ClothingMakerApp : MonoBehaviour, IPhoneApp
     [SerializeField] private PhoneUI.Style style = new();
     [Tooltip("Size of a color swatch (and the gap round it).")]
     [SerializeField] private float swatchSize = 34f;
+
+    /// <summary>Hosted by a Design Station's screen (new designs are made here, with its painted picture).</summary>
+    [System.NonSerialized] public bool AtStation;
+    /// <summary>At a station: the picture painted so far (Paint Size squared palette ids), sent with Make.</summary>
+    public System.Func<byte[]> Picture;
+    /// <summary>The clothing, texture or colors picked changed (the station's painter follows them).</summary>
+    public event System.Action DesignChanged;
+
+    public ItemDef Template => template;
+    public byte TextureIndex => texture;
+    public byte MainColor => color;
+    public byte TrimColorId => trim;
 
     public string AppName => appName;
     public Sprite Icon => icon;
@@ -86,7 +101,7 @@ public class ClothingMakerApp : MonoBehaviour, IPhoneApp
         if (result == EconomyManager.OrderResult.Ordered)
         {
             status = "<color=#6f6>Ordered! It'll arrive at your shipment area.</color>";
-            if (page == Page.Finish) { page = Page.Home; ResetDesign(); }
+            if (page == Page.Finish) { page = AtStation ? Page.Type : Page.Home; ResetDesign(); DesignChanged?.Invoke(); }
         }
         else status = "<color=#f77>" + (string.IsNullOrEmpty(why) ? BuyMenu.Describe(result) : why) + "</color>";
         Build();
@@ -126,6 +141,14 @@ public class ClothingMakerApp : MonoBehaviour, IPhoneApp
         page = p;
         status = null;
         Build();
+        DesignChanged?.Invoke();
+    }
+
+    /// <summary>Back to the first page with nothing picked (the station opening again).</summary>
+    public void StartOver()
+    {
+        ResetDesign();
+        Go(AtStation ? Page.Type : Page.Home);
     }
 
     /* ========================= BUILDING ========================= */
@@ -189,7 +212,8 @@ public class ClothingMakerApp : MonoBehaviour, IPhoneApp
     {
         Line("<b>Clothing Maker</b>");
         if (!string.IsNullOrEmpty(status)) Line(status, true, style.rowHeight * 1.5f);
-        Btn("New design", () => { ResetDesign(); Go(Page.Type); });
+        if (AtStation) Btn("New design", () => { ResetDesign(); Go(Page.Type); });
+        else Line("Paint new designs at a Design Station in your store.", true, style.rowHeight * 1.5f);
         StoreRow();
         Gap();
 
@@ -440,7 +464,8 @@ public class ClothingMakerApp : MonoBehaviour, IPhoneApp
         var plot = Store();
         if (plot == null || template == null) return;
         status = "Making it...";
-        cd.Make(template.id, texture, color, trim, designName, PriceCents(cd), crates, limited, exclusive && !limited, plot.PlotId);
+        cd.Make(template.id, texture, color, trim, designName, PriceCents(cd), crates, limited, exclusive && !limited, plot.PlotId,
+                AtStation && Picture != null ? Picture() : null);
         Build();
     }
 }
