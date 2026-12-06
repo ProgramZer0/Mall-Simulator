@@ -330,8 +330,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.318676, y: 4.1486616, z: 1}
-  m_Center: {x: 0.041517258, y: 3.4146676, z: 0}
+  m_Size: {x: 0.37553406, y: 8.068299, z: 1}
+  m_Center: {x: 0.042858124, y: 3.8445325, z: 0}
 --- !u!114 &3683837102291787459
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -370,3 +370,6 @@ MonoBehaviour:
   fitToSection: 1
   onStorefront: 1
   onStoreWalls: 1
+  storeWallDepth: 0.5
+  storeWallScaleEvenly: 0
+  storeWallPost: {fileID: 0}

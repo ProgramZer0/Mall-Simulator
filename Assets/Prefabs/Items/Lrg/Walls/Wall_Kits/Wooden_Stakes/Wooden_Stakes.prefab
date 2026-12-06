@@ -140,8 +140,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.33050537, y: 4.1486616, z: 0.92394257}
-  m_Center: {x: 0.024904251, y: 3.4146676, z: -0.0074043274}
+  m_Size: {x: 0.24442291, y: 7.919319, z: 0.92394257}
+  m_Center: {x: 0.017847061, y: 3.9956179, z: -0.0074043274}
 --- !u!114 &1432922231960472728
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -178,6 +178,11 @@ MonoBehaviour:
   tile: 1
   flipTile: 1
   fitToSection: 1
+  onStorefront: 1
+  onStoreWalls: 0
+  storeWallDepth: 0.5
+  storeWallScaleEvenly: 0
+  storeWallPost: {fileID: 0}
 --- !u!1 &3793727964624817739 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2583047743905697090, guid: 71ed211511d2ab6429821586a0ae0d9a, type: 3}
