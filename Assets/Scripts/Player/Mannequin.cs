@@ -1,6 +1,8 @@
 using System;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
 
 /// <summary>
 /// A mannequin that wears clothing from the store: hold a shirt (one off a shelf, or a box of them) and F puts
@@ -10,6 +12,11 @@ using UnityEngine;
 /// player bodies, with the same names (PlayerBody → Pieces), all off; the worn ones are turned on and tinted
 /// in the color they were bought in. Only the store's team can dress it (unless Only Store Team is off).
 /// With nothing to do (empty hands, nothing on it) F still picks it up as usual.
+///
+/// Poses: P (PlayerInteractInput's Pose Key) while looking at it goes to the next of its Poses (a frame of an
+/// animation clip each), synced. A player model works as the mannequin: its Animator (with the avatar, no
+/// controller needed) is used to pose it with humanoid clips; without one, generic clips are sampled.
+/// Skin: with a BodySkin on the model (like the player's), the body parts under what it's wearing are hidden.
 /// </summary>
 public class Mannequin : NetworkBehaviour, IPlayerUsable
 {
@@ -54,6 +61,63 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
     [Tooltip("How close the player must be (meters).")]
     [SerializeField] private float reach = 3f;
 
+    [Serializable]
+    public struct Pose
+    {
+        [Tooltip("Any animation clip (the player's idle, a walk...).")]
+        public AnimationClip clip;
+        [Tooltip("Which moment of it, in seconds (0: the first frame).")]
+        [Min(0f)] public float time;
+    }
+
+    [Tooltip("The poses P cycles through (the first is how it starts). Empty: it stays as modeled.")]
+    [SerializeField] private Pose[] poses = new Pose[0];
+
+    private readonly NetworkVariable<byte> pose = new(0, NetworkVariableReadPermission.Everyone,
+                                                      NetworkVariableWritePermission.Server);
+
+    /// <summary>Can this player change its pose (it has more than one, and it's their store's)?</summary>
+    public bool CanPose(ulong clientId) => IsSpawned && poses != null && poses.Length > 1 && CanUse(clientId);
+
+    /// <summary>Go to the next pose (sent to the host).</summary>
+    public void NextPose() => NextPoseRpc();
+
+    [Rpc(SendTo.Server)]
+    private void NextPoseRpc(RpcParams p = default)
+    {
+        ulong sender = p.Receive.SenderClientId;
+        if (!CanPose(sender) || NetworkManager == null || !NetworkManager.ConnectedClients.TryGetValue(sender, out var client)) return;
+        var player = client.PlayerObject;
+        if (player == null || Vector3.Distance(player.transform.position, transform.position) > reach + 1f) return;
+        pose.Value = (byte)((pose.Value + 1) % poses.Length);
+    }
+
+    // Its pose: the clip's frame, through its Animator (humanoid clips) or sampled straight onto the model.
+    private void ApplyPose()
+    {
+        if (poses == null || poses.Length == 0) return;
+        var pz = poses[Mathf.Clamp(IsSpawned ? pose.Value : 0, 0, poses.Length - 1)];
+        if (pz.clip == null) return;
+        var root = model != null ? model : transform;
+        var animator = root.GetComponentInChildren<Animator>(true);
+        if (animator != null && animator.avatar != null)
+        {
+            animator.runtimeAnimatorController = null; // (nothing playing over the pose)
+            animator.enabled = true;                    // (a disabled Animator isn't written to)
+            var graph = PlayableGraph.Create("Mannequin Pose");
+            graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            var output = AnimationPlayableOutput.Create(graph, "Pose", animator);
+            var clip = AnimationClipPlayable.Create(graph, pz.clip);
+            clip.SetApplyFootIK(false);
+            clip.SetTime(pz.time);
+            output.SetSourcePlayable(clip);
+            graph.Evaluate(0f);
+            graph.Destroy(); // the bones keep the pose
+            animator.enabled = false;
+        }
+        else pz.clip.SampleAnimation(root.gameObject, pz.time);
+    }
+
     private static readonly PlayerBody.Slot[] TakeOffOrder =
         { PlayerBody.Slot.Hat, PlayerBody.Slot.Top, PlayerBody.Slot.Bottom, PlayerBody.Slot.Shoes };
 
@@ -64,6 +128,8 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
 
     public override void OnNetworkSpawn()
     {
+        pose.OnValueChanged += (_, _) => ApplyPose();
+        ApplyPose();
         dress.OnValueChanged += (_, _) => Show();
         ClothingDesigns.Added += Show; // a design it's wearing may have only just arrived
         Show();
@@ -71,7 +137,12 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
 
     public override void OnNetworkDespawn() => ClothingDesigns.Added -= Show;
 
-    private void Start() => Show(); // (a preview / edit-mode copy that's never spawned: everything off)
+    private void Start()
+    {
+        // (A preview / edit-mode copy that's never spawned: everything off, the first pose.)
+        if (!IsSpawned) ApplyPose();
+        Show();
+    }
 
     // Spawned before any player (no clothing list yet): try again until there is one.
     private void Update()
@@ -188,6 +259,19 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
             bool on = item != 0 && PlayerBody.ClothingPieceFor(item) == piece;
             r.gameObject.SetActive(on);
             if (on) PlayerBody.Dress(r, clothes[piece], role, ClothingDesigns.DyeOf(item, d.PaintIn(slot)), PlayerBody.WornItemId(item));
+        }
+        // Its skin under what it's wearing hidden, with a BodySkin on the model (like the player's).
+        var bodySkin = root.GetComponentInChildren<BodySkin>(true);
+        if (bodySkin != null && bodySkin.HasParts)
+        {
+            BodyPart covered = BodyPart.None;
+            foreach (PlayerBody.Slot slot in Enum.GetValues(typeof(PlayerBody.Slot)))
+            {
+                int item = d.ItemIn(slot);
+                int piece = item != 0 ? PlayerBody.ClothingPieceFor(item) : -1;
+                if (piece >= 0 && piece < clothes.Count) covered |= clothes[piece].covers;
+            }
+            bodySkin.Show(covered);
         }
     }
 }
