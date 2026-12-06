@@ -82,7 +82,34 @@ public class MallSetupWindow : EditorWindow
     {
         tab = GUILayout.Toolbar(tab, new[] { "Fit Stores", "Prices", "Check Mall" });
         EditorGUILayout.Space();
-        if (tab == 0) FitGUI(); else if (tab == 1) PricesGUI(); else CheckGUI();
+        // Rays hit mesh colliders from behind too while the tools work, so a floor or ceiling whose faces point
+        // the wrong way (flipped normals, a mirrored scale in Blender) still stops them. (Logged when it happens.)
+        bool backfaces = Physics.queriesHitBackfaces;
+        Physics.queriesHitBackfaces = true;
+        try
+        {
+            if (tab == 0) FitGUI(); else if (tab == 1) PricesGUI(); else CheckGUI();
+        }
+        finally { Physics.queriesHitBackfaces = backfaces; }
+    }
+
+    // Why a ray found nothing: everything it passes through, on any layer, and what kept each from counting.
+    private void LogWhatsThere(Vector3 from, Vector3 dir, float max, BoxCollider self, HashSet<Collider> ignored, string what)
+    {
+        var hits = Physics.RaycastAll(from, dir, max, ~0, QueryTriggerInteraction.Collide);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        var sb = new System.Text.StringBuilder($"[Mall Setup] {what}: a ray {(dir.y < 0 ? "down" : "up")} from {from} ({max:0} m) passes ");
+        if (hits.Length == 0) sb.Append("nothing at all (no colliders there: is the floor's / ceiling's Mesh Collider missing, or its mesh?)");
+        foreach (var h in hits)
+        {
+            var c = h.collider;
+            string why = c == self ? "the box itself" : c.isTrigger ? "a trigger" : ignored.Contains(c) ? "ignored (area, dock, item, panel...)"
+                       : (wallMask.value & (1 << c.gameObject.layer)) == 0 ? $"its layer '{LayerMask.LayerToName(c.gameObject.layer)}' isn't in Wall Layers"
+                       : "counts";
+            bool behind = Vector3.Dot(h.normal, dir) > 0f;
+            sb.Append($"\n  {h.distance:0.00} m: '{c.name}' ({c.GetType().Name}){(behind ? " FROM BEHIND (its faces point the other way)" : "")}: {why}");
+        }
+        Debug.LogWarning(sb.ToString(), self);
     }
 
     /* ========================= PRICES ========================= */
@@ -851,7 +878,12 @@ public class MallSetupWindow : EditorWindow
 
         // Floor and ceiling.
         float down = Cast(seed, Vector3.down, 20f, box, ignored);
-        if (down >= 20f) { why = "there's no floor under it"; return false; }
+        if (down >= 20f)
+        {
+            LogWhatsThere(seed, Vector3.down, 20f, box, ignored, $"'{box.name}' found no floor");
+            why = "there's no floor under it (see the log above for what the ray passed)";
+            return false;
+        }
         float floor = seed.y - down;
         Vector3 low = new(seed.x, floor + 0.3f, seed.z);
         float up = Cast(low, Vector3.up, 30f, box, ignored);
