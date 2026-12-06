@@ -1013,7 +1013,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5170581335533890010}
   m_SourcePrefab: {fileID: 100100000, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
 --- !u!137 &738618364193524287 stripped
 SkinnedMeshRenderer:
@@ -1045,6 +1048,49 @@ SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: 933541660496308226, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
   m_PrefabInstance: {fileID: 5221831920995329599}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &4951362160647592814 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+  m_PrefabInstance: {fileID: 5221831920995329599}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &5170581335533890010
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4951362160647592814}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29d11e931d6540b893f604010e178067, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BodySkin
+  parts:
+  - part: 12
+    renderers:
+    - {fileID: 1730470891380276137}
+  - part: 1
+    renderers:
+    - {fileID: 3647432960808276839}
+    - {fileID: 4936850392585719357}
+  - part: 256
+    renderers:
+    - {fileID: 8364588788644247740}
+  - part: 2048
+    renderers:
+    - {fileID: 6650551336986010893}
+  - part: 128
+    renderers:
+    - {fileID: 4889910729152616289}
+  - part: 2
+    renderers:
+    - {fileID: 1130903149956395616}
+  - part: 528
+    renderers:
+    - {fileID: 738618364193524287}
+  - part: 64
+    renderers:
+    - {fileID: 8721193356020433944}
 --- !u!4 &5763786232023056852 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
@@ -1063,5 +1109,10 @@ SkinnedMeshRenderer:
 --- !u!137 &8623782477589220424 stripped
 SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: -4622250058311964041, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+  m_PrefabInstance: {fileID: 5221831920995329599}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &8721193356020433944 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 3562430119544922663, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
   m_PrefabInstance: {fileID: 5221831920995329599}
   m_PrefabAsset: {fileID: 0}
