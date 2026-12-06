@@ -763,19 +763,26 @@ public class StorePlot : NetworkBehaviour
         if (!IsServer) return 0;
         // Joined walls keep the first one's paint and wall kits (the others' kits go back in boxes).
         byte paint = 0, kitRight = 0, kitLeft = 0;
+        ushort kitShare = 0;
         bool first = true;
         Vector3 dir = Flat(plan.b - plan.a);
         foreach (int id in plan.joins)
         {
             if (!ServerRemoveWall(id, out var old)) continue;
-            if (!first) { ServerReturnWallKits(old); continue; }
+            if (!first)
+            {
+                // (A piece of the same kitted wall coming back together: its share of the box stays on.)
+                if (old.kitShare == 0 || old.kitShare != kitShare) ServerReturnWallKits(old);
+                continue;
+            }
             first = false;
             paint = old.paint;
             bool same = Vector3.Dot(Flat(old.b - old.a), dir) >= 0f; // drawn the other way: its sides swap
             kitRight = same ? old.kitRight : old.kitLeft;
             kitLeft = same ? old.kitLeft : old.kitRight;
+            kitShare = old.kitShare;
         }
-        return ServerAddWall(plan.a, plan.b, height, paint, kitRight, kitLeft);
+        return ServerAddWall(plan.a, plan.b, height, paint, kitRight, kitLeft, kitShare);
     }
 
     /// <summary>
@@ -848,11 +855,13 @@ public class StorePlot : NetworkBehaviour
     public bool IsInsideOrNear(Vector3 worldPoint, float reach) => Contains(worldPoint) || DistanceToSpace(worldPoint) <= reach;
 
     /// <summary>Server: add a wall (checks done by the caller). Returns its id.</summary>
-    public int ServerAddWall(Vector3 a, Vector3 b, float height, byte paint = 0, byte kitRight = 0, byte kitLeft = 0)
+    public int ServerAddWall(Vector3 a, Vector3 b, float height, byte paint = 0, byte kitRight = 0, byte kitLeft = 0,
+                             ushort kitShare = 0)
     {
         if (!IsServer) return 0;
         int id = nextWallId++;
-        builtWalls.Add(new BuiltWall { id = id, a = a, b = b, height = height, paint = paint, kitRight = kitRight, kitLeft = kitLeft });
+        builtWalls.Add(new BuiltWall { id = id, a = a, b = b, height = height, paint = paint, kitRight = kitRight, kitLeft = kitLeft,
+                                       kitShare = kitRight != 0 || kitLeft != 0 ? kitShare : (ushort)0 });
         return id;
     }
 
@@ -878,6 +887,7 @@ public class StorePlot : NetworkBehaviour
             var w = builtWalls[i];
             if (w.kitRight == moduleId && w.kitLeft == moduleId) return false;
             w.kitRight = w.kitLeft = (byte)moduleId;
+            w.kitShare = 0; // (its own kit now: a new box, or none)
             builtWalls[i] = w;
             return true;
         }
@@ -888,6 +898,10 @@ public class StorePlot : NetworkBehaviour
     public void ServerReturnWallKits(BuiltWall w)
     {
         if (!IsServer) return;
+        // Split from a kitted wall: the one box goes back with the last piece that has it.
+        if (w.kitShare != 0)
+            foreach (var other in builtWalls.Each())
+                if (other.id != w.id && other.kitShare == w.kitShare && (other.kitRight != 0 || other.kitLeft != 0)) return;
         for (int side = 0; side < 2; side++)
         {
             int kit = w.KitOn(side);
@@ -1008,8 +1022,10 @@ public class StorePlot : NetworkBehaviour
             bool half = w.height < BuiltWallFullHeight - 0.01f;
             Vector3 d = Flat(w.b - w.a);
             // What's left keeps its kits; a wall taken away whole gives its kits back.
-            if (span.from > 0f) ServerAddWall(w.a, w.a + d * span.from, w.height, w.paint, w.kitRight, w.kitLeft);
-            if (span.to < w.Length) ServerAddWall(w.a + d * span.to, w.b, w.height, w.paint, w.kitRight, w.kitLeft);
+            // (Both pieces keep the kit, sharing its one box: Kit Share.)
+            ushort share = w.kitShare != 0 ? w.kitShare : (ushort)Mathf.Max(1, w.id & 0xFFFF);
+            if (span.from > 0f) ServerAddWall(w.a, w.a + d * span.from, w.height, w.paint, w.kitRight, w.kitLeft, share);
+            if (span.to < w.Length) ServerAddWall(w.a + d * span.to, w.b, w.height, w.paint, w.kitRight, w.kitLeft, share);
             if (span.from <= 0f && span.to >= w.Length) ServerReturnWallKits(w);
             meters += span.Length;
             refund += settings.GetRefund(span.Length, half);
@@ -1158,13 +1174,28 @@ public class StorePlot : NetworkBehaviour
                 float u0 = Vector3.Dot(p0 - back, along), u1 = Vector3.Dot(p1 - back, along);
                 holes.Add(Rect.MinMaxRect(Mathf.Min(u0, u1), Mathf.Min(p0.y, p1.y), Mathf.Max(u0, u1), Mathf.Max(p0.y, p1.y)));
             }
-        var root = BuildKitRow(prefab, back, facing, -length * 0.5f, length * 0.5f, w.height, holes,
+        // Its ends: at a corner with one other wall, on past the corner and cut at the angle that halves it (the
+        // two kits meet like a picture frame); straight on into another wall, flush; anywhere else (an open end, a
+        // T), half the wall's thickness on, over the end of the wall's box.
+        float half = settings.Thickness * 0.5f;
+        var corners = new List<Plane>();
+        float ExtensionAt(bool atStart)
+        {
+            if (TryGetCornerPlane(w, atStart, out Plane plane)) { corners.Add(plane); return half * 3.2f; }
+            return TryGetMitre(w, atStart, out _) ? 0f : half;
+        }
+        float uA = Vector3.Dot(Flat(w.a - back, false), along), uB = Vector3.Dot(Flat(w.b - back, false), along);
+        float extA = ExtensionAt(true), extB = ExtensionAt(false);
+        float uMin = uA < uB ? uA - extA : uB - extB, uMax = uA < uB ? uB + extB : uA + extA;
+        // (2 mm taller than the wall, a millimeter above and below: its box's top never shows through the kit.)
+        var root = BuildKitRow(prefab, back, facing, uMin, uMax, w.height + 0.002f, holes,
                                cuttable != null ? cuttable.gameObject.layer : 0, $"{prefab.name} ({displayName} built wall {w.id} {(side == 0 ? "right" : "left")})",
                                settings.Thickness * 0.5f);
         if (root == null) return null;
         // Its colliders go (the wall's box is what you hit), but not its No Place Areas (wall items keep off those).
         foreach (var c in root.GetComponentsInChildren<Collider>(true))
             if (!c.TryGetComponent<NoPlaceArea>(out _)) Destroy(c);
+        foreach (var cornerPlane in corners) MeshPlaneClip.ClipAll(root, cornerPlane);
         // The wall's color on the kit's first paint part; its other parts (trim) keep their own colors.
         foreach (Transform tile in root.transform)
         {
@@ -1213,6 +1244,41 @@ public class StorePlot : NetworkBehaviour
         // A point "w" across this wall meets the other wall on the line that halves the corner.
         float along = -Cross2(bis, across) / denom;
         slope = Mathf.Clamp(atStart ? along : -along, -3f, 3f);
+        return true;
+    }
+
+    /// <summary>
+    /// A built wall's end at a corner with exactly one other wall (same height, not straight on): the plane its
+    /// wall kit is cut along there, upright through the corner along the line that halves it, facing into this
+    /// wall (what's in front of it stays).
+    /// </summary>
+    private bool TryGetCornerPlane(BuiltWall w, bool atStart, out Plane plane)
+    {
+        plane = default;
+        Vector3 p = atStart ? w.a : w.b;
+        Vector3 dir = Flat(w.b - w.a);
+        if (dir == Vector3.zero) return false;
+        Vector3 into = Vector3.zero;
+        int found = 0;
+        foreach (var o in builtWalls.Each())
+        {
+            if (o.id == w.id) continue;
+            bool atA = Flat(o.a - p, false).sqrMagnitude < 0.0004f;
+            bool atB = !atA && Flat(o.b - p, false).sqrMagnitude < 0.0004f;
+            if (!atA && !atB) continue;
+            found++;
+            if (Mathf.Abs(o.height - w.height) > 0.01f) return false;
+            into = Flat(atA ? o.b - o.a : o.a - o.b);
+        }
+        if (found != 1 || into == Vector3.zero) return false;
+        Vector3 dA = atStart ? dir : -dir; // from the corner into this wall
+        Vector3 sum = dA + into;
+        if (sum.sqrMagnitude < 1e-4f) return false;                   // straight on
+        if (Mathf.Abs(Vector3.Dot(dA, into)) > 0.999f) return false;  // folds back on itself
+        Vector3 bis = sum.normalized;
+        Vector3 normal = Vector3.Cross(Vector3.up, bis);
+        if (Vector3.Dot(normal, dA) < 0f) normal = -normal;
+        plane = new Plane(normal, p);
         return true;
     }
 
@@ -1866,11 +1932,12 @@ public class StorePlot : NetworkBehaviour
             copy.transform.localScale = scale;
             if (maxDepth > 0f)
             {
-                // Inside the wall (a built wall's half of its thickness): made thinner if it's deeper than that.
-                float depth = WallModule.GeometryBoundsIn(copy, back, facing).size.z;
-                if (depth > maxDepth && thickAxis != axis && thickAxis != upAxis)
+                // Exactly a built wall's half of its thickness (squashed or stretched), plus 2 mm so the two faces'
+                // kits meet past the middle: no gap down the wall between them, nothing of the wall's box showing.
+                float depth = WallModule.GeometryBoundsIn(copy, back, facing).size.z, wantDepth = maxDepth + 0.002f;
+                if (depth > 1e-4f && Mathf.Abs(depth - wantDepth) > 1e-4f && thickAxis != axis && thickAxis != upAxis)
                 {
-                    scale[thickAxis] *= maxDepth / depth;
+                    scale[thickAxis] *= wantDepth / depth;
                     copy.transform.localScale = scale;
                 }
             }

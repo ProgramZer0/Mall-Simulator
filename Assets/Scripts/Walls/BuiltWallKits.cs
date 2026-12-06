@@ -30,7 +30,7 @@ public class BuiltWallKits : MonoBehaviour
         if (plot == null) return;
         for (int side = 0; side < 2; side++)
         {
-            if (rows[side] != null) Destroy(rows[side]);
+            if (rows[side] != null) { MeshPlaneClip.Forget(rows[side]); Destroy(rows[side]); }
             rows[side] = plot.BuildBuiltWallKit(wall, side, cuttable);
             if (rows[side] == null) continue;
             rows[side].transform.SetParent(transform.parent, true);
@@ -44,6 +44,6 @@ public class BuiltWallKits : MonoBehaviour
     private void OnDestroy()
     {
         if (cuttable != null) cuttable.Recut -= Build;
-        foreach (var r in rows) if (r != null) Destroy(r);
+        foreach (var r in rows) if (r != null) { MeshPlaneClip.Forget(r); Destroy(r); }
     }
 }
