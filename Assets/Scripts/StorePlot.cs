@@ -2089,7 +2089,7 @@ public class StorePlot : NetworkBehaviour
         if (prefab.FitToSection) FitToSection(go, slot.original.gameObject, t);
         Bounds gb = WallModule.GeometryBounds(go);
         Vector3 shift = slot.anchor - gb.center;
-        shift.y = WallModule.GeometryBounds(slot.original.gameObject).min.y - gb.min.y; // on the floor, like the tiles
+        shift.y = FloorUnder(slot.original.gameObject, slot.anchor) - gb.min.y; // on the floor, like the tiles
         go.transform.position += shift;
         MarkStorefrontPanels(go);
 
@@ -2097,6 +2097,36 @@ public class StorePlot : NetworkBehaviour
         slot.replacement = go;
         slot.replacementId = moduleId;
     }
+
+    /// <summary>
+    /// The floor's height under a storefront section: the first thing under its middle that isn't part of it
+    /// (or the store's own areas, triggers, items...), else the bottom of its models. Logged once per section.
+    /// </summary>
+    private float FloorUnder(GameObject section, Vector3 middle)
+    {
+        Bounds b = WallModule.GeometryBounds(section);
+        float floor = b.min.y;
+        string found = "nothing under it: its models' bottom";
+        Vector3 from = new(middle.x, b.max.y + 0.05f, middle.z);
+        var hits = Physics.RaycastAll(from, Vector3.down, b.size.y + 6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (x, y) => x.distance.CompareTo(y.distance));
+        foreach (var h in hits)
+        {
+            var c = h.collider;
+            if (c.transform.IsChildOf(section.transform) || c.GetComponentInParent<WallModule>() != null ||
+                c.GetComponentInParent<CuttableWall>() != null || c.GetComponentInParent<NetworkObject>() != null ||
+                c.GetComponentInParent<StoreWallPanel>() != null || h.point.y > middle.y) continue;
+            floor = h.point.y;
+            found = $"'{c.name}'";
+            break;
+        }
+        if (loggedFloors.Add(section.GetInstanceID()))
+            Debug.Log($"[StorePlot] {displayName}: storefront section '{section.name}' models from y {b.min.y:0.00} to {b.max.y:0.00} " +
+                      $"({b.size.y:0.00} m); floor under it y {floor:0.00} ({found}). Kits stand on the floor.", section);
+        return floor;
+    }
+
+    private static readonly HashSet<int> loggedFloors = new(), loggedKits = new();
 
     // Build a section from copies of a tile module, side by side along it: as many as fit (each squeezed
     // or widened a few percent to fill the length exactly), front facing out of the store, centered on
@@ -2172,9 +2202,9 @@ public class StorePlot : NetworkBehaviour
         // lengthened (that would stretch the model), so a new invisible panel is made across the row.
         bool panelIsRoot = first.TryGetComponent<CuttableWall>(out _);
 
-        // Stood on the section's bottom (the floor), not centered on it: a kit modeled at the wall's real height
-        // lines up top and bottom, and one a little shorter or taller still meets the floor.
-        float bottom = WallModule.GeometryBounds(section).min.y;
+        // Stood on the floor under the section, not centered on it: a kit modeled at the wall's real height lines
+        // up top and bottom, and one a little shorter or taller still meets the floor.
+        float bottom = FloorUnder(section, center);
         var tiles = new List<GameObject>();
         for (int i = 0; i < count; i++)
         {
@@ -2190,6 +2220,9 @@ public class StorePlot : NetworkBehaviour
             Vector3 move = target - cb.center;
             move.y = bottom - cb.min.y;
             copy.transform.position += move;
+            if (i == 0 && loggedKits.Add(prefab.GetInstanceID()))
+                Debug.Log($"[StorePlot] Wall kit '{prefab.name}': each tile {cb.size.y:0.00} m tall (not scaled up or down; " +
+                          $"squeezed {squeeze:0.000}x along the wall), standing at y {bottom:0.00}, so its top is at {bottom + cb.size.y:0.00}.", copy);
             copy.transform.SetParent(root.transform, true);
             tiles.Add(copy);
         }
