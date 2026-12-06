@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
@@ -84,6 +86,11 @@ public class ClothingDesigns : NetworkBehaviour
     [Header("Textures")]
     [SerializeField] private List<DesignTexture> textures = new();
 
+    [Header("Painting (Design Station)")]
+    [Tooltip("Stamps for the painter: white shapes on a transparent background (their alpha is the shape). Turn " +
+             "on Read/Write in each one's import settings.")]
+    [SerializeField] private List<Texture2D> stamps = new();
+
     [Header("Making cost (percent added to the crate's own cost)")]
     [Tooltip("Every design: the cost of making something new.")]
     [SerializeField, Min(0f)] private float designFeePercent = 10f;
@@ -113,6 +120,10 @@ public class ClothingDesigns : NetworkBehaviour
     [SerializeField, Min(0)] private int unlockLevel = 20;
 
     public IReadOnlyList<DesignTexture> Textures => textures;
+    public IReadOnlyList<Texture2D> Stamps => stamps;
+
+    /// <summary>A painted design's picture: Paint Size x Paint Size palette ids (0 = unpainted: its background).</summary>
+    public const int PaintSize = 256;
     public int MaxCratesPerBatch => maxCratesPerBatch;
     public int UnlockLevel => unlockLevel;
 
@@ -144,11 +155,16 @@ public class ClothingDesigns : NetworkBehaviour
     {
         designs.OnListChanged += OnListChanged;
         Reindex();
+        if (IsServer) NetworkManager.OnClientConnectedCallback += SendPaintingsTo;
     }
 
     public override void OnNetworkDespawn()
     {
+        if (NetworkManager != null) NetworkManager.OnClientConnectedCallback -= SendPaintingsTo;
         designs.OnListChanged -= OnListChanged;
+        painted.Clear(); packed.Clear(); incoming.Clear(); uploads.Clear();
+        foreach (var t in composed.Values) if (t != null) Destroy(t);
+        composed.Clear();
         var catalog = ItemCatalog.Instance;
         if (catalog != null) foreach (int id in registered) catalog.Unregister(id);
         registered.Clear();
@@ -343,9 +359,190 @@ public class ClothingDesigns : NetworkBehaviour
     /// Cents a product). The answer comes back through Answered.
     /// </summary>
     public void Make(int template, byte texture, byte color, byte trim, string name, int priceCents, int crates,
-                     bool limited, bool exclusive, int plotId)
+                     bool limited, bool exclusive, int plotId, byte[] pixels = null)
     {
-        MakeRpc(template, texture, color, trim, new FixedString32Bytes(CleanName(name)), priceCents, crates, limited, exclusive, plotId);
+        bool hasPicture = pixels != null && pixels.Length == PaintSize * PaintSize && Array.Exists(pixels, b => b != 0);
+        if (hasPicture)
+        {
+            // The picture first, in pieces (the host keeps it for this player's next Make).
+            byte[] data = Pack(pixels);
+            for (int at = 0; at < data.Length; at += ChunkBytes)
+            {
+                int n = Mathf.Min(ChunkBytes, data.Length - at);
+                var chunk = new byte[n];
+                Buffer.BlockCopy(data, at, chunk, 0, n);
+                UploadRpc(at, data.Length, chunk);
+            }
+        }
+        MakeRpc(template, texture, color, trim, new FixedString32Bytes(CleanName(name)), priceCents, crates, limited, exclusive, plotId, hasPicture);
+    }
+
+    /* ========================= PAINTED PICTURES ========================= */
+
+    private const int ChunkBytes = 1000;
+    private readonly Dictionary<ushort, byte[]> painted = new();   // design number → its picture (palette ids)
+    private readonly Dictionary<ushort, byte[]> packed = new();    // host: the same, compressed (to send)
+    private readonly Dictionary<ushort, Texture2D> composed = new();
+    private readonly Dictionary<ushort, (byte[] data, int got)> incoming = new();
+    private readonly Dictionary<ulong, (byte[] data, int got)> uploads = new(); // host: a player's picture on its way
+
+    /// <summary>Raised when a painted design's picture has arrived on this machine.</summary>
+    public static event Action PictureArrived;
+
+    /// <summary>Is a design painted (and its picture here)?</summary>
+    public bool TryGetPicture(ushort number, out byte[] pixels) => painted.TryGetValue(number, out pixels);
+
+    public static byte[] Pack(byte[] raw)
+    {
+        using var ms = new MemoryStream();
+        using (var z = new DeflateStream(ms, System.IO.Compression.CompressionLevel.Optimal, true)) z.Write(raw, 0, raw.Length);
+        return ms.ToArray();
+    }
+
+    // The picture again, or null if it isn't exactly one (a bad or oversized upload).
+    public static byte[] Unpack(byte[] data)
+    {
+        try
+        {
+            var raw = new byte[PaintSize * PaintSize];
+            using var z = new DeflateStream(new MemoryStream(data), CompressionMode.Decompress);
+            int got = 0, n;
+            while (got < raw.Length && (n = z.Read(raw, got, raw.Length - got)) > 0) got += n;
+            if (got != raw.Length || z.ReadByte() != -1) return null;
+            return raw;
+        }
+        catch (Exception) { return null; }
+    }
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void UploadRpc(int offset, int total, byte[] chunk, RpcParams p = default)
+    {
+        ulong sender = p.Receive.SenderClientId;
+        if (total <= 0 || total > PaintSize * PaintSize + 4096 || chunk == null || offset < 0 || offset + chunk.Length > total) return;
+        if (offset == 0 || !uploads.TryGetValue(sender, out var up) || up.data.Length != total) up = (new byte[total], 0);
+        Buffer.BlockCopy(chunk, 0, up.data, offset, chunk.Length);
+        up.got += chunk.Length;
+        uploads[sender] = up;
+    }
+
+    // Host: the picture a player just sent, checked (its colors are ones they may use on this clothing).
+    private byte[] TakeUpload(ulong sender, ItemDef template, ulong team, out string why)
+    {
+        why = null;
+        if (!uploads.TryGetValue(sender, out var up) || up.got < up.data.Length) { why = "The design's picture didn't arrive. Try again."; return null; }
+        uploads.Remove(sender);
+        var raw = Unpack(up.data);
+        if (raw == null) { why = "The design's picture didn't arrive whole. Try again."; return null; }
+        var seen = new bool[256];
+        foreach (byte b in raw)
+        {
+            if (b == 0 || seen[b]) continue;
+            seen[b] = true;
+            if (!ColorRules.Allows(template, b, team, out why)) return null;
+        }
+        return raw;
+    }
+
+    // Host: a design's picture to every machine (or one that just joined).
+    private void SendPicture(ushort number, BaseRpcTarget target)
+    {
+        if (!packed.TryGetValue(number, out var data)) return;
+        for (int at = 0; at < data.Length; at += ChunkBytes)
+        {
+            int n = Mathf.Min(ChunkBytes, data.Length - at);
+            var chunk = new byte[n];
+            Buffer.BlockCopy(data, at, chunk, 0, n);
+            PictureRpc(number, at, data.Length, chunk, target);
+        }
+    }
+
+    private void SendPaintingsTo(ulong clientId)
+    {
+        if (!IsServer || clientId == NetworkManager.ServerClientId) return;
+        foreach (var number in packed.Keys) SendPicture(number, RpcTarget.Single(clientId, RpcTargetUse.Temp));
+    }
+
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void PictureRpc(ushort number, int offset, int total, byte[] chunk, RpcParams p = default)
+    {
+        if (IsServer || chunk == null || total <= 0 || total > PaintSize * PaintSize + 4096 || offset < 0 || offset + chunk.Length > total) return;
+        if (offset == 0 || !incoming.TryGetValue(number, out var inc) || inc.data.Length != total) inc = (new byte[total], 0);
+        Buffer.BlockCopy(chunk, 0, inc.data, offset, chunk.Length);
+        inc.got += chunk.Length;
+        if (inc.got < total) { incoming[number] = inc; return; }
+        incoming.Remove(number);
+        var raw = Unpack(inc.data);
+        if (raw == null) return;
+        SetPicture(number, raw);
+    }
+
+    private void SetPicture(ushort number, byte[] raw)
+    {
+        painted[number] = raw;
+        if (composed.TryGetValue(number, out var old) && old != null) Destroy(old);
+        composed.Remove(number);
+        PictureArrived?.Invoke();
+        Added?.Invoke(); // (things wearing it show it now)
+    }
+
+    /// <summary>A painted design's picture as a texture (its background and colors baked in), or null.</summary>
+    public Texture2D PictureOf(Design d)
+    {
+        if (!painted.TryGetValue(d.number, out var raw)) return null;
+        if (composed.TryGetValue(d.number, out var tex) && tex != null) return tex;
+        tex = NewPictureTexture($"Design {d.number}");
+        var colors = new Color32[raw.Length];
+        Compose(raw, Background(d.texture, d.color), PaletteTable(), colors);
+        tex.SetPixels32(colors);
+        tex.Apply(true);
+        composed[d.number] = tex;
+        return tex;
+    }
+
+    public static Texture2D NewPictureTexture(string name) =>
+        new(PaintSize, PaintSize, TextureFormat.RGBA32, true) { name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+
+    /// <summary>Palette id → color (0 and unknown: white).</summary>
+    public static Color32[] PaletteTable()
+    {
+        var table = new Color32[256];
+        for (int i = 0; i < 256; i++) table[i] = i > 0 && PaintPalette.TryGetColor((byte)i, out Color c) ? (Color32)c : new Color32(255, 255, 255, 255);
+        return table;
+    }
+
+    private static bool warnedUnreadable;
+
+    /// <summary>
+    /// A design's unpainted look as a picture: its texture (repeated by its tiling) in its color, or the plain
+    /// color (white for the model's own).
+    /// </summary>
+    public Color32[] Background(byte texture, byte color)
+    {
+        var result = new Color32[PaintSize * PaintSize];
+        Color tint = PaintPalette.TryGetColor(color, out Color c) ? c : Color.white;
+        var t = texture > 0 && texture <= textures.Count ? textures[texture - 1] : null;
+        if (t != null && t.texture != null && !t.texture.isReadable)
+        {
+            if (!warnedUnreadable) Debug.LogWarning($"[ClothingDesigns] Texture '{t.texture.name}' can't be painted on: turn on Read/Write in its import settings.", t.texture);
+            warnedUnreadable = true;
+            t = null;
+        }
+        for (int y = 0; y < PaintSize; y++)
+            for (int x = 0; x < PaintSize; x++)
+            {
+                Color px = tint;
+                if (t != null && t.texture != null)
+                    px *= t.texture.GetPixelBilinear((x + 0.5f) / PaintSize * t.tiling.x, (y + 0.5f) / PaintSize * t.tiling.y);
+                px.a = 1f;
+                result[y * PaintSize + x] = px;
+            }
+        return result;
+    }
+
+    /// <summary>A picture's colors: each pixel its palette color, or the background where it's unpainted.</summary>
+    public static void Compose(byte[] pixels, Color32[] background, Color32[] palette, Color32[] into)
+    {
+        for (int i = 0; i < pixels.Length; i++) into[i] = pixels[i] == 0 ? background[i] : palette[pixels[i]];
     }
 
     /// <summary>A design name as it can be sent: plain letters, numbers and punctuation, at most Max Name Length.</summary>
@@ -370,10 +567,11 @@ public class ClothingDesigns : NetworkBehaviour
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void MakeRpc(int template, byte texture, byte color, byte trim, FixedString32Bytes name, int priceCents, int crates,
-                         bool limited, bool exclusive, int plotId, RpcParams p = default)
+                         bool limited, bool exclusive, int plotId, bool hasPicture, RpcParams p = default)
     {
         ulong sender = p.Receive.SenderClientId;
-        var result = ServerMake(sender, template, texture, color, trim, name, priceCents, crates, limited, exclusive, plotId, out string why);
+        var result = ServerMake(sender, template, texture, color, trim, name, priceCents, crates, limited, exclusive, plotId,
+                                hasPicture, out string why);
         AnswerRpc(result, Why(why), RpcTarget.Single(sender, RpcTargetUse.Temp));
     }
 
@@ -391,7 +589,7 @@ public class ClothingDesigns : NetworkBehaviour
 
     private EconomyManager.OrderResult ServerMake(ulong sender, int templateId, byte texture, byte color, byte trim,
                                                   FixedString32Bytes name, int priceCents, int crates, bool limited,
-                                                  bool exclusive, int plotId, out string why)
+                                                  bool exclusive, int plotId, bool hasPicture, out string why)
     {
         why = null;
         var catalog = ItemCatalog.Instance;
@@ -411,6 +609,8 @@ public class ClothingDesigns : NetworkBehaviour
         if (mine >= maxDesignsPerTeam) { why = $"Your team has {maxDesignsPerTeam} designs already."; return EconomyManager.OrderResult.BadQuantity; }
         while (nextNumber < ushort.MaxValue && indexOfId.ContainsKey(FirstId + nextNumber)) nextNumber++;
         if (nextNumber >= ushort.MaxValue || FirstId + nextNumber >= Sizes.FirstSizedId) { why = "No room for more designs."; return EconomyManager.OrderResult.BadQuantity; }
+        byte[] picture = null;
+        if (hasPicture && (picture = TakeUpload(sender, template, team, out why)) == null) return EconomyManager.OrderResult.BadQuantity;
 
         string n = name.ToString().Trim();
         if (n.Length == 0) n = $"{TypeName(template)} #{nextNumber}";
@@ -433,6 +633,13 @@ public class ClothingDesigns : NetworkBehaviour
         }
 
         nextNumber++;
+        if (picture != null)
+        {
+            // Its picture: kept here, and sent to everyone (players joining later get it as they join).
+            packed[d.number] = Pack(picture);
+            SetPicture(d.number, picture);
+            SendPicture(d.number, RpcTarget.NotServer);
+        }
         d.ordered = true;
         d.units = crates * Mathf.Max(1, StockContainer.GetUnitsPerCrate(d.Id));
         designs.Add(d); // (registers it for good: Reindex)
@@ -512,6 +719,23 @@ public class ClothingDesigns : NetworkBehaviour
         for (int i = 0; i < n; i++) r.SetPropertyBlock(empty, i);
     }
 
+    // A painted design's picture on every material of a renderer (its colors baked in: nothing tinted).
+    private static void SetPicture(Renderer r, Texture picture)
+    {
+        if (r == null) return;
+        block ??= new MaterialPropertyBlock();
+        int n = r.sharedMaterials.Length;
+        var st = new Vector4(1f, 1f, 0f, 0f);
+        for (int i = 0; i < n; i++)
+        {
+            block.Clear();
+            block.SetColor(BaseColorId, Color.white); block.SetColor(ColorId, Color.white);
+            block.SetTexture(BaseMapId, picture); block.SetTexture(MainTexId, picture);
+            block.SetVector(BaseMapStId, st); block.SetVector(MainTexStId, st);
+            r.SetPropertyBlock(block, i);
+        }
+    }
+
     // A color and texture on every material of a renderer (null color: the material's own).
     private static void SetLook(Renderer r, Color? color, DesignTexture tex)
     {
@@ -540,7 +764,10 @@ public class ClothingDesigns : NetworkBehaviour
         switch (role)
         {
             case PlayerBody.MeshRole.Main:
-                SetLook(r, hasMain ? main : (Color?)null, tex);
+                // Painted at a Design Station: its picture (drawn on these same meshes, so it lines up).
+                var picture = Instance != null ? Instance.PictureOf(d) : null;
+                if (picture != null) SetPicture(r, picture);
+                else SetLook(r, hasMain ? main : (Color?)null, tex);
                 break;
             case PlayerBody.MeshRole.Trim:
                 if (d.trim != 0 && PaintPalette.TryGetColor(d.trim, out Color trim)) SetLook(r, trim, null);
