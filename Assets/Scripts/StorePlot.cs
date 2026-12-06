@@ -1179,10 +1179,13 @@ public class StorePlot : NetworkBehaviour
         // T), half the wall's thickness on, over the end of the wall's box.
         float half = settings.Thickness * 0.5f;
         var corners = new List<Plane>();
+        var how = new string[2];
         float ExtensionAt(bool atStart)
         {
-            if (TryGetCornerPlane(w, atStart, out Plane plane)) { corners.Add(plane); return half * 3.2f; }
-            return TryGetMitre(w, atStart, out _) ? 0f : half;
+            if (TryGetCornerPlane(w, atStart, out Plane plane)) { corners.Add(plane); how[atStart ? 0 : 1] = "corner (cut at an angle)"; return half * 3.2f; }
+            bool flush = TryGetMitre(w, atStart, out _);
+            how[atStart ? 0 : 1] = flush ? "straight on (flush)" : $"open end or T ({JoinsAt(w, atStart)} walls meet there)";
+            return flush ? 0f : half;
         }
         float uA = Vector3.Dot(Flat(w.a - back, false), along), uB = Vector3.Dot(Flat(w.b - back, false), along);
         float extA = ExtensionAt(true), extB = ExtensionAt(false);
@@ -1195,7 +1198,11 @@ public class StorePlot : NetworkBehaviour
         // Its colliders go (the wall's box is what you hit), but not its No Place Areas (wall items keep off those).
         foreach (var c in root.GetComponentsInChildren<Collider>(true))
             if (!c.TryGetComponent<NoPlaceArea>(out _)) Destroy(c);
-        foreach (var cornerPlane in corners) MeshPlaneClip.ClipAll(root, cornerPlane);
+        var cuts = new List<string>();
+        foreach (var cornerPlane in corners) cuts.Add(MeshPlaneClip.ClipAll(root, cornerPlane));
+        if (loggedKitEnds.Add((w.id, side)))
+            Debug.Log($"[Wall kits] {displayName} built wall {w.id} ({(side == 0 ? "right" : "left")} side, '{prefab.name}'): " +
+                      $"end A {how[0]}, end B {how[1]}" + (cuts.Count > 0 ? $"; corner cuts: {string.Join(" / ", cuts)}" : ""), root);
         // The wall's color on the kit's first paint part; its other parts (trim) keep their own colors.
         foreach (Transform tile in root.transform)
         {
@@ -1280,6 +1287,18 @@ public class StorePlot : NetworkBehaviour
         if (Vector3.Dot(normal, dA) < 0f) normal = -normal;
         plane = new Plane(normal, p);
         return true;
+    }
+
+    private static readonly HashSet<(int, int)> loggedKitEnds = new();
+
+    // How many other built walls end where this one's end is.
+    private int JoinsAt(BuiltWall w, bool atStart)
+    {
+        Vector3 p = atStart ? w.a : w.b;
+        int n = 0;
+        foreach (var o in builtWalls.Each())
+            if (o.id != w.id && (Flat(o.a - p, false).sqrMagnitude < 0.0004f || Flat(o.b - p, false).sqrMagnitude < 0.0004f)) n++;
+        return n;
     }
 
     private static Vector3 Flat(Vector3 v, bool normalize = true)
@@ -2553,6 +2572,7 @@ public class StorePlot : NetworkBehaviour
         public int units;   // products left, if it's a stock crate
         public int price;   // its price tag (cents), if it's a loose Sellable
         public uint paint;  // its paint colors (PaintSet)
+        public Mannequin.Saved mannequin; // a mannequin's clothes and pose
         public bool removed; // taken out during the session (not put back)
     }
 
@@ -2617,6 +2637,7 @@ public class StorePlot : NetworkBehaviour
                 units = item.IsStockCrate ? item.Units : 0,
                 price = item.TryGetComponent<Sellable>(out var sellable) ? sellable.Price : 0,
                 paint = item.Paint,
+                mannequin = item.GetComponentInChildren<Mannequin>() is Mannequin m0 ? m0.ServerSave() : default,
             });
             editSessionObjects.Add(item.gameObject);
         }
@@ -2822,14 +2843,15 @@ public class StorePlot : NetworkBehaviour
         var live = entry.live;
         if (IsGone(entry))
         {
-            SpawnEditItem(def, pos, rot, entry.units, entry.price, entry.stock, entry.paint);
+            SpawnEditItem(def, pos, rot, entry.units, entry.price, entry.stock, entry.paint, entry.mannequin);
             return;
         }
         SpawnEditItem(def, pos, rot,
                       live.IsStockCrate ? live.Units : 0,
                       live.TryGetComponent<Sellable>(out var sellable) ? sellable.Price : 0,
                       live.TryGetComponent<StockContainer>(out var container) ? container.ServerCopyStock() : null,
-                      live.Paint);
+                      live.Paint,
+                      live.GetComponentInChildren<Mannequin>() is Mannequin mannequin ? mannequin.ServerSave() : entry.mannequin);
     }
 
     // Despawn a session item, out of physics and its wall straight away (it's only destroyed at the end
@@ -2996,7 +3018,7 @@ public class StorePlot : NetworkBehaviour
     }
 
     private void SpawnEditItem(ItemDef def, Vector3 pos, Quaternion rot, int units, int price, StockContainer.ZoneStock[] stock,
-                               uint paint = 0)
+                               uint paint = 0, Mannequin.Saved mannequin = default)
     {
         var spawned = Instantiate(def.worldNetworkPrefab, pos, rot);
         WarnIfNestedNetworkObjects(def, spawned.gameObject);
@@ -3018,6 +3040,8 @@ public class StorePlot : NetworkBehaviour
             container.ServerPrepareStock(stock);
         // A lockable door belongs to this store.
         if (spawned.TryGetComponent<DoorNet>(out var door)) door.AssignStoreIfUnset(this);
+        // A mannequin keeps its clothes and pose.
+        if (mannequin.set && spawned.GetComponentInChildren<Mannequin>() is Mannequin dummy) dummy.ServerRestore(mannequin);
         spawned.Spawn(true);
     }
 

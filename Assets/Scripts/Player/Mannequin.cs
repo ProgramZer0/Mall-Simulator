@@ -76,6 +76,25 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
     private readonly NetworkVariable<byte> pose = new(0, NetworkVariableReadPermission.Everyone,
                                                       NetworkVariableWritePermission.Server);
 
+    /// <summary>What it's wearing and its pose, kept when it's moved in edit mode (a new one is spawned there).</summary>
+    public struct Saved
+    {
+        public Dress dress;
+        public byte pose;
+        public bool set;
+    }
+
+    /// <summary>Host: what it's wearing and its pose now.</summary>
+    public Saved ServerSave() => new() { dress = dress.Value, pose = pose.Value, set = true };
+
+    /// <summary>Host: dress and pose it as saved (before or after it's spawned).</summary>
+    public void ServerRestore(Saved s)
+    {
+        if (!s.set) return;
+        dress.Value = s.dress;
+        pose.Value = s.pose;
+    }
+
     /// <summary>Can this player change its pose (it has more than one, and it's their store's)?</summary>
     public bool CanPose(ulong clientId) => IsSpawned && poses != null && poses.Length > 1 && CanUse(clientId);
 

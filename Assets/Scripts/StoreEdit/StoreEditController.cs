@@ -3154,6 +3154,10 @@ public class StoreEditController : NetworkBehaviour
             localItems[index] = EditLocalItem.Create(def, index, positions[k], rotations[k]);
             createdCopies.Add(index);
             if (paints != null && k < paints.Length && paints[k] != 0) localItems[index].SetPaint(paints[k]); // shown as it is
+            // A mannequin's copy shows its clothes and pose (copied from the real one, before it's hidden).
+            if (netIds != null && k < netIds.Length && def.worldNetworkPrefab.GetComponentInChildren<Mannequin>(true) != null &&
+                NetworkManager.Singleton != null && NetworkManager.Singleton.SpawnManager.SpawnedObjects.TryGetValue(netIds[k], out var liveObj))
+                localItems[index].CopyLookFrom(liveObj.gameObject);
             if (netIds != null && k < netIds.Length) HideLive(netIds[k]);
         }
     }

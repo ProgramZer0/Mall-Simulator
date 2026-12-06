@@ -68,6 +68,42 @@ public class EditLocalItem : MonoBehaviour
         return item;
     }
 
+    /// <summary>
+    /// Look like the real item (a mannequin: which clothes are on, their colors, its pose): every part's
+    /// shown / hidden, place, materials and colors copied over, part by part.
+    /// </summary>
+    public void CopyLookFrom(GameObject live)
+    {
+        if (live == null) return;
+        foreach (var a in GetComponentsInChildren<Animator>(true)) a.enabled = false; // (nothing resets the pose)
+        var mine = new Dictionary<string, Transform>();
+        foreach (var t in GetComponentsInChildren<Transform>(true)) mine[PathOf(t, transform)] = t;
+        var block = new MaterialPropertyBlock();
+        foreach (var from in live.GetComponentsInChildren<Transform>(true))
+        {
+            if (!mine.TryGetValue(PathOf(from, live.transform), out var to) || to == transform) continue;
+            to.localPosition = from.localPosition;
+            to.localRotation = from.localRotation;
+            to.localScale = from.localScale;
+            if (to.gameObject.activeSelf != from.gameObject.activeSelf) to.gameObject.SetActive(from.gameObject.activeSelf);
+            if (!from.TryGetComponent<Renderer>(out var rf) || !to.TryGetComponent<Renderer>(out var rt)) continue;
+            rt.enabled = rf.enabled;
+            rt.sharedMaterials = rf.sharedMaterials;
+            for (int i = 0; i < rf.sharedMaterials.Length; i++)
+            {
+                rf.GetPropertyBlock(block, i);
+                rt.SetPropertyBlock(block, i);
+            }
+        }
+    }
+
+    private static string PathOf(Transform t, Transform root)
+    {
+        var sb = new System.Text.StringBuilder();
+        for (; t != null && t != root; t = t.parent) sb.Insert(0, "/" + t.name + "#" + t.GetSiblingIndex());
+        return sb.ToString();
+    }
+
     private static Transform GetHolder()
     {
         if (holder != null) return holder;

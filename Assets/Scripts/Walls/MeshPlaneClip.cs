@@ -108,8 +108,9 @@ public static class MeshPlaneClip
     /// Cut everything drawn under Root along a world-space plane (keeping the side its normal points to).
     /// Meshes that aren't readable are left whole (warned once).
     /// </summary>
-    public static void ClipAll(GameObject root, Plane world)
+    public static string ClipAll(GameObject root, Plane world)
     {
+        int cutCount = 0, gone = 0, unreadable = 0, missed = 0;
         foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
         {
             var mesh = mf.sharedMesh;
@@ -123,10 +124,11 @@ public static class MeshPlaneClip
                 var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
                 if (world.GetDistanceToPoint(corner) >= 0f) front = true; else back = true;
             }
-            if (!back) continue;
-            if (!front) { r.enabled = false; continue; }
+            if (!back) { missed++; continue; }
+            if (!front) { r.enabled = false; gone++; continue; }
             if (!mesh.isReadable)
             {
+                unreadable++;
                 if (warned.Add(mesh)) Debug.LogWarning($"[Wall kits] '{mesh.name}' can't be cut at a corner: turn on Read/Write in its model's import settings.", mf);
                 continue;
             }
@@ -137,9 +139,12 @@ public static class MeshPlaneClip
             var cut = Clip(mesh, new Plane(normal, point));
             if (cut == null) continue;
             mf.sharedMesh = cut;
+            cutCount++;
             if (!made.TryGetValue(root, out var list)) made[root] = list = new List<Mesh>();
             list.Add(cut);
         }
+        return $"{cutCount} cut, {gone} wholly past the corner (hidden), {missed} not reaching it" +
+               (unreadable > 0 ? $", {unreadable} NOT CUT (Read/Write off)" : "");
     }
 
     private static readonly HashSet<Mesh> warned = new();
