@@ -120,6 +120,7 @@ public class PlayerInteractInput : NetworkBehaviour
             lookedAtVote = null;
             lookedAtStoreButton = null;
             lookedAtUsable = null;
+            lookedAtMannequin = null;
             lookedAtCustomer = 0;
             lookedAtBroken = null;
             lookedAtCart = null;
@@ -189,6 +190,9 @@ public class PlayerInteractInput : NetworkBehaviour
     [SerializeField] private KeyCode doorLockKey = KeyCode.L;
     [Tooltip("Put on the clothing you're holding (PlayerBody). Q is only used in edit mode.")]
     [SerializeField] private KeyCode wearKey = KeyCode.Q;
+    [Tooltip("Looking at a mannequin in your store: its next pose.")]
+    [SerializeField] private KeyCode poseKey = KeyCode.P;
+    private Mannequin lookedAtMannequin;
     private CartNet pushedCart;   // the cart you're pushing
     private ShopMonitor lookedAtMonitor;
     private bool hideForStocking; // the held crate is out of sight while stocking from it
@@ -217,6 +221,7 @@ public class PlayerInteractInput : NetworkBehaviour
         lookedAtVote = null;
         lookedAtStoreButton = null;
         lookedAtUsable = null;
+        lookedAtMannequin = null;
         lookedAtCart = null;
         lookedAtOtherCart = null;
         lookedAtDoor = null;
@@ -283,6 +288,9 @@ public class PlayerInteractInput : NetworkBehaviour
             var usable = hit.collider.GetComponentInParent<IPlayerUsable>();
             if (usable != null && (!(usable is Behaviour ub) || ub.isActiveAndEnabled) && usable.Prompt(OwnerClientId) != null)
                 lookedAtUsable = usable;
+
+            var mannequin = hit.collider.GetComponentInParent<Mannequin>();
+            if (mannequin != null && mannequin.CanPose(OwnerClientId)) lookedAtMannequin = mannequin;
         }
 
         // Something broken (a light, a screen), maybe up on the ceiling: report it (empty hands).
@@ -753,7 +761,7 @@ public class PlayerInteractInput : NetworkBehaviour
     {
         if (!IsOwner) return;
         string own = CurrentPrompt();
-        string prompt = WithWearPrompt(WithToolPrompt(own));
+        string prompt = WithPosePrompt(WithWearPrompt(WithToolPrompt(own)));
         // Only a real target lights the crosshair, not the brush's idle hint.
         LocalHasTarget = !string.IsNullOrEmpty(own) || (prompt != null && prompt.StartsWith("Click"));
         if (PriceScanner.LocalTyping) LocalHasTarget = true;
@@ -789,6 +797,14 @@ public class PlayerInteractInput : NetworkBehaviour
         return string.IsNullOrEmpty(prompt) ? wear : $"{prompt}   {wear}";
     }
 
+    // Looking at a mannequin with poses: "P: Next pose" goes after the rest.
+    private string WithPosePrompt(string prompt)
+    {
+        if (lookedAtMannequin == null || UIState.IsMenuOpen || (storeEdit != null && storeEdit.IsEditing)) return prompt;
+        string pose = $"{poseKey}: Next pose";
+        return string.IsNullOrEmpty(prompt) ? pose : $"{prompt}   {pose}";
+    }
+
     private string WearPrompt()
     {
         var body = PlayerBody.Local;
@@ -801,7 +817,7 @@ public class PlayerInteractInput : NetworkBehaviour
     private void DrawPrompt()
     {
         if (InteractPromptUI.Instance != null) return;
-        string text = WithWearPrompt(WithToolPrompt(CurrentPrompt()));
+        string text = WithPosePrompt(WithWearPrompt(WithToolPrompt(CurrentPrompt())));
         if (string.IsNullOrEmpty(text)) return;
         promptStyle ??= new GUIStyle(GUI.skin.box) { fontSize = 16, alignment = TextAnchor.MiddleCenter };
         PromptContent.text = text;
@@ -1021,6 +1037,13 @@ public class PlayerInteractInput : NetworkBehaviour
         if (Input.GetKeyDown(doorLockKey) && lookedAtDoor != null && lookedAtDoor.CanLock(OwnerClientId))
         {
             lookedAtDoor.RequestLockRpc();
+            return;
+        }
+
+        // P: a mannequin's next pose.
+        if (Input.GetKeyDown(poseKey) && lookedAtMannequin != null && lookedAtMannequin.CanPose(OwnerClientId))
+        {
+            lookedAtMannequin.NextPose();
             return;
         }
 
