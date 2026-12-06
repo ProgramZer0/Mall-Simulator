@@ -12,6 +12,8 @@ public struct BuiltWall : INetworkSerializeByMemcpy, IEquatable<BuiltWall>
     public byte paint;    // PaintPalette color id (0 = the wall material's own color)
     // Wall kits (WallModule ids, 0 = plain) on each face: Right is the side to the right walking from a to b.
     public byte kitRight, kitLeft;
+    // Walls split from one kitted wall share its kit (one box between them): the same Kit Share (0: its own).
+    public ushort kitShare;
 
     public float Length => Vector3.Distance(a, b);
 
@@ -25,7 +27,7 @@ public struct BuiltWall : INetworkSerializeByMemcpy, IEquatable<BuiltWall>
     }
 
     public bool Equals(BuiltWall o) => id == o.id && a == o.a && b == o.b && height == o.height && paint == o.paint &&
-                                       kitRight == o.kitRight && kitLeft == o.kitLeft;
+                                       kitRight == o.kitRight && kitLeft == o.kitLeft && kitShare == o.kitShare;
     public override bool Equals(object obj) => obj is BuiltWall o && Equals(o);
     public override int GetHashCode() => id;
 }

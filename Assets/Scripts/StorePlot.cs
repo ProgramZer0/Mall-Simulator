@@ -763,19 +763,26 @@ public class StorePlot : NetworkBehaviour
         if (!IsServer) return 0;
         // Joined walls keep the first one's paint and wall kits (the others' kits go back in boxes).
         byte paint = 0, kitRight = 0, kitLeft = 0;
+        ushort kitShare = 0;
         bool first = true;
         Vector3 dir = Flat(plan.b - plan.a);
         foreach (int id in plan.joins)
         {
             if (!ServerRemoveWall(id, out var old)) continue;
-            if (!first) { ServerReturnWallKits(old); continue; }
+            if (!first)
+            {
+                // (A piece of the same kitted wall coming back together: its share of the box stays on.)
+                if (old.kitShare == 0 || old.kitShare != kitShare) ServerReturnWallKits(old);
+                continue;
+            }
             first = false;
             paint = old.paint;
             bool same = Vector3.Dot(Flat(old.b - old.a), dir) >= 0f; // drawn the other way: its sides swap
             kitRight = same ? old.kitRight : old.kitLeft;
             kitLeft = same ? old.kitLeft : old.kitRight;
+            kitShare = old.kitShare;
         }
-        return ServerAddWall(plan.a, plan.b, height, paint, kitRight, kitLeft);
+        return ServerAddWall(plan.a, plan.b, height, paint, kitRight, kitLeft, kitShare);
     }
 
     /// <summary>
@@ -848,11 +855,13 @@ public class StorePlot : NetworkBehaviour
     public bool IsInsideOrNear(Vector3 worldPoint, float reach) => Contains(worldPoint) || DistanceToSpace(worldPoint) <= reach;
 
     /// <summary>Server: add a wall (checks done by the caller). Returns its id.</summary>
-    public int ServerAddWall(Vector3 a, Vector3 b, float height, byte paint = 0, byte kitRight = 0, byte kitLeft = 0)
+    public int ServerAddWall(Vector3 a, Vector3 b, float height, byte paint = 0, byte kitRight = 0, byte kitLeft = 0,
+                             ushort kitShare = 0)
     {
         if (!IsServer) return 0;
         int id = nextWallId++;
-        builtWalls.Add(new BuiltWall { id = id, a = a, b = b, height = height, paint = paint, kitRight = kitRight, kitLeft = kitLeft });
+        builtWalls.Add(new BuiltWall { id = id, a = a, b = b, height = height, paint = paint, kitRight = kitRight, kitLeft = kitLeft,
+                                       kitShare = kitRight != 0 || kitLeft != 0 ? kitShare : (ushort)0 });
         return id;
     }
 
@@ -878,6 +887,7 @@ public class StorePlot : NetworkBehaviour
             var w = builtWalls[i];
             if (w.kitRight == moduleId && w.kitLeft == moduleId) return false;
             w.kitRight = w.kitLeft = (byte)moduleId;
+            w.kitShare = 0; // (its own kit now: a new box, or none)
             builtWalls[i] = w;
             return true;
         }
@@ -888,6 +898,10 @@ public class StorePlot : NetworkBehaviour
     public void ServerReturnWallKits(BuiltWall w)
     {
         if (!IsServer) return;
+        // Split from a kitted wall: the one box goes back with the last piece that has it.
+        if (w.kitShare != 0)
+            foreach (var other in builtWalls.Each())
+                if (other.id != w.id && other.kitShare == w.kitShare && (other.kitRight != 0 || other.kitLeft != 0)) return;
         for (int side = 0; side < 2; side++)
         {
             int kit = w.KitOn(side);
@@ -1008,8 +1022,10 @@ public class StorePlot : NetworkBehaviour
             bool half = w.height < BuiltWallFullHeight - 0.01f;
             Vector3 d = Flat(w.b - w.a);
             // What's left keeps its kits; a wall taken away whole gives its kits back.
-            if (span.from > 0f) ServerAddWall(w.a, w.a + d * span.from, w.height, w.paint, w.kitRight, w.kitLeft);
-            if (span.to < w.Length) ServerAddWall(w.a + d * span.to, w.b, w.height, w.paint, w.kitRight, w.kitLeft);
+            // (Both pieces keep the kit, sharing its one box: Kit Share.)
+            ushort share = w.kitShare != 0 ? w.kitShare : (ushort)Mathf.Max(1, w.id & 0xFFFF);
+            if (span.from > 0f) ServerAddWall(w.a, w.a + d * span.from, w.height, w.paint, w.kitRight, w.kitLeft, share);
+            if (span.to < w.Length) ServerAddWall(w.a + d * span.to, w.b, w.height, w.paint, w.kitRight, w.kitLeft, share);
             if (span.from <= 0f && span.to >= w.Length) ServerReturnWallKits(w);
             meters += span.Length;
             refund += settings.GetRefund(span.Length, half);
@@ -1158,7 +1174,8 @@ public class StorePlot : NetworkBehaviour
                 float u0 = Vector3.Dot(p0 - back, along), u1 = Vector3.Dot(p1 - back, along);
                 holes.Add(Rect.MinMaxRect(Mathf.Min(u0, u1), Mathf.Min(p0.y, p1.y), Mathf.Max(u0, u1), Mathf.Max(p0.y, p1.y)));
             }
-        var root = BuildKitRow(prefab, back, facing, -length * 0.5f, length * 0.5f, w.height, holes,
+        // (2 mm taller than the wall, a millimeter above and below: its box's top never shows through the kit.)
+        var root = BuildKitRow(prefab, back, facing, -length * 0.5f, length * 0.5f, w.height + 0.002f, holes,
                                cuttable != null ? cuttable.gameObject.layer : 0, $"{prefab.name} ({displayName} built wall {w.id} {(side == 0 ? "right" : "left")})",
                                settings.Thickness * 0.5f);
         if (root == null) return null;
@@ -1866,11 +1883,12 @@ public class StorePlot : NetworkBehaviour
             copy.transform.localScale = scale;
             if (maxDepth > 0f)
             {
-                // Inside the wall (a built wall's half of its thickness): made thinner if it's deeper than that.
-                float depth = WallModule.GeometryBoundsIn(copy, back, facing).size.z;
-                if (depth > maxDepth && thickAxis != axis && thickAxis != upAxis)
+                // Exactly a built wall's half of its thickness (squashed or stretched), plus 2 mm so the two faces'
+                // kits meet past the middle: no gap down the wall between them, nothing of the wall's box showing.
+                float depth = WallModule.GeometryBoundsIn(copy, back, facing).size.z, wantDepth = maxDepth + 0.002f;
+                if (depth > 1e-4f && Mathf.Abs(depth - wantDepth) > 1e-4f && thickAxis != axis && thickAxis != upAxis)
                 {
-                    scale[thickAxis] *= maxDepth / depth;
+                    scale[thickAxis] *= wantDepth / depth;
                     copy.transform.localScale = scale;
                 }
             }
