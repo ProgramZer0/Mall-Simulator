@@ -2087,7 +2087,10 @@ public class StorePlot : NetworkBehaviour
         go.name = $"{prefab.name} ({displayName} front {index})";
         if (go.TryGetComponent<WallModule>(out var wm)) wm.IsReplacement = true;
         if (prefab.FitToSection) FitToSection(go, slot.original.gameObject, t);
-        go.transform.position += slot.anchor - WallModule.GeometryBounds(go).center;
+        Bounds gb = WallModule.GeometryBounds(go);
+        Vector3 shift = slot.anchor - gb.center;
+        shift.y = WallModule.GeometryBounds(slot.original.gameObject).min.y - gb.min.y; // on the floor, like the tiles
+        go.transform.position += shift;
         MarkStorefrontPanels(go);
 
         slot.original.gameObject.SetActive(false);
@@ -2169,6 +2172,9 @@ public class StorePlot : NetworkBehaviour
         // lengthened (that would stretch the model), so a new invisible panel is made across the row.
         bool panelIsRoot = first.TryGetComponent<CuttableWall>(out _);
 
+        // Stood on the section's bottom (the floor), not centered on it: a kit modeled at the wall's real height
+        // lines up top and bottom, and one a little shorter or taller still meets the floor.
+        float bottom = WallModule.GeometryBounds(section).min.y;
         var tiles = new List<GameObject>();
         for (int i = 0; i < count; i++)
         {
@@ -2180,7 +2186,10 @@ public class StorePlot : NetworkBehaviour
             if (upAxis != axis) scale[upAxis] *= heightScale;
             copy.transform.localScale = scale;
             Vector3 target = prefab.Tile ? center + along * (-length * 0.5f + (i + 0.5f) * step) : center;
-            copy.transform.position += target - WallModule.GeometryBounds(copy).center;
+            Bounds cb = WallModule.GeometryBounds(copy);
+            Vector3 move = target - cb.center;
+            move.y = bottom - cb.min.y;
+            copy.transform.position += move;
             copy.transform.SetParent(root.transform, true);
             tiles.Add(copy);
         }
