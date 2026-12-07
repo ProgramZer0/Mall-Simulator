@@ -249,7 +249,7 @@ MonoBehaviour:
     noStacking: 0
     canRepaint: 1
     showInShop: 1
-    icon: {fileID: 21300000, guid: e3bc22ab7eeac4f4a9b5fe0066bbcf55, type: 3}
+    icon: {fileID: 21300000, guid: d4a42d5e89181d9419912a348b2b2298, type: 3}
     categories:
     - Wall
     - Wall Kits

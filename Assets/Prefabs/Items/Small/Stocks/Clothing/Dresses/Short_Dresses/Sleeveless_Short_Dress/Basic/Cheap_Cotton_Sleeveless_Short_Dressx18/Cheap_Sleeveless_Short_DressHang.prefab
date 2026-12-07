@@ -118,7 +118,7 @@ MonoBehaviour:
     noStacking: 0
     canRepaint: 0
     showInShop: 0
-    icon: {fileID: 21300000, guid: ca7a47bff938e6b48bc8344eb03f2429, type: 3}
+    icon: {fileID: 21300000, guid: 058d8d7dbbf623a41aa78fb43171b096, type: 3}
     categories:
     - Clothing
     - Dresses

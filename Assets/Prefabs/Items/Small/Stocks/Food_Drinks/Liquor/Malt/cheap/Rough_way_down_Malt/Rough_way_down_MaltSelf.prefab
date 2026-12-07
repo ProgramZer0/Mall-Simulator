@@ -117,7 +117,7 @@ MonoBehaviour:
     noStacking: 1
     canRepaint: 0
     showInShop: 0
-    icon: {fileID: 21300000, guid: 406a7eeaa817dcc4ab5bb86009d8362e, type: 3}
+    icon: {fileID: 21300000, guid: 1be599a31ec03974d9933e7a0f564643, type: 3}
     categories:
     - Food Drinks
     - Liquor

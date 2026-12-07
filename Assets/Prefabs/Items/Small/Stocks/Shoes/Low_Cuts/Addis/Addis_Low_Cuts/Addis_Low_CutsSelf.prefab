@@ -159,7 +159,7 @@ MonoBehaviour:
     noStacking: 0
     canRepaint: 0
     showInShop: 0
-    icon: {fileID: 21300000, guid: 51641ee90f561834286007073c18494e, type: 3}
+    icon: {fileID: 21300000, guid: 8f7540893fae38249b684320f2bdaab7, type: 3}
     categories:
     - Shoes
     - Low Cuts

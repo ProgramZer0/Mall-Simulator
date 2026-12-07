@@ -118,7 +118,7 @@ MonoBehaviour:
     noStacking: 0
     canRepaint: 0
     showInShop: 0
-    icon: {fileID: 21300000, guid: 4bb2f0ad819708d44a0909f3f72b1821, type: 3}
+    icon: {fileID: 21300000, guid: 6c1b8f84a3dc4d0408c6046931288e9c, type: 3}
     categories:
     - Clothing
     - Shirts

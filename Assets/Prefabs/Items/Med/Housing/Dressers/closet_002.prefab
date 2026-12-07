@@ -114,6 +114,9 @@ MonoBehaviour:
     handVisualPrefab: {fileID: 0}
     worldNetworkPrefab: {fileID: 0}
     sizeClass: 2
+    wallFacesOtherWay: 0
+    noStacking: 0
+    canRepaint: 1
     showInShop: 1
     icon: {fileID: 21300000, guid: 92177823bc3472a42a035dbcdc584944, type: 3}
     categories:

@@ -142,7 +142,7 @@ MonoBehaviour:
     noStacking: 0
     canRepaint: 0
     showInShop: 0
-    icon: {fileID: 21300000, guid: 0f1e24b87b5028a489b366695d37b473, type: 3}
+    icon: {fileID: 21300000, guid: c0078b7070ca67f44b5c46d4cbac78d1, type: 3}
     categories:
     - Clothing
     - Pants

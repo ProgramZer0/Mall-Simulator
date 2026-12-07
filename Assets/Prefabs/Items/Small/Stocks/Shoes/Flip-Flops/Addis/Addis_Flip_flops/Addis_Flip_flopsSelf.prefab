@@ -159,7 +159,7 @@ MonoBehaviour:
     noStacking: 0
     canRepaint: 0
     showInShop: 0
-    icon: {fileID: 21300000, guid: e6564321d37102c45a788312dfbf3ec3, type: 3}
+    icon: {fileID: 21300000, guid: 72066d9746b36d54c8f85775afcd6af8, type: 3}
     categories:
     - Shoes
     - Flip-Flops

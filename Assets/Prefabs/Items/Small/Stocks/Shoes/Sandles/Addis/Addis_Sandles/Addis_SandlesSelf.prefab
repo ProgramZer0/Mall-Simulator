@@ -159,7 +159,7 @@ MonoBehaviour:
     noStacking: 0
     canRepaint: 0
     showInShop: 0
-    icon: {fileID: 21300000, guid: cfd9366699e7f974b9adb39c6bf5ec5a, type: 3}
+    icon: {fileID: 21300000, guid: 188a9d70da8b6db468feefc01f660c8c, type: 3}
     categories:
     - Shoes
     - Sandles

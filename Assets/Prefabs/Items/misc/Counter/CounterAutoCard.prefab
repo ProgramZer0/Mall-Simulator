@@ -5543,7 +5543,7 @@ MonoBehaviour:
     noStacking: 0
     canRepaint: 1
     showInShop: 1
-    icon: {fileID: 21300000, guid: a442d49bd8fd1b449867d22c4c508654, type: 3}
+    icon: {fileID: 21300000, guid: 6f7a4296511472b40831c3a3f13c004b, type: 3}
     categories:
     - ShopItem
     - Counter
