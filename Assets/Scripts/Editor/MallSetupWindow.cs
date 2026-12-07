@@ -539,6 +539,14 @@ public class MallSetupWindow : EditorWindow
             if (item.GetComponent<WallOpening>() != null) continue; // windows and doors are part of the wall
             foreach (var c in item.GetComponentsInChildren<Collider>(true)) set.Add(c);
         }
+        // Doors: their leaves stand out from the wall (and swing), so a side stopped at the door instead of the wall
+        // beside it (Dock 8 came up 1.6 m short of its mall wall, and 2 m short at the north door). The walls either
+        // side of the doorway still stop it. (A door item set into a wall is part of that wall, as above.)
+        foreach (var door in Object.FindObjectsByType<DoorMotion>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (door.GetComponentInParent<WallOpening>() != null) continue;
+            foreach (var c in door.GetComponentsInChildren<Collider>(true)) set.Add(c);
+        }
         foreach (var n in Object.FindObjectsByType<NoPlaceArea>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             foreach (var c in n.GetComponentsInChildren<Collider>(true)) set.Add(c);
         // Wall panels (and kits over them) are dressing in front of the walls, not the walls: areas go past them
