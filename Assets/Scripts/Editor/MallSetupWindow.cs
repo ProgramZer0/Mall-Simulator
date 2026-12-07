@@ -372,7 +372,21 @@ public class MallSetupWindow : EditorWindow
         }
         if (plots.Count == 0)
             EditorGUILayout.HelpBox("Select a store (or something in it) for the store buttons.", MessageType.None);
+
+        // Docks: their boxes fitted like a store's (Fill L shapes doesn't add boxes to docks).
+        EditorGUILayout.Space();
+        var docks = Selection.gameObjects.Select(g => g.GetComponentInParent<LoadingDockZone>()).Where(d => d != null).Distinct().ToList();
+        bool allDocks = docks.Count == 0;
+        if (allDocks) docks = Object.FindObjectsByType<LoadingDockZone>(FindObjectsInactive.Include, FindObjectsSortMode.None).ToList();
+        using (new EditorGUI.DisabledScope(docks.Count == 0))
+            if (GUILayout.Button(new GUIContent(allDocks ? $"Fit every dock's boxes ({docks.Count} docks)" : $"Fit the selected dock{(docks.Count == 1 ? "" : "s")}' boxes ({docks.Count})",
+                    "Each Loading Dock Zone's Areas boxes grow to the walls, floor and ceiling around them, like a store's. " +
+                    "Select docks (or something in one) to fit only those.")))
+                Fit(docks.SelectMany(DockBoxes).ToList());
     }
+
+    private static IEnumerable<BoxCollider> DockBoxes(LoadingDockZone dock) =>
+        Objects<BoxCollider>(new SerializedObject(dock).FindProperty("areas")).Where(b => b != null);
 
     /* ========================= WALLS TO THE CEILING ========================= */
 
@@ -572,6 +586,7 @@ public class MallSetupWindow : EditorWindow
         if (fillShape)
             foreach (var box in done)
             {
+                if (box.GetComponentInParent<LoadingDockZone>() != null) continue; // (a dock: just fitted)
                 Physics.SyncTransforms();
                 added += FillRoom(box, ignored);
             }
