@@ -555,6 +555,8 @@ public class MallSetupWindow : EditorWindow
 
     private void Fit(List<BoxCollider> boxes)
     {
+        // Filling again: the boxes an earlier fill added go first (the room's filled afresh), so they don't pile up.
+        int removed = fillShape ? RemoveAutoBoxes(boxes) : 0;
         Physics.SyncTransforms();
         var ignored = Ignored();
         segmentWalls = SegmentWalls();
@@ -574,7 +576,8 @@ public class MallSetupWindow : EditorWindow
                 added += FillRoom(box, ignored);
             }
         Debug.Log($"[Mall Setup] Fitted {fitted} of {boxes.Count} area box(es) to the walls" +
-                  (added > 0 ? $", and added {added} more for the rest of the room." : "."));
+                  (removed > 0 ? $", removed the {removed} an earlier fill added" : "") +
+                  (added > 0 ? $", and added {added} for the rest of the room." : "."));
     }
 
     /* ========================= FILLING ODD SHAPES (L shapes, side rooms) ========================= */
@@ -582,6 +585,53 @@ public class MallSetupWindow : EditorWindow
     private const float Cell = 0.25f;     // the floor grid for working out the room's shape
     private const int MaxCells = 60000;
     private const int MaxExtraBoxes = 8;
+
+    /// <summary>
+    /// Takes the boxes an earlier Fill L shapes added out of their lists and the scene (Undo-able), and out of
+    /// Boxes. Those are the ones marked AutoAreaBox, and older ones from before the mark: named like another box
+    /// in the same list plus " (n)", with nothing on them but the box.
+    /// </summary>
+    private static int RemoveAutoBoxes(List<BoxCollider> boxes)
+    {
+        int removed = 0;
+        foreach (var box in boxes.Distinct().ToList())
+        {
+            if (box == null || !TryFindList(box, out var plot, out string path)) continue;
+            var so = new SerializedObject(plot);
+            var list = so.FindProperty(path);
+            var inList = Objects<BoxCollider>(list).Where(b => b != null).ToList();
+            var names = new HashSet<string>(inList.Select(b => b.gameObject.name));
+            bool Auto(BoxCollider b)
+            {
+                if (b.GetComponent<AutoAreaBox>() != null) return true;
+                var m = System.Text.RegularExpressions.Regex.Match(b.gameObject.name, @"^(.*) \((\d+)\)$");
+                return m.Success && names.Contains(m.Groups[1].Value) && b.transform.childCount == 0 &&
+                       b.GetComponents<Component>().Length == 2; // (Transform + BoxCollider)
+            }
+            var gone = inList.Where(b => b != box && Auto(b)).ToList();
+            if (Auto(box) && inList.Any(b => !Auto(b))) gone.Add(box); // (an extra picked along with its seed)
+            if (gone.Count == 0) continue;
+            for (int i = list.arraySize - 1; i >= 0; i--)
+            {
+                var b = list.GetArrayElementAtIndex(i).objectReferenceValue as BoxCollider;
+                if (b != null && gone.Contains(b))
+                {
+                    list.GetArrayElementAtIndex(i).objectReferenceValue = null;
+                    list.DeleteArrayElementAtIndex(i);
+                }
+            }
+            so.ApplyModifiedProperties();
+            Debug.Log($"[Mall Setup] {plot.name}: removed the boxes an earlier fill added ({string.Join(", ", gone.Select(b => b.gameObject.name))}); " +
+                      "Undo brings them back.", plot);
+            foreach (var b in gone)
+            {
+                boxes.RemoveAll(x => x == b);
+                Undo.DestroyObjectImmediate(b.gameObject);
+                removed++;
+            }
+        }
+        return removed;
+    }
 
     // The list a box is in (Base Areas, or a segment's Areas), and its store.
     private static bool TryFindList(BoxCollider box, out StorePlot plot, out string path)
@@ -679,6 +729,7 @@ public class MallSetupWindow : EditorWindow
             go.transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
             go.layer = seedBox.gameObject.layer;
             var box = go.AddComponent<BoxCollider>();
+            go.AddComponent<AutoAreaBox>(); // (taken out again the next time the room's filled)
             box.isTrigger = seedBox.isTrigger;
             box.size = Vector3.one * 0.5f;
             list.arraySize++;
