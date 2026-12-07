@@ -1419,8 +1419,11 @@ public class PlayerInteractInput : NetworkBehaviour
         {
             // Out of a delivery box and aimed where deliveries go (or at the store it's for): it goes
             // back down in its box, the same rule the host uses.
+            // (Checked a little above the floor too: the host checks the box's middle, and a dock's box may
+            // start just above the floor, which made putting a box back work in some spots and not others.)
+            Vector3 above = hit.point + Vector3.up * 0.25f;
             if (!boxed && inventory.HeldBoxed.Value && PlacementCheck.CartBoxOf(def) != null &&
-                (MallManager.IsDeliveryArea(hit.point) ||
+                (MallManager.IsDeliveryArea(hit.point) || MallManager.IsDeliveryArea(above) ||
                  MallManager.IsDeliveringTo(OwnerClientId, inventory.HeldFromTeam.Value, transform.position, hit.point)))
                 boxed = true;
 
