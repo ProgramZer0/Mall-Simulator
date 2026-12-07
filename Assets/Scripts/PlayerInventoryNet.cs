@@ -525,13 +525,13 @@ public class PlayerInventoryNet : NetworkBehaviour
         if (!ItemCatalog.Instance.TryGet(id, out var def) || def.worldNetworkPrefab == null) { ItemDebug.Log("Place refused: not in the catalog or no world prefab."); return; }
 
         // Out of a delivery box and set down where deliveries go (or dropped off for its store): back in
-        // its box. That's allowed at the docks too, so a box picked up by mistake can go back.
+        // its box (at the docks that's only in your store's dock storage).
         bool backInBox = HeldBoxed.Value && PlacementCheck.CartBoxOf(def) != null &&
                          (dropOff || MallManager.IsDeliveryArea(position));
 
-        // Can't park things on another store's shipment spots, or anywhere at the docks (except on a cart).
+        // Can't park things on another store's dock storage, or anywhere else at the docks (except on a cart).
         if (!dropOff && MallManager.IsOthersShipmentArea(sender, position)) { ItemDebug.Log("Place refused: another store's shipment area."); return; }
-        if (!backInBox && MallManager.IsNoPlaceZone(position)) { ItemDebug.Log("Place refused: no-place zone (docks)."); return; }
+        if (MallManager.IsNoPlaceZone(sender, position)) { ItemDebug.Log("Place refused: no-place zone (docks: only your store's dock storage or a cart)."); return; }
         if (MallManager.IsInTruck(position)) { ItemDebug.Log("Place refused: in a delivery truck (things only come out)."); return; }
         if (!onWall && !onCart && PlacementCheck.StacksOnSame(def, position, rotation)) { ItemDebug.Log("Place refused: No Stacking (on top of another one)."); return; }
         // A store being cleared for edit mode: nothing goes down in it until everyone's out.

@@ -92,11 +92,11 @@ public class StorePlot : NetworkBehaviour
              "them to save edit mode.")]
     [SerializeField] private CuttableWall[] storefrontWalls;
 
-    [Header("Deliveries")]
-    [Tooltip("BoxColliders marking where this store's deliveries are set down. Boxes are packed in " +
-             "wherever they fit without touching anything already there. Keep each zone's bottom on the " +
-             "floor and put zones where the team can pick up (inside a loading dock zone or the store). " +
-             "Other teams can't place things in them. Like the area boxes, they're switched off at runtime.")]
+    [Header("Dock storage")]
+    [Tooltip("BoxColliders marking this store's storage at a loading dock: the only place at the docks its team can " +
+             "set things down (besides a cart), and theirs alone (other teams can't put things in or take them out). " +
+             "Deliveries come by truck to the free bay closest to the store; with no Truck Bays in the mall they're " +
+             "packed in here instead. Keep each box's bottom on the floor. Switched off at runtime, like the area boxes.")]
     [SerializeField] private BoxCollider[] shipmentZones;
 
     [Header("Paint")]

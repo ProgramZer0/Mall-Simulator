@@ -112,7 +112,8 @@ public class ShipmentsApp : MonoBehaviour, IPhoneApp
             y += style.rowHeight;
 
             // At the dock: send it off now (asks first).
-            if (o.truckSize >= 0 && (o.stage == EconomyManager.OrderInfo.AtDock || o.stage == EconomyManager.OrderInfo.Unloading))
+            if (o.truckSize >= 0 && (o.stage == EconomyManager.OrderInfo.AtDock || o.stage == EconomyManager.OrderInfo.Unloading ||
+                                     o.stage == EconomyManager.OrderInfo.Free))
             {
                 int id = o.orderId;
                 if (confirming == id)
@@ -183,12 +184,19 @@ public class ShipmentsApp : MonoBehaviour, IPhoneApp
         switch (o.stage)
         {
             case EconomyManager.OrderInfo.WaitingForBay: return "<color=#ffb060>Waiting for a free truck bay</color>";
-            case EconomyManager.OrderInfo.AtDock: return $"<color=#7fd0ff>At the dock: open it (F)!</color> Leaves in {Clock(o.deadline - now)}";
-            case EconomyManager.OrderInfo.Unloading: return $"<color=#7fff9a>Unloading:</color> leaves in {Clock(o.deadline - now)}";
+            case EconomyManager.OrderInfo.AtDock: return $"<color=#7fd0ff>At {DockName(o)}: open it (F)!</color> Open to anyone in {Clock(o.deadline - now)}";
+            case EconomyManager.OrderInfo.Unloading: return $"<color=#7fff9a>Unloading at {DockName(o)}:</color> open to anyone in {Clock(o.deadline - now)}";
+            case EconomyManager.OrderInfo.Free: return $"<color=#ff8a7f>Open to anyone at {DockName(o)}:</color> leaves once it's empty";
             case EconomyManager.OrderInfo.Closing: return "<color=#ffd27f>Door closing:</color> leaving now";
             default:
                 float left = em != null ? em.SecondsUntil(o) : o.remaining;
                 return left > 0f ? $"On its way: arrives in {Clock(left)}" : "Pulling in";
         }
+    }
+
+    private static string DockName(EconomyManager.OrderInfo o)
+    {
+        var dock = EconomyManager.DockOf(o.orderId);
+        return dock != null ? dock.DisplayName : "the dock";
     }
 }
