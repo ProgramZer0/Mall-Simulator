@@ -241,6 +241,18 @@ public static class StoreWallPanelMaker
                 return Mathf.Min(a0, a1) > -0.1f && Mathf.Max(a0, a1) < d.Length + 0.1f;
             });
 
+        // The sides of openings (a doorway's or a recessed door's jambs): a panel down each, from the wall's face
+        // back to the door (or through the wall's thickness), painted with the wall it turns off.
+        var sides = new Dictionary<Spec, Spec>(); // side → the wall panel it's painted with
+        foreach (var spec in specs.ToList())
+            for (int end = 0; end < 2; end++)
+            {
+                var side = OpeningSide(spec, end, plot, areaColliders);
+                if (side == null) continue;
+                sides[side] = spec;
+                specs.Add(side);
+            }
+
         var made = new List<StoreWallPanel>();
         var madeFor = new Dictionary<Spec, StoreWallPanel>();
         foreach (var spec in specs)
@@ -284,6 +296,8 @@ public static class StoreWallPanelMaker
                 if (side != null && madeFor.TryGetValue(side, out var p) && p.showWith == (d.leader != null && madeFor.TryGetValue(d.leader, out var l) ? l.showWith : null))
                     Join(kv.Value, p);
         }
+        foreach (var kv in sides)
+            if (madeFor.TryGetValue(kv.Key, out var sp) && madeFor.TryGetValue(kv.Value, out var wp)) { sp.name = $"Wall Panel side ({sp.length:0.0} m)"; Join(sp, wp); }
         // The end of a wall (a short panel, under a meter, with a corner at each end: a wall standing out into
         // the room): painted with the longer side it turns to, not on its own (it stayed unpainted between them).
         foreach (var kv in madeFor)
@@ -461,6 +475,57 @@ public static class StoreWallPanelMaker
                 break;
             }
         }
+    }
+
+    // The side of an opening at a panel's free end: the wall turning back from the panel's face (a doorway's jamb,
+    // the side of a recess a door is set into). Found with short rays across the end, stepping back from the face
+    // until the side ends (the wall's back) or the door is reached. Null: nothing there (a corner, a pillar, more
+    // wall, or less than 8 cm of it).
+    private static Spec OpeningSide(Spec spec, int end, StorePlot plot, HashSet<Collider> areas)
+    {
+        if (spec.falseWall != null || (end == 0 ? spec.met0 : spec.met1)) return null;
+        Vector3 e = end == 0 ? spec.f0 : spec.f1;
+        Vector3 way = end == 0 ? -spec.Along : spec.Along; // past the end, into the opening
+        Vector3 back = -spec.inward;                         // into the wall
+        const float Past = 0.3f;
+        float depth = 0f;
+        Vector3 front = default;
+        bool any = false;
+        for (float k = 0.03f; k < 1.5f; k += 0.05f)
+        {
+            Vector3 at = e + back * k;
+            // The door (its leaves across the opening): the side stops there.
+            bool door = false;
+            foreach (var hit in Physics.RaycastAll(at + way * 0.02f, way, 4f, ~0, QueryTriggerInteraction.Ignore).OrderBy(x => x.distance))
+            {
+                var col = hit.collider;
+                if (areas.Contains(col) || col.GetComponentInParent<StoreWallPanel>() != null || IsThingInStore(col, plot)) continue;
+                door = col.GetComponentInParent<DoorMotion>() != null;
+                break;
+            }
+            if (door) break;
+            // The side itself: facing into the opening, right at the end.
+            bool found = false;
+            foreach (var hit in Physics.RaycastAll(at + way * Past, -way, Past + 0.1f, ~0, QueryTriggerInteraction.Ignore).OrderBy(x => x.distance))
+            {
+                var col = hit.collider;
+                if (areas.Contains(col) || col.GetComponentInParent<StoreWallPanel>() != null || IsThingInStore(col, plot)) continue;
+                if (col.GetComponentInParent<DoorMotion>() != null || col.GetComponentInParent<BuiltWallPiece>() != null ||
+                    Vector3.Dot(hit.normal, way) < 0.7f) break;
+                var cut = col.GetComponentInParent<CuttableWall>();
+                if (cut != null && cut.IsStorefront) break; // (the storefront's own edge: left as it is)
+                if (Mathf.Abs(hit.distance - Past) > 0.1f) break; // not at this end
+                found = true;
+                Vector3 face = hit.point + way * (Thickness + FaceGap);
+                face.y = e.y;
+                if (!any) { front = face - back * k; any = true; } // (level with the wall's face)
+                depth = k + 0.025f;
+                break;
+            }
+            if (!found) break;
+        }
+        if (!any || depth < 0.08f) return null;
+        return new Spec { f0 = front, f1 = front + back * depth, inward = way, wall = spec.wall, segment = spec.segment };
     }
 
     // A false wall right at (or just past, within 70 cm) this end, across it: where the end would be at its middle.
