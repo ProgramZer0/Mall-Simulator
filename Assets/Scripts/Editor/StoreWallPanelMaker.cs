@@ -152,7 +152,7 @@ public static class StoreWallPanelMaker
                     bool inner = boxes.Any(o => o.box != null && o.box != box && Inside(o.box, p + outward * 0.05f));
                     if (!Cast(plot, p - outward * Inset, outward, Inset + Reach, areaColliders, storefront, out RaycastHit hit, out string why))
                     {
-                        if (why == DoorWhy && !inner) doorSamples.Add(new Sample { side = s, t = t, collider = hit.collider });
+                        if (why == DoorWhy && !inner) doorSamples.Add(new Sample { side = s, t = t, dist = hit.distance - Inset, collider = hit.collider });
                         Miss(why);
                         continue;
                     }
@@ -195,10 +195,21 @@ public static class StoreWallPanelMaker
                     float top = run.Max(r => DoorTop(r.collider));
                     float t0 = Mathf.Max(0f, run[0].t - Step * 0.5f), t1 = Mathf.Min(len, run[^1].t + Step * 0.5f);
                     Vector3 p = a + along * ((t0 + t1) * 0.5f);
-                    p.y = top + 0.15f;
-                    if (!Cast(plot, p - outward * Inset, outward, Inset + Reach, areaColliders, storefront, out RaycastHit above, out _))
-                    { Miss("a door with no wall found above it"); continue; }
-                    var header = Spec.On(a, along, outward, t0, t1, above.distance - Inset, above.collider, null);
+                    // The wall above it: looked for from just over the door up (a new door can be shorter than the
+                    // hole it's in). None at all (a hole up to the ceiling): the strip starts where the door is, and
+                    // goes into the plane of the panels either side (Fit Header), if there are any.
+                    float headerDist = run.Min(r => r.dist);
+                    Collider headerWall = null;
+                    for (float y = top + 0.15f; y < floorY + maxHeight - 0.05f; y += 0.1f)
+                    {
+                        p.y = y;
+                        if (!Cast(plot, p - outward * Inset, outward, Inset + Reach, areaColliders, storefront, out RaycastHit above, out _)) continue;
+                        headerDist = above.distance - Inset;
+                        headerWall = above.collider;
+                        break;
+                    }
+                    if (headerWall == null) Miss("a door with no wall found above it (strip made from the walls beside it)");
+                    var header = Spec.On(a, along, outward, t0, t1, headerDist, headerWall != null ? headerWall : run[0].collider, null);
                     header.bottom = top - floorY;
                     doors.Add(header);
                 }
@@ -559,17 +570,30 @@ public static class StoreWallPanelMaker
             }
             if (bottom >= 0f) break;
         }
-        header.bottom = bottom >= 0f ? bottom : maxHeight; // (none: open to the ceiling, nothing to cover)
-        return bottom >= 0f;
+        // Down to the door's top (its frame included), so no gap shows between the door and the wall above it.
+        float doorTop = header.bottom; // (set from the door when the header was made)
+        if (bottom < 0f)
+        {
+            // No wall above it in that plane at all (the hole goes up to the ceiling): still covered, from the door
+            // up, when there's wall either side of it.
+            if (left == null || right == null || doorTop <= 0f) { header.bottom = maxHeight; return false; }
+            header.bottom = doorTop;
+            return true;
+        }
+        header.bottom = doorTop > 0f ? Mathf.Min(bottom, doorTop) : bottom;
+        return true;
     }
 
-    // The top of a door (world height): its colliders, as it's set in the scene.
+    // The top of a door (world height): its colliders and its model (a frame often has no collider), as it's set
+    // in the scene.
     private static float DoorTop(Collider c)
     {
         var door = c != null ? c.GetComponentInParent<DoorMotion>() : null;
         if (door == null) return c != null ? c.bounds.max.y : 0f;
         float top = float.MinValue;
         foreach (var col in door.GetComponentsInChildren<Collider>(true)) if (!col.isTrigger) top = Mathf.Max(top, col.bounds.max.y);
+        foreach (var r in door.GetComponentsInChildren<Renderer>(true))
+            if (r is MeshRenderer || r is SkinnedMeshRenderer) top = Mathf.Max(top, r.bounds.max.y);
         return top > float.MinValue ? top : c.bounds.max.y;
     }
 
