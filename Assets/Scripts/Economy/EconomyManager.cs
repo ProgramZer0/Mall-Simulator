@@ -81,13 +81,18 @@ public class EconomyManager : NetworkBehaviour
     [Tooltip("Delivery time = the slowest item's time + this much of all the items' times added up (0.05 = 5%) " +
              "+ the truck size's seconds (then Logistics perks).")]
     [SerializeField, Range(0f, 1f)] private float truckTotalTimeShare = 0.05f;
-    [Tooltip("Seconds the truck waits at the dock for someone to open its door; then it leaves with the shipment " +
-             "and part of the cost comes back (Unopened Refund).")]
+    [Tooltip("Seconds the truck waits at the dock for its team to open its door. Then the door opens by itself and " +
+             "what's on it is anyone's: the truck stays until it's been emptied.")]
     [SerializeField, Min(10f)] private float truckDoorWaitSeconds = 180f;
-    [SerializeField, Range(0f, 1f)] private float truckUnopenedRefund = 0.5f;
-    [Tooltip("Seconds to unload once the door's open; then the door shuts and the truck leaves with whatever's " +
-             "still on it (no refund).")]
+    [Tooltip("Seconds its team has to unload once they've opened it. Then what's still on it is anyone's: the truck " +
+             "stays until it's been emptied.")]
     [SerializeField, Min(10f)] private float truckUnloadSeconds = 120f;
+    [Tooltip("The most trucks one store can have parked at one dock at a time. More wait for a bay (or go to " +
+             "another dock).")]
+    [SerializeField, Min(1)] private int maxTrucksPerDock = 2;
+    [Tooltip("A truck parks at the free bay closest to its store. A bay on another floor counts as this many meters " +
+             "further for each meter up or down (so a bay on the store's own floor wins unless it's much further).")]
+    [SerializeField, Min(0f)] private float truckOtherFloorWeight = 10f;
     [Tooltip("Bigger trucks get longer: Truck Door Wait Seconds and Truck Unload Seconds are multiplied by this, one " +
              "per truck size (in Truck Prefabs' order, smallest first; past the end: the last one). 1 = as set.")]
     [SerializeField] private float[] truckTimeBySize = { 1f, 1.5f, 2f };
@@ -148,10 +153,12 @@ public class EconomyManager : NetworkBehaviour
         public bool inLine;      // behind another delivery to the same store: its clock hasn't started
         public int cost;         // what it cost (for a refund)
         public sbyte truckSize;  // which truck brings it (-1: none, set down on the shipment spots)
-        public byte stage;       // trucks: 0 on its way, 1 waiting for a bay, 2 at the dock (door shut), 3 unloading, 4 door closing
-        public double deadline;  // trucks: server time the truck leaves (stages 2 and 3)
+        public byte stage;       // trucks: 0 on its way, 1 waiting for a bay, 2 at the dock (door shut), 3 unloading, 4 door closing, 7 open to anyone
+        public double deadline;  // trucks: server time it opens to anyone (stages 2 and 3)
 
         public const byte OnItsWay = 0, WaitingForBay = 1, AtDock = 2, Unloading = 3, Closing = 4;
+        /// <summary>Trucks: its team's time ran out, so its door's open and anyone may take what's on it. It leaves once it's empty.</summary>
+        public const byte Free = 7;
         /// <summary>Truck Size for a delivery brought by hand (the delivery guy): one item.</summary>
         public const sbyte ByHand = -2;
         /// <summary>By hand: he's walking in (Courier Coming), or waiting outside the store until Deadline (Courier Waiting).</summary>
@@ -987,6 +994,8 @@ public class EconomyManager : NetworkBehaviour
         int id = orders[index].orderId;
         truckBoxes.Remove(id);
         loadedTrucks.Remove(id);
+        sentOff.Remove(id);
+        freed.Remove(id);
         fitCache.Remove(id);
         dockFullNoticed.Remove(id);
         soonLeft.Remove(id);
@@ -1000,7 +1009,6 @@ public class EconomyManager : NetworkBehaviour
     private readonly Dictionary<int, List<NetworkObject>> truckBoxes = new(); // order → the boxes put on its truck
     private readonly HashSet<int> loadedTrucks = new();                       // orders whose truck has been loaded
     private readonly List<DeliveryTruck> leavingTrucks = new();
-    private readonly List<TruckBay> baysScratch = new();
 
     private List<NetworkObject> TruckBoxes(int order)
     {
@@ -1008,23 +1016,67 @@ public class EconomyManager : NetworkBehaviour
         return list;
     }
 
-    /// <summary>Does this store get its deliveries by truck? (Trucks set up, and a Truck Bay at its dock.)</summary>
-    public bool UsesTrucks(StorePlot plot) => truckPrefabs != null && truckPrefabs.Length > 0 && BaysFor(plot, baysScratch) > 0;
-
-    /// <summary>The truck bays at the docks this store's shipment spots are in.</summary>
-    public static int BaysFor(StorePlot plot, List<TruckBay> into)
+    /// <summary>Does this store get its deliveries by truck? (Trucks set up, and a Truck Bay somewhere in the mall.)</summary>
+    public bool UsesTrucks(StorePlot plot)
     {
-        into.Clear();
-        if (plot == null || plot.ShipmentZones == null) return 0;
-        foreach (var z in plot.ShipmentZones)
+        if (plot == null || truckPrefabs == null || truckPrefabs.Length == 0) return false;
+        foreach (var bay in TruckBay.All) if (bay != null) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// The free bay closest to the store (another floor counts as further, Truck Other Floor Weight), at a dock where
+    /// the store has fewer than Max Trucks Per Dock. Null if none: AnyFree says whether there was a free bay at all
+    /// (just at docks where the store's at its limit).
+    /// </summary>
+    private TruckBay PickBay(StorePlot plot, out bool anyFree)
+    {
+        anyFree = false;
+        // The store's trucks at each dock now (leaving ones don't count).
+        var atDock = new Dictionary<LoadingDockZone, int>();
+        foreach (var t in DeliveryTruck.All)
         {
-            if (z == null) continue;
-            var dock = LoadingDockZone.GetDockAt(z.transform.TransformPoint(z.center));
-            if (dock == null) continue;
-            foreach (var bay in TruckBay.All)
-                if (bay != null && bay.Dock == dock && !into.Contains(bay)) into.Add(bay);
+            if (t == null || t.CurrentPhase == DeliveryTruck.Phase.Leaving || !IsForPlot(t.OrderId, plot.PlotId)) continue;
+            int b = t.BayIndex;
+            var dock = b >= 0 && b < TruckBay.All.Count && TruckBay.All[b] != null ? TruckBay.All[b].Dock : null;
+            if (dock != null) atDock[dock] = atDock.TryGetValue(dock, out int n) ? n + 1 : 1;
         }
-        return into.Count;
+        Bounds sb = plot.GetWorldBounds();
+        Vector3 from = new(sb.center.x, sb.min.y, sb.center.z);
+        TruckBay best = null;
+        float bestCost = float.MaxValue;
+        foreach (var bay in TruckBay.All)
+        {
+            if (bay == null) continue;
+            bool taken = false;
+            foreach (var t in DeliveryTruck.All) if (t != null && t.BayIndex == bay.Index) { taken = true; break; }
+            if (taken) continue;
+            anyFree = true;
+            var dock = bay.Dock;
+            if (dock != null && atDock.TryGetValue(dock, out int here) && here >= maxTrucksPerDock) continue;
+            Vector3 d = bay.transform.position - from;
+            float cost = new Vector2(d.x, d.z).magnitude + Mathf.Abs(d.y) * truckOtherFloorWeight;
+            if (cost < bestCost) { bestCost = cost; best = bay; }
+        }
+        return best;
+    }
+
+    private bool IsForPlot(int orderId, int plotId)
+    {
+        foreach (var o in orders.Each()) if (o.orderId == orderId) return o.plotId == plotId;
+        return false;
+    }
+
+    /// <summary>The dock a delivery's truck is parked at (for the Shipments app), or null.</summary>
+    public static LoadingDockZone DockOf(int orderId)
+    {
+        foreach (var t in DeliveryTruck.All)
+        {
+            if (t == null || t.OrderId != orderId || t.CurrentPhase == DeliveryTruck.Phase.Leaving) continue;
+            int b = t.BayIndex;
+            return b >= 0 && b < TruckBay.All.Count && TruckBay.All[b] != null ? TruckBay.All[b].Dock : null;
+        }
+        return null;
     }
 
     // A truck's cargo space (meters), and how much of it a load may fill (Truck Max Fill).
@@ -1156,21 +1208,14 @@ public class EconomyManager : NetworkBehaviour
             case OrderInfo.OnItsWay:
             case OrderInfo.WaitingForBay:
             {
-                // One truck per store at a time, at a free bay at its dock.
-                foreach (var other in orders.Each())
-                    if (other.orderId != o.orderId && other.plotId == o.plotId && other.stage >= OrderInfo.AtDock) { SetStage(index, o, OrderInfo.WaitingForBay); return; }
-                TruckBay free = null;
-                BaysFor(plot, baysScratch);
-                foreach (var bay in baysScratch)
-                {
-                    bool taken = false;
-                    foreach (var t in DeliveryTruck.All) if (t != null && t.BayIndex == bay.Index) { taken = true; break; }
-                    if (!taken) { free = bay; break; }
-                }
+                // The free bay closest to the store, at a dock where it has fewer than Max Trucks Per Dock.
+                var free = PickBay(plot, out bool anyFree);
                 if (free == null)
                 {
                     if (o.stage != OrderInfo.WaitingForBay && NotificationManager.Instance != null)
-                        NotificationManager.Instance.ServerNotifyTeamText(o.teamId, "Truck waiting", $"Every truck bay at {plot.DisplayName}'s dock is in use: your truck parks as soon as one's free.");
+                        NotificationManager.Instance.ServerNotifyTeamText(o.teamId, "Truck waiting", anyFree
+                            ? $"{plot.DisplayName} already has {maxTrucksPerDock} trucks at every dock with a free bay: this one parks when one leaves."
+                            : "Every truck bay in the mall is in use: your truck parks as soon as one's free.");
                     SetStage(index, o, OrderInfo.WaitingForBay);
                     return;
                 }
@@ -1209,13 +1254,8 @@ public class EconomyManager : NetworkBehaviour
                     return;
                 }
                 if (now < o.deadline) return;
-                // Nobody came: off it goes with the shipment, part of the cost back.
-                int refund = Mathf.RoundToInt(o.cost * truckUnopenedRefund);
-                if (refund > 0) ServerAddMoney(o.teamId, refund);
-                if (NotificationManager.Instance != null)
-                    NotificationManager.Instance.ServerNotifyTeamText(o.teamId, "Truck left",
-                        $"Nobody opened the truck at {plot.DisplayName}'s dock: it took the shipment back. ${refund:N0} refunded.");
-                SendOff(index, o, truck);
+                // Nobody came: the door opens and it's anyone's.
+                ServerFreeTruck(index, o, truck, plot, opened: false);
                 return;
             }
             case OrderInfo.Unloading:
@@ -1228,12 +1268,27 @@ public class EconomyManager : NetworkBehaviour
                     orders[index] = o;
                 }
                 if (now < o.deadline) return;
-                // Time's up: the door comes all the way down first, then it drives off.
+                // Time's up with things still on it: anyone's now (it stays until it's empty). Unless its team sent it off.
+                if (left > 0 && !sentOff.Contains(o.orderId)) { ServerFreeTruck(index, o, truck, plot, opened: true); return; }
+                // Empty (or sent off): the door comes all the way down first, then it drives off.
                 truck.ServerSetDoor(false);
                 truck.ServerSetClosing(true);
                 o.stage = OrderInfo.Closing;
                 o.deadline = now + DoorSecondsAt(truck) + 0.3f;
                 orders[index] = o;
+                return;
+            }
+            case OrderInfo.Free:
+            {
+                if (truck == null) { ServerRemoveOrderAt(index); return; }
+                if (!truck.DoorOpen) truck.ServerSetDoor(true);
+                // Emptied: off it goes a moment later (Unloading shuts it once its time's up).
+                if (BoxesOnTruck(o.orderId, truck) == 0)
+                {
+                    o.stage = OrderInfo.Unloading;
+                    o.deadline = now + truckLeaveWhenEmptySeconds;
+                    orders[index] = o;
+                }
                 return;
             }
             case OrderInfo.Closing:
@@ -1283,9 +1338,10 @@ public class EconomyManager : NetworkBehaviour
         {
             var o = orders[i];
             if (o.orderId != orderId) continue;
-            if (o.teamId != team || (o.stage != OrderInfo.AtDock && o.stage != OrderInfo.Unloading)) return;
+            if (o.teamId != team || (o.stage != OrderInfo.AtDock && o.stage != OrderInfo.Unloading && o.stage != OrderInfo.Free)) return;
             var truck = TruckFor(o.orderId);
             if (truck == null || !loadedTrucks.Contains(o.orderId)) return;
+            sentOff.Add(o.orderId);
             truck.ServerSetDoor(false);
             truck.ServerSetClosing(true);
             o.stage = OrderInfo.Closing;
@@ -1293,6 +1349,36 @@ public class EconomyManager : NetworkBehaviour
             orders[i] = o;
             return;
         }
+    }
+
+    private readonly HashSet<int> sentOff = new(); // orders its team sent off early (they leave, never open to anyone)
+    private readonly HashSet<int> freed = new();   // orders whose truck has been opened to anyone (everyone's been told)
+
+    // Its team's time ran out with things still on it: the door opens (if it hadn't been), the holds on what's
+    // on it come off (anyone may take them), and it stays until it's been emptied.
+    private void ServerFreeTruck(int index, OrderInfo o, DeliveryTruck truck, StorePlot plot, bool opened)
+    {
+        truck.ServerSetDoor(true);
+        truck.ServerSetClosing(false);
+        if (truckBoxes.TryGetValue(o.orderId, out var list))
+            foreach (var no in list)
+                if (no != null && no.IsSpawned && truck.CargoContains(no.transform.position) && no.TryGetComponent<ShipmentPackage>(out var pkg))
+                    pkg.ServerReserve(ulong.MaxValue, 0f);
+        o.stage = OrderInfo.Free;
+        orders[index] = o;
+        var notes = NotificationManager.Instance;
+        if (notes == null || !freed.Add(o.orderId)) return; // (told once, even if it's opened up again after someone got out)
+        var dock = DockOf(o.orderId);
+        string where = dock != null ? dock.DisplayName : "the dock";
+        notes.ServerNotifyTeamText(o.teamId, "Truck open to anyone",
+            (opened ? $"Time's up unloading {plot.DisplayName}'s truck at {where}" : $"Nobody opened {plot.DisplayName}'s truck at {where}") +
+            ": anyone can take what's left on it.");
+        // Everyone else: free stock.
+        var nm = NetworkManager.Singleton;
+        if (nm == null) return;
+        foreach (ulong id in nm.ConnectedClientsIds)
+            if (MallManager.GetTeamOf(id) != o.teamId)
+                notes.ServerNotifyClientText(id, "Free truck!", $"A truck at {where} is open: anyone can take what's on it.");
     }
 
     // Truck Time By Size for this truck size.

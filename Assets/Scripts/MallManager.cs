@@ -365,6 +365,9 @@ public class MallManager : NetworkBehaviour
         var cart = CartNet.FindCartAt(targetPosition);
         if (cart != null) return cart.CanUse(clientId);
 
+        // Another store's dock storage: theirs alone (nothing taken out, nothing put in).
+        if (LoadingDockZone.GetDockAt(targetPosition) != null && IsOthersShipmentArea(clientId, targetPosition)) return false;
+
         if (Instance.IsWorkZoneFor(clientId, targetPosition)) return true;
         return hallwayPickup && Instance.GetPlotAt(targetPosition) == null; // lying in a hallway
     }
@@ -390,10 +393,6 @@ public class MallManager : NetworkBehaviour
         return plot != null && plot.HasOwner && plot.OwnerTeamId == heldFromTeam;
     }
 
-    /// <summary>
-    /// Nobody may set things down here: the loading docks (deliveries are only picked up there),
-    /// unless it's onto a cart standing at the dock.
-    /// </summary>
     /// <summary>In a delivery truck's cargo space: things only come out of a truck, never go back in.</summary>
     public static bool IsInTruck(Vector3 targetPosition)
     {
@@ -402,8 +401,13 @@ public class MallManager : NetworkBehaviour
         return false;
     }
 
-    public static bool IsNoPlaceZone(Vector3 targetPosition) =>
-        LoadingDockZone.GetDockAt(targetPosition) != null && CartNet.FindCartAt(targetPosition) == null;
+    /// <summary>
+    /// Nobody may set things down here: the loading docks (deliveries are only picked up there), except onto a
+    /// cart standing at the dock, or in the player's own store's dock storage (StorePlot → Dock Storage).
+    /// </summary>
+    public static bool IsNoPlaceZone(ulong clientId, Vector3 targetPosition) =>
+        LoadingDockZone.GetDockAt(targetPosition) != null && CartNet.FindCartAt(targetPosition) == null &&
+        !IsOwnShipmentArea(clientId, targetPosition);
 
     /// <summary>
     /// Where deliveries go: a loading dock or any store's shipment area. Something picked up out of a
