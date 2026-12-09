@@ -7325,6 +7325,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
+      propertyPath: staffOnly
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
       propertyPath: closeDelay
       value: 3
       objectReference: {fileID: 0}
@@ -8293,6 +8297,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
       propertyPath: isPublic
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
+      propertyPath: staffOnly
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
@@ -9995,6 +10003,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
       propertyPath: isPublic
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
+      propertyPath: staffOnly
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
@@ -22519,6 +22531,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
       propertyPath: isPublic
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
+      propertyPath: staffOnly
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
@@ -55778,6 +55794,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
       propertyPath: isPublic
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
+      propertyPath: staffOnly
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
@@ -95285,7 +95305,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -0.8376465, y: -0.011291504}
+  m_AnchoredPosition: {x: -0.8376541, y: -0.011291504}
   m_SizeDelta: {x: -2.32, y: -0.2859993}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1238963663
@@ -105640,6 +105660,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
+      propertyPath: staffOnly
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
       propertyPath: closeDelay
       value: 3
       objectReference: {fileID: 0}
@@ -108239,6 +108263,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
       propertyPath: isPublic
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
+      propertyPath: staffOnly
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
@@ -137290,6 +137318,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
+      propertyPath: staffOnly
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
       propertyPath: closeDelay
       value: 3
       objectReference: {fileID: 0}
@@ -144954,6 +144986,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
       propertyPath: isPublic
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
+      propertyPath: staffOnly
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7538378349418972646, guid: b9a6c63908c772645be960432e8f1437, type: 3}
