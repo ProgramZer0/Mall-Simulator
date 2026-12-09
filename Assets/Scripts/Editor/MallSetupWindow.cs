@@ -534,10 +534,28 @@ public class MallSetupWindow : EditorWindow
         }
         foreach (var dock in Object.FindObjectsByType<LoadingDockZone>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             foreach (var c in dock.GetComponentsInChildren<Collider>(true)) set.Add(c);
+        // Storefronts: a door or window set into one has a frame that stands out into the store (Store_20's front
+        // door left 0.74 m of floor outside its box, most stores about 0.3 m), so the storefront itself is what stops
+        // a side. Elsewhere a door or window counts as part of its wall.
+        var fronts = new List<Bounds>();
+        foreach (var plot in Object.FindObjectsByType<StorePlot>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var w in Objects<CuttableWall>(new SerializedObject(plot).FindProperty("storefrontWalls")))
+                if (w != null) foreach (var c in w.GetComponentsInChildren<Collider>(true)) fronts.Add(c.bounds);
         foreach (var item in Object.FindObjectsByType<ItemPickupNet>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
-            if (item.GetComponent<WallOpening>() != null) continue; // windows and doors are part of the wall
-            foreach (var c in item.GetComponentsInChildren<Collider>(true)) set.Add(c);
+            var cols = item.GetComponentsInChildren<Collider>(true);
+            if (item.GetComponent<WallOpening>() != null)
+            {
+                bool inFront = false;
+                foreach (var c in cols)
+                {
+                    var b = c.bounds;
+                    b.Expand(0.1f);
+                    if (fronts.Any(f => f.Intersects(b))) { inFront = true; break; }
+                }
+                if (!inFront) continue; // windows and doors are part of the wall
+            }
+            foreach (var c in cols) set.Add(c);
         }
         // Doors: their leaves stand out from the wall (and swing), so a side stopped at the door instead of the wall
         // beside it (Dock 8 came up 1.6 m short of its mall wall, and 2 m short at the north door). The walls either
@@ -993,6 +1011,8 @@ public class MallSetupWindow : EditorWindow
 
         // Walls: Wall Buffer past them. A segment wall: to its middle (the next area comes to it from the other side);
         // a segment's own wall, from its segment's box: right through it (the wall's space is the segment's).
+        Debug.Log($"[Mall Setup] '{box.name}' sides stopped at: right {Stopper(walls[0], pr)}, left {Stopper(walls[1], nr)}, " +
+                  $"forward {Stopper(walls[2], pf)}, back {Stopper(walls[3], nf)}.", box);
         pr = Edge(pr, walls[0], right); nr = Edge(nr, walls[1], -right);
         pf = Edge(pf, walls[2], forward); nf = Edge(nf, walls[3], -forward);
         ceiling += ceilingBuffer;
@@ -1003,6 +1023,15 @@ public class MallSetupWindow : EditorWindow
         box.size = new Vector3((pr + nr) / Mathf.Max(1e-4f, Mathf.Abs(scale.x)), (ceiling - floor) / Mathf.Max(1e-4f, Mathf.Abs(scale.y)),
                                (pf + nf) / Mathf.Max(1e-4f, Mathf.Abs(scale.z)));
         return true;
+    }
+
+    // For the log: what a side stopped at, and how far out (so a side that's short shows what's in the way).
+    private static string Stopper(SideWall w, float distance)
+    {
+        if (w.wall == null) return $"nothing ({distance:0.00} m)";
+        var names = new List<string>();
+        for (var t = w.wall.transform; t != null && names.Count < 3; t = t.parent) names.Insert(0, t.name);
+        return $"'{string.Join("/", names)}' ({distance:0.00} m)";
     }
 
     // The wall a side stopped at, and the ray that found it.
