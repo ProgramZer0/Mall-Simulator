@@ -249,6 +249,9 @@ public static class StoreWallPanelMaker
             {
                 var side = OpeningSide(spec, end, plot, areaColliders);
                 if (side == null) continue;
+                // Only a side that runs right up to the ceiling (a gap in the wall, the wall beside a pillar). One with
+                // wall over it (a doorway, a dock door's recess) is left bare.
+                if (!ReachesCeiling(side, plot, areaColliders, floorY, maxHeight)) { Miss("an opening's side with wall over it (left bare)"); continue; }
                 openingSides[side] = spec;
                 specs.Add(side);
             }
@@ -534,6 +537,26 @@ public static class StoreWallPanelMaker
         }
         if (!any || depth < 0.08f) return null;
         return new Spec { f0 = front, f1 = front + back * depth, inward = way, wall = spec.wall, segment = spec.segment };
+    }
+
+    // Does a side panel go all the way up to the ceiling? (Rays up from in front of it, at its middle and both ends:
+    // the lowest thing over it that isn't the ceiling's height means wall over the opening.)
+    private const float SideCeilingSlack = 0.4f;
+    private static bool ReachesCeiling(Spec side, StorePlot plot, HashSet<Collider> areas, float floorY, float maxHeight)
+    {
+        foreach (float f in new[] { 0.15f, 0.5f, 0.85f })
+        {
+            Vector3 p = Vector3.Lerp(side.f0, side.f1, f) + side.inward * 0.15f;
+            p.y = floorY + 1f;
+            foreach (var hit in Physics.RaycastAll(p, Vector3.up, maxHeight + 1f, ~0, QueryTriggerInteraction.Ignore).OrderBy(x => x.distance))
+            {
+                var col = hit.collider;
+                if (areas.Contains(col) || col.GetComponentInParent<StoreWallPanel>() != null || IsThingInStore(col, plot)) continue;
+                if (hit.point.y < floorY + maxHeight - SideCeilingSlack) return false;
+                break;
+            }
+        }
+        return true;
     }
 
     // A false wall right at (or just past, within 70 cm) this end, across it: where the end would be at its middle.
