@@ -503,7 +503,7 @@ public static class StoreWallPanelMaker
                 door = col.GetComponentInParent<DoorMotion>() != null;
                 break;
             }
-            if (door) break;
+            if (door) return null; // a door's recess: its sides are left as they are (Caleb: no panels in there)
             // The side itself: facing into the opening, right at the end.
             bool found = false;
             foreach (var hit in Physics.RaycastAll(at + way * Past, -way, Past + 0.1f, ~0, QueryTriggerInteraction.Ignore).OrderBy(x => x.distance))
@@ -635,7 +635,6 @@ public static class StoreWallPanelMaker
             }
             if (bottom >= 0f) break;
         }
-        // Down to the door's top (its frame included), so no gap shows between the door and the wall above it.
         float doorTop = header.bottom; // (set from the door when the header was made)
         if (bottom < 0f)
         {
@@ -645,7 +644,7 @@ public static class StoreWallPanelMaker
             header.bottom = doorTop;
             return true;
         }
-        header.bottom = doorTop > 0f ? Mathf.Min(bottom, doorTop) : bottom;
+        header.bottom = bottom; // (from where the wall starts: down to the door's top hung into a recess, too low)
         return true;
     }
 
