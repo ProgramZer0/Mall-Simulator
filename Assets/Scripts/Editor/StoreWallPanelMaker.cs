@@ -243,13 +243,13 @@ public static class StoreWallPanelMaker
 
         // The sides of openings (a doorway's or a recessed door's jambs): a panel down each, from the wall's face
         // back to the door (or through the wall's thickness), painted with the wall it turns off.
-        var sides = new Dictionary<Spec, Spec>(); // side → the wall panel it's painted with
+        var openingSides = new Dictionary<Spec, Spec>(); // side → the wall panel it's painted with
         foreach (var spec in specs.ToList())
             for (int end = 0; end < 2; end++)
             {
                 var side = OpeningSide(spec, end, plot, areaColliders);
                 if (side == null) continue;
-                sides[side] = spec;
+                openingSides[side] = spec;
                 specs.Add(side);
             }
 
@@ -296,7 +296,7 @@ public static class StoreWallPanelMaker
                 if (side != null && madeFor.TryGetValue(side, out var p) && p.showWith == (d.leader != null && madeFor.TryGetValue(d.leader, out var l) ? l.showWith : null))
                     Join(kv.Value, p);
         }
-        foreach (var kv in sides)
+        foreach (var kv in openingSides)
             if (madeFor.TryGetValue(kv.Key, out var sp) && madeFor.TryGetValue(kv.Value, out var wp)) { sp.name = $"Wall Panel side ({sp.length:0.0} m)"; Join(sp, wp); }
         // The end of a wall (a short panel, under a meter, with a corner at each end: a wall standing out into
         // the room): painted with the longer side it turns to, not on its own (it stayed unpainted between them).
