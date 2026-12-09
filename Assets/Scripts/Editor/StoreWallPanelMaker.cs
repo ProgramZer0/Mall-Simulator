@@ -145,6 +145,20 @@ public static class StoreWallPanelMaker
 
                 var samples = new List<Sample>();
                 var doorSamples = new List<Sample>();
+                // Where along this side the wall a run is on stops: On is a point on it, Off one that isn't (or is
+                // another wall). Halved down to under a centimeter.
+                float WallEdge(float onT, float offT, float wantDist, Vector3 wantNormal)
+                {
+                    for (int edgeStep = 0; edgeStep < 6; edgeStep++)
+                    {
+                        float edgeMid = (onT + offT) * 0.5f;
+                        Vector3 edgeAt = a + along * edgeMid;
+                        bool onWall = Cast(plot, edgeAt - outward * Inset, outward, Inset + Reach, areaColliders, storefront, out RaycastHit edgeHit, out _) &&
+                                      Mathf.Abs(edgeHit.distance - Inset - wantDist) <= 0.04f && Vector3.Angle(edgeHit.normal, wantNormal) <= 8f;
+                        if (onWall) onT = edgeMid; else offT = edgeMid;
+                    }
+                    return (onT + offT) * 0.5f;
+                }
                 for (float t = Step * 0.5f; t < len; t += Step)
                 {
                     Vector3 p = a + along * t;
@@ -175,9 +189,14 @@ public static class StoreWallPanelMaker
                     if (!breakHere) continue;
                     var run = samples.GetRange(start, i - start);
                     start = i;
-                    float t0 = Mathf.Max(0f, run[0].t - Step * 0.5f), t1 = Mathf.Min(len, run[^1].t + Step * 0.5f);
-                    if (t1 - t0 < MinRun) continue;
                     float dist = run.Average(r => r.dist);
+                    // Its ends exactly where the wall stops (or steps in or out): between the last point on it and the
+                    // next one (20 cm), not half way (a panel stuck out up to 10 cm past the end of the wall).
+                    float t0 = run[0].t - Step * 0.5f, t1 = run[^1].t + Step * 0.5f;
+                    if (t0 > 0f) t0 = WallEdge(run[0].t, run[0].t - Step, dist, run[0].normal);
+                    if (t1 < len) t1 = WallEdge(run[^1].t, run[^1].t + Step, dist, run[^1].normal);
+                    t0 = Mathf.Max(0f, t0); t1 = Mathf.Min(len, t1);
+                    if (t1 - t0 < MinRun) continue;
                     var mid = run[run.Count / 2];
                     var runSpec = Spec.On(a, along, outward, t0, t1, dist, mid.collider, mid.falseWall);
                     runSpec.segment = mid.falseWall != null && segmentOf.TryGetValue(mid.falseWall, out int sg) ? sg : -1;
