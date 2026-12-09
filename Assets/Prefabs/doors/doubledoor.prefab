@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 6394401289347752844}
   - component: {fileID: 1197280623249925347}
   - component: {fileID: 1629053601531387330}
-  - component: {fileID: 3176565502006063872}
+  - component: {fileID: 7845432025198376905}
   m_Layer: 0
   m_Name: mesh
   m_TagString: Untagged
@@ -91,7 +91,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &3176565502006063872
+--- !u!65 &7845432025198376905
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -110,8 +110,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.24162424, y: 1.4966956, z: 2.5752904}
-  m_Center: {x: 0.5003485, y: -0.18339919, z: 0.73673075}
+  m_Size: {x: 0.24162388, y: 1.4966964, z: 2.5752904}
+  m_Center: {x: -0.022389889, y: -0.7618599, z: 1.2890416}
 --- !u!1 &3899408042228214449
 GameObject:
   m_ObjectHideFlags: 0
@@ -289,7 +289,7 @@ GameObject:
   - component: {fileID: 7118285945989706764}
   - component: {fileID: 8006699234831129058}
   - component: {fileID: 5204099738310942588}
-  - component: {fileID: 3904834737698423532}
+  - component: {fileID: 7510703358836981058}
   m_Layer: 0
   m_Name: mesh
   m_TagString: Untagged
@@ -369,7 +369,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &3904834737698423532
+--- !u!65 &7510703358836981058
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -388,8 +388,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.24162424, y: 1.4966956, z: 2.5752904}
-  m_Center: {x: 0.5003485, y: -0.18339919, z: 0.73673075}
+  m_Size: {x: 0.24162388, y: 1.4966964, z: 2.5752904}
+  m_Center: {x: -0.022389889, y: -0.7618598, z: 1.2890416}
 --- !u!1 &8024799519189254177
 GameObject:
   m_ObjectHideFlags: 0
