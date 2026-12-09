@@ -617,12 +617,20 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   bodies:
   - name: Male
-    model: {fileID: 0}
+    model: {fileID: 3884656272788324360}
   clothing: {fileID: 11400000, guid: 0253b2bfb4361fe44b5017423616c9b8, type: 2}
   ownPieces: []
   skinParts:
-  - Head
-  - Body
+  - head1
+  - NeckHands
+  - Arms
+  - ChestMid
+  - Feet
+  - Knees
+  - LowerLegs
+  - LowerTorso
+  - UpperLegs
+  - UpperTorso
   skinTones:
     serializedVersion: 2
     key0: {r: 0.98, g: 0.85, b: 0.74, a: 1}
@@ -867,13 +875,17 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 142936606443097747}
     m_Modifications:
+    - target: {fileID: -9048794901157447202, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -1
+      value: -1.086
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
       propertyPath: m_LocalPosition.z
@@ -907,14 +919,110 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7551878960948601881, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7502808446089277258, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -7448692774387160878, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -6970658232825494409, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -4213761076027111091, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -3286910004361259421, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -1689381852416275494, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1676832607750758396, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1215088673186257983, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -881357870800076697, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 250361231761604270, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 771796956803447736, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
       propertyPath: m_Name
-      value: playerAvatar
+      value: MAle
+      objectReference: {fileID: 0}
+    - target: {fileID: 998204977125131049, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1493978564530956123, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3784499098194800023, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4158170119193529646, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5438563166782667447, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5866666021909216657, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
       propertyPath: m_Controller
       value: 
       objectReference: {fileID: 9100000, guid: ec699070cd58c2b4780eaad5bc48c3f0, type: 2}
+    - target: {fileID: 5866666021909216657, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6465111122130850473, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6545759182206038510, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8019798647085514299, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8228481481743427302, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8699652204047898494, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9103284876856985607, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
