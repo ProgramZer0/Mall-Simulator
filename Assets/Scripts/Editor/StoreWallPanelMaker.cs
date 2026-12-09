@@ -488,6 +488,14 @@ public static class StoreWallPanelMaker
         Vector3 way = end == 0 ? -spec.Along : spec.Along; // past the end, into the opening
         Vector3 back = -spec.inward;                         // into the wall
         const float Past = 0.3f;
+        // A door anywhere back in the opening (past the end, up to 3 m in): a door's way in, its sides left bare.
+        foreach (var hit in Physics.RaycastAll(e + way * Past + spec.inward * 0.1f, back, 3.1f, ~0, QueryTriggerInteraction.Ignore).OrderBy(x => x.distance))
+        {
+            var col = hit.collider;
+            if (areas.Contains(col) || col.GetComponentInParent<StoreWallPanel>() != null || IsThingInStore(col, plot)) continue;
+            if (col.GetComponentInParent<DoorMotion>() != null) return null;
+            break;
+        }
         float depth = 0f;
         Vector3 front = default;
         bool any = false;
