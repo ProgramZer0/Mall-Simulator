@@ -248,7 +248,18 @@ public class CustomerView : MonoBehaviour
                 if (piece.slot == PlayerBody.Slot.Shoes) main = shoes;
                 else if (clothes) main = piece.slot == PlayerBody.Slot.Bottom ? pants : shirt;
                 else continue;
-                if (role == PlayerBody.MeshRole.Main) Tint(r, main);
+                var mats = r.sharedMaterials;
+                if (role == PlayerBody.MeshRole.Main && mats.Length > 1)
+                {
+                    // One mesh, several materials: the cloth and trim colored, the rest (buttons...) as on the model.
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        var slotRole = PlayerBody.SlotRole(piece, role, mats, i);
+                        if (slotRole == PlayerBody.MeshRole.Main) Tint(r, main, i);
+                        else if (slotRole == PlayerBody.MeshRole.Trim && piece.trim != PlayerBody.TrimStyle.OwnColor) Tint(r, PlayerBody.TrimColor(piece, main), i);
+                    }
+                }
+                else if (role == PlayerBody.MeshRole.Main) Tint(r, main);
                 else if (piece.trim != PlayerBody.TrimStyle.OwnColor) Tint(r, PlayerBody.TrimColor(piece, main));
             }
         }
@@ -277,13 +288,13 @@ public class CustomerView : MonoBehaviour
     private static bool LooksLikeSkin(string n) =>
         n == "Body" || n == "Head" || n == "Skin" || n.EndsWith("_Body") || n.EndsWith("_Head");
 
-    private static void Tint(Renderer r, Color c)
+    private static void Tint(Renderer r, Color c, int slot = -1)
     {
         tint ??= new MaterialPropertyBlock();
-        r.GetPropertyBlock(tint);
+        if (slot < 0) r.GetPropertyBlock(tint); else r.GetPropertyBlock(tint, slot);
         tint.SetColor(BaseColorId, c);
         tint.SetColor(ColorId, c);
-        r.SetPropertyBlock(tint);
+        if (slot < 0) r.SetPropertyBlock(tint); else r.SetPropertyBlock(tint, slot);
     }
 
     /// <summary>

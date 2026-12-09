@@ -59,6 +59,7 @@ public class DesignStationScreen : MonoBehaviour
     private RenderTexture target;
     private readonly List<MeshCollider> paintable = new();
     private readonly List<Renderer> mainParts = new(), trimParts = new();
+    private readonly Dictionary<MeshCollider, int> mainSubmesh = new(); // a mesh with several materials: only its cloth is painted
     private PlayerBody.Piece piece;
     private float yaw = 180f, pitch = 8f, distance = 2f;
     private Vector3 focus;
@@ -315,7 +316,7 @@ public class DesignStationScreen : MonoBehaviour
 
     private void ClearModel()
     {
-        paintable.Clear(); mainParts.Clear(); trimParts.Clear();
+        paintable.Clear(); mainParts.Clear(); trimParts.Clear(); mainSubmesh.Clear();
         if (modelRoot == null) return;
         foreach (Transform c in modelRoot) Destroy(c.gameObject);
     }
@@ -345,13 +346,15 @@ public class DesignStationScreen : MonoBehaviour
             go.transform.localScale = rel.lossyScale;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterials = r.sharedMaterials;
+            var own = PlayerBody.OwnMaterials(r);
+            mr.sharedMaterials = own;
             if (role == PlayerBody.MeshRole.Main)
             {
                 mainParts.Add(mr);
                 var col = go.AddComponent<MeshCollider>();
                 col.sharedMesh = mesh;
                 paintable.Add(col);
+                if (own != null && own.Length > 1) mainSubmesh[col] = Mathf.Min(piece.mainSlot, own.Length - 1);
             }
             else if (role == PlayerBody.MeshRole.Trim) trimParts.Add(mr);
             if (!any) { bounds = mr.bounds; any = true; } else bounds.Encapsulate(mr.bounds);
@@ -375,13 +378,41 @@ public class DesignStationScreen : MonoBehaviour
         block.SetTexture(BaseMapId, live); block.SetTexture(MainTexId, live);
         var st = new Vector4(1f, 1f, 0f, 0f);
         block.SetVector(BaseMapStId, st); block.SetVector(MainTexStId, st);
-        for (int i = 0; i < r.sharedMaterials.Length; i++) r.SetPropertyBlock(block, i);
+        var mats = r.sharedMaterials;
+        for (int i = 0; i < mats.Length; i++)
+        {
+            // Several materials: the picture on the cloth, trim colored, the rest as on the model.
+            var role = PlayerBody.SlotRole(piece, PlayerBody.MeshRole.Main, mats, i);
+            if (role == PlayerBody.MeshRole.Main) r.SetPropertyBlock(block, i);
+            else if (role == PlayerBody.MeshRole.Trim) TrimSlot(r, i);
+        }
+    }
+
+    private Color? TrimColorNow()
+    {
+        bool hasMain = PaintPalette.TryGetColor(app.MainColor, out Color main);
+        return app.TrimColorId != 0 && PaintPalette.TryGetColor(app.TrimColorId, out Color t) ? t
+             : hasMain && piece.trim != PlayerBody.TrimStyle.OwnColor ? PlayerBody.TrimColor(piece, main) : (Color?)null;
+    }
+
+    private void TrimSlot(Renderer r, int slot)
+    {
+        var c = TrimColorNow();
+        var block = new MaterialPropertyBlock();
+        if (c.HasValue) { block.SetColor(BaseColorId, c.Value); block.SetColor(ColorId, c.Value); }
+        r.SetPropertyBlock(block, slot);
     }
 
     // The trim in its color (or from the main color, like when it's worn).
     private void ColorTrim()
     {
         bool hasMain = PaintPalette.TryGetColor(app.MainColor, out Color main);
+        foreach (var r in mainParts)
+        {
+            var mats = r.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++)
+                if (PlayerBody.SlotRole(piece, PlayerBody.MeshRole.Main, mats, i) == PlayerBody.MeshRole.Trim) TrimSlot(r, i);
+        }
         foreach (var r in trimParts)
         {
             Color? c = app.TrimColorId != 0 && PaintPalette.TryGetColor(app.TrimColorId, out Color t) ? t
@@ -504,9 +535,22 @@ public class DesignStationScreen : MonoBehaviour
             {
                 best = h.distance;
                 uv = h.textureCoord;
-                hit = true;
+                // A mesh with several materials: only its cloth takes paint (not the trim or buttons on it).
+                hit = !mainSubmesh.TryGetValue(col, out int sub) || SubmeshOf(col.sharedMesh, h.triangleIndex) == sub;
             }
         return hit;
+    }
+
+    private static int SubmeshOf(Mesh mesh, int triangle)
+    {
+        if (mesh == null || triangle < 0) return -1;
+        int index = triangle * 3;
+        for (int s = 0; s < mesh.subMeshCount; s++)
+        {
+            var d = mesh.GetSubMesh(s);
+            if (index >= d.indexStart && index < d.indexStart + d.indexCount) return s;
+        }
+        return -1;
     }
 
     private byte Ink => tool == Tool.Eraser ? (byte)0 : paint;

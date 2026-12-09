@@ -720,7 +720,7 @@ public class ClothingDesigns : NetworkBehaviour
     }
 
     // A painted design's picture on every material of a renderer (its colors baked in: nothing tinted).
-    private static void SetPicture(Renderer r, Texture picture)
+    private static void SetPicture(Renderer r, Texture picture, int slot = -1)
     {
         if (r == null) return;
         block ??= new MaterialPropertyBlock();
@@ -728,6 +728,7 @@ public class ClothingDesigns : NetworkBehaviour
         var st = new Vector4(1f, 1f, 0f, 0f);
         for (int i = 0; i < n; i++)
         {
+            if (slot >= 0 && i != slot) continue;
             block.Clear();
             block.SetColor(BaseColorId, Color.white); block.SetColor(ColorId, Color.white);
             block.SetTexture(BaseMapId, picture); block.SetTexture(MainTexId, picture);
@@ -737,13 +738,14 @@ public class ClothingDesigns : NetworkBehaviour
     }
 
     // A color and texture on every material of a renderer (null color: the material's own).
-    private static void SetLook(Renderer r, Color? color, DesignTexture tex)
+    private static void SetLook(Renderer r, Color? color, DesignTexture tex, int slot = -1)
     {
         if (r == null) return;
         block ??= new MaterialPropertyBlock();
         int n = r.sharedMaterials.Length;
         for (int i = 0; i < n; i++)
         {
+            if (slot >= 0 && i != slot) continue;
             block.Clear();
             if (color.HasValue) { block.SetColor(BaseColorId, color.Value); block.SetColor(ColorId, color.Value); }
             if (tex != null && tex.texture != null)
@@ -756,8 +758,11 @@ public class ClothingDesigns : NetworkBehaviour
         }
     }
 
-    /// <summary>One mesh of a worn piece in a design: the main one its color and texture, the trim its trim.</summary>
-    public static void DressPiece(Renderer r, PlayerBody.Piece p, PlayerBody.MeshRole role, Design d)
+    /// <summary>
+    /// One mesh of a worn piece in a design: the main one its color and texture, the trim its trim. Slot: just that
+    /// material of the mesh (a mesh with several), or -1 every one.
+    /// </summary>
+    public static void DressPiece(Renderer r, PlayerBody.Piece p, PlayerBody.MeshRole role, Design d, int slot = -1)
     {
         bool hasMain = PaintPalette.TryGetColor(d.color, out Color main);
         var tex = Instance != null ? Instance.TextureOf(d) : null;
@@ -766,12 +771,12 @@ public class ClothingDesigns : NetworkBehaviour
             case PlayerBody.MeshRole.Main:
                 // Painted at a Design Station: its picture (drawn on these same meshes, so it lines up).
                 var picture = Instance != null ? Instance.PictureOf(d) : null;
-                if (picture != null) SetPicture(r, picture);
-                else SetLook(r, hasMain ? main : (Color?)null, tex);
+                if (picture != null) SetPicture(r, picture, slot);
+                else SetLook(r, hasMain ? main : (Color?)null, tex, slot);
                 break;
             case PlayerBody.MeshRole.Trim:
-                if (d.trim != 0 && PaintPalette.TryGetColor(d.trim, out Color trim)) SetLook(r, trim, null);
-                else if (hasMain && p.trim != PlayerBody.TrimStyle.OwnColor) SetLook(r, PlayerBody.TrimColor(p, main), null);
+                if (d.trim != 0 && PaintPalette.TryGetColor(d.trim, out Color trim)) SetLook(r, trim, null, slot);
+                else if (hasMain && p.trim != PlayerBody.TrimStyle.OwnColor) SetLook(r, PlayerBody.TrimColor(p, main), null, slot);
                 break;
         }
     }

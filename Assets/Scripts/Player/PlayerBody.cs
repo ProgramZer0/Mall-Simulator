@@ -61,7 +61,32 @@ public class PlayerBody : NetworkBehaviour
         public TrimStyle trim = TrimStyle.Shade;
         [Tooltip("(Shade.) How much darker (-) or lighter (+) than the main color.")]
         [Range(-1f, 1f)] public float trimShade = -0.25f;
+
+        [Header("Several materials on one mesh")]
+        [Tooltip("When its main mesh has more than one material: the slot (Element number on its renderer) that's the " +
+                 "cloth itself. Only that one takes the color, a design, and the store item's material.")]
+        [Min(0)] public int mainSlot = 0;
+        [Tooltip("Slots that are trim: colored from the main color (see Trim). Empty: any slot whose material's name " +
+                 "has \"Trim\" in it. Every other slot keeps its own material, as set on the model.")]
+        public int[] trimSlots = new int[0];
     }
+
+    /// <summary>
+    /// What one material slot of a worn mesh is. A mesh with one material is all its own role; a main mesh with
+    /// several: Main Slot is the cloth, Trim Slots (or a material named with Trim) trim, anything else left as it is.
+    /// </summary>
+    public static MeshRole SlotRole(Piece p, MeshRole meshRole, Material[] materials, int slot)
+    {
+        if (meshRole != MeshRole.Main || materials == null || materials.Length <= 1) return meshRole;
+        if (slot == Mathf.Min(p.mainSlot, materials.Length - 1)) return MeshRole.Main;
+        if (p.trimSlots != null && p.trimSlots.Length > 0) return Array.IndexOf(p.trimSlots, slot) >= 0 ? MeshRole.Trim : MeshRole.Extra;
+        var m = materials[slot];
+        return m != null && m.name.IndexOf("trim", StringComparison.OrdinalIgnoreCase) >= 0 ? MeshRole.Trim : MeshRole.Extra;
+    }
+
+    /// <summary>A renderer's materials as set on the model (before a store item's material went on its cloth).</summary>
+    public static Material[] OwnMaterials(Renderer r) =>
+        r == null ? null : ownMaterials.TryGetValue(r, out var own) ? own : r.sharedMaterials;
 
     public enum TrimStyle { Shade, NearBlack, NearWhite, OwnColor }
 
@@ -143,8 +168,29 @@ public class PlayerBody : NetworkBehaviour
     /// </summary>
     public static void Dress(Renderer r, Piece p, MeshRole role, ushort dye, int item = 0)
     {
-        if (role == MeshRole.Main) UseMaterial(r, p.useItemMaterial ? ItemMaterial(item) : null);
+        if (r == null) return;
+        var own = OwnMaterials(r);
+        bool slots = role == MeshRole.Main && own != null && own.Length > 1; // one mesh, several materials
+        if (role == MeshRole.Main) UseMaterial(r, p.useItemMaterial ? ItemMaterial(item) : null, slots ? Mathf.Min(p.mainSlot, own.Length - 1) : -1);
         ClothingDesigns.ClearLook(r); // (nothing left over from what was on before: a design's texture)
+        if (slots)
+        {
+            // Each slot as what it is: the cloth colored, trim from it, the rest (buttons, a logo) as on the model.
+            for (int i = 0; i < own.Length; i++)
+            {
+                var slotRole = SlotRole(p, role, own, i);
+                if (slotRole == MeshRole.Extra) continue;
+                if (dye >= ClothingDesigns.DyeBase)
+                {
+                    if (ClothingDesigns.TryGetDye(dye, out var d)) ClothingDesigns.DressPiece(r, p, slotRole, d, i);
+                    continue;
+                }
+                byte ink = (byte)dye;
+                if (slotRole == MeshRole.Main) PaintPalette.Apply(r, i, ink);
+                else if (p.trim != TrimStyle.OwnColor && PaintPalette.TryGetColor(ink, out Color main)) PaintPalette.ApplyColor(r, i, TrimColor(p, main), false);
+            }
+            return;
+        }
         if (dye >= ClothingDesigns.DyeBase)
         {
             if (ClothingDesigns.TryGetDye(dye, out var design)) ClothingDesigns.DressPiece(r, p, role, design);
@@ -161,8 +207,8 @@ public class PlayerBody : NetworkBehaviour
     private static readonly Dictionary<Renderer, Material[]> ownMaterials = new();
     private static readonly Dictionary<int, Material> itemMaterials = new();
 
-    // A renderer in a material (every slot), or back in its own (null).
-    private static void UseMaterial(Renderer r, Material m)
+    // A renderer in a material (every slot, or just Slot), or back in its own (null). Other slots keep their own.
+    private static void UseMaterial(Renderer r, Material m, int slot = -1)
     {
         if (r == null) return;
         if (!ownMaterials.TryGetValue(r, out var own))
@@ -171,8 +217,8 @@ public class PlayerBody : NetworkBehaviour
             ownMaterials[r] = own = r.sharedMaterials;
         }
         if (m == null) { r.sharedMaterials = own; return; }
-        var mats = new Material[own.Length];
-        for (int i = 0; i < mats.Length; i++) mats[i] = m;
+        var mats = (Material[])own.Clone();
+        for (int i = 0; i < mats.Length; i++) if (slot < 0 || i == slot) mats[i] = m;
         r.sharedMaterials = mats;
     }
 
