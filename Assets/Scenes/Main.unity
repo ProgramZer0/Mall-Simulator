@@ -6288,7 +6288,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.11374079}
   m_AnchorMax: {x: 0.5, y: 0.8838889}
-  m_AnchoredPosition: {x: -0.4901123, y: -1.1911621}
+  m_AnchoredPosition: {x: -0.48999023, y: -1.1911621}
   m_SizeDelta: {x: 0.980011, y: 1.3500061}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &78041587
@@ -25407,7 +25407,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.6172298, y: 0}
   m_AnchorMax: {x: 1, y: 0.2451112}
-  m_AnchoredPosition: {x: 0.9931946, y: 0.18457031}
+  m_AnchoredPosition: {x: 0.99316406, y: 0.18457031}
   m_SizeDelta: {x: -2.0161133, y: 0.66069794}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &362056655
@@ -26675,7 +26675,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.8707408}
   m_AnchorMax: {x: 0.2503851, y: 1}
-  m_AnchoredPosition: {x: -2.3328857, y: 2.3235474}
+  m_AnchoredPosition: {x: -2.3327637, y: 2.3234863}
   m_SizeDelta: {x: -2.7052002, y: -4.3699036}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &383177323
@@ -28385,7 +28385,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.025622124, y: 0.06838279}
   m_AnchorMax: {x: 0.6198296, y: 0.8975837}
-  m_AnchoredPosition: {x: -1.0670471, y: 0.57492065}
+  m_AnchoredPosition: {x: -1.0670166, y: 0.5749512}
   m_SizeDelta: {x: -2.13, y: -2.646099}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1001 &395734657
@@ -47369,7 +47369,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.768}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -0.00390625, y: 3.6914673}
+  m_AnchoredPosition: {x: -0.00390625, y: 3.6914062}
   m_SizeDelta: {x: -1.0700073, y: -6.9923096}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &635942072
@@ -49704,7 +49704,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.6144812, y: 0.632}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 4.3796997, y: -0.41003418}
+  m_AnchoredPosition: {x: 4.3796387, y: -0.41003418}
   m_SizeDelta: {x: -9.309998, y: 1.2100067}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &667311123
@@ -55557,7 +55557,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0.67477095}
-  m_AnchoredPosition: {x: -0.08691406, y: -1.430191}
+  m_AnchoredPosition: {x: -0.08691406, y: -1.4301453}
   m_SizeDelta: {x: 0.8699951, y: -2.4200134}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &735979217
@@ -70112,7 +70112,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0.27600002}
-  m_AnchoredPosition: {x: -0.00018310547, y: -0.8731804}
+  m_AnchoredPosition: {x: -0.00018310547, y: -0.87318325}
   m_SizeDelta: {x: -0.27600098, y: -2.2707005}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &901036962
@@ -77270,7 +77270,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0.22700001, y: 1}
-  m_AnchoredPosition: {x: 0.56855774, y: 0.029312134}
+  m_AnchoredPosition: {x: 0.5685425, y: 0.029312134}
   m_SizeDelta: {x: 1.137, y: -0.058575}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1004034968
@@ -78408,7 +78408,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -0.5}
+  m_AnchoredPosition: {x: 0, y: -0.5000038}
   m_SizeDelta: {x: -20, y: -13}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1020131296
@@ -81836,7 +81836,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.83500004, y: 0}
   m_AnchorMax: {x: 1, y: 0.096}
-  m_AnchoredPosition: {x: 2.4487305, y: -0.86846924}
+  m_AnchoredPosition: {x: 2.4487305, y: -0.8684082}
   m_SizeDelta: {x: -4.8879013, y: -2.3680992}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1069599436
@@ -85394,7 +85394,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.80446225}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -0.00030517578, y: 0.7050171}
+  m_AnchoredPosition: {x: -0.00030517578, y: 0.7050781}
   m_SizeDelta: {x: -0.29499817, y: -0.6650009}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1106978991
@@ -91129,7 +91129,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.87200004}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -0.16656494}
+  m_AnchoredPosition: {x: 0, y: -0.1665039}
   m_SizeDelta: {x: 0.0001, y: -0.29599953}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1175769011
@@ -100150,7 +100150,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0.857234}
-  m_AnchoredPosition: {x: -0.014892578, y: -1.2424164}
+  m_AnchoredPosition: {x: -0.014892578, y: -1.2424316}
   m_SizeDelta: {x: -0.08999634, y: -1.9200134}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1283808628
@@ -104348,7 +104348,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.2503851, y: 0.89178526}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: -0.45996094, y: 0.80389404}
+  m_AnchoredPosition: {x: -0.45996094, y: 0.8039551}
   m_SizeDelta: {x: 0.92, y: -1.608}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1337969628
@@ -108877,7 +108877,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.11731859, y: 0.4684036}
   m_AnchorMax: {x: 0.36263925, y: 0.5454196}
-  m_AnchoredPosition: {x: -4.1222534, y: 1.5399933}
+  m_AnchoredPosition: {x: -4.1223145, y: 1.5399933}
   m_SizeDelta: {x: -11.881897, y: -4.8294067}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1405366925
@@ -112404,7 +112404,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.509, y: 0.5454196}
   m_AnchorMax: {x: 1, y: 0.9528739}
-  m_AnchoredPosition: {x: 1.6675415, y: -2}
+  m_AnchoredPosition: {x: 1.6674805, y: -2}
   m_SizeDelta: {x: -3.9429932, y: -2.72}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1438284293
@@ -118320,7 +118320,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.7861705, y: 0.81669134}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -4.8000183, y: -2.100006}
+  m_AnchoredPosition: {x: -4.800049, y: -2.0999756}
   m_SizeDelta: {x: -26, y: -25.447502}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1513210653
@@ -121793,7 +121793,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.785}
   m_AnchorMax: {x: 0.82500005, y: 1}
-  m_AnchoredPosition: {x: -4.3375854, y: 2.769806}
+  m_AnchoredPosition: {x: -4.3377075, y: 2.7697754}
   m_SizeDelta: {x: -8.6759, y: -6.8029995}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1557418836
@@ -132509,7 +132509,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.80500007, y: 0.89400005}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 4.443115, y: 2.0926208}
+  m_AnchoredPosition: {x: 4.443115, y: 2.0926514}
   m_SizeDelta: {x: -10.365601, y: -11.665192}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1690225560
@@ -136521,7 +136521,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.6198296, y: 0.30351436}
   m_AnchorMax: {x: 0.984, y: 0.85089713}
-  m_AnchoredPosition: {x: -1.0630798, y: -0.522995}
+  m_AnchoredPosition: {x: -1.0630493, y: -0.52301025}
   m_SizeDelta: {x: 0.8327999, y: 1.1949997}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1758292590
@@ -144266,7 +144266,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.6228019, y: 0}
   m_AnchorMax: {x: 1, y: 0.632}
-  m_AnchoredPosition: {x: 0.8798828, y: -0.6030731}
+  m_AnchoredPosition: {x: 0.8798828, y: -0.60302734}
   m_SizeDelta: {x: 0.22998047, y: -1.2100067}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1854907482
@@ -147295,7 +147295,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0.062415693, y: 1}
-  m_AnchoredPosition: {x: -1.8457336, y: 0.00021362305}
+  m_AnchoredPosition: {x: -1.8457031, y: 0.00021362305}
   m_SizeDelta: {x: -2.7530975, y: -0.8370018}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1890857566
@@ -151617,7 +151617,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0.53722984, y: 0.11374079}
-  m_AnchoredPosition: {x: -1.9899902, y: -1.0599365}
+  m_AnchoredPosition: {x: -1.9899902, y: -1.0600586}
   m_SizeDelta: {x: -0.049987793, y: -1.8370056}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1001 &1923977883
@@ -164155,7 +164155,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.036000002, y: 0.8453313}
   m_AnchorMax: {x: 0.957, y: 0.87200004}
-  m_AnchoredPosition: {x: -0.00012207031, y: -1.5592041}
+  m_AnchoredPosition: {x: -0.00024414062, y: -1.5592041}
   m_SizeDelta: {x: -0.0001, y: -5.6192}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2098387782
