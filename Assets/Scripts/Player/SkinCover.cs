@@ -1,0 +1,210 @@
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+
+/// <summary>
+/// Hides the skin under what a body is wearing, worked out from the meshes themselves (no Covers to set, and a
+/// shirt of any shape hides just what it covers).
+///
+/// How: with the body as it's modeled (the meshes' own shape, before any animation), a short ray goes out from
+/// each skin triangle (its middle and near each corner). If every one of them meets the clothing within Reach,
+/// that triangle is under the clothing. Worked out once per skin mesh and piece of clothing, then kept.
+/// Wearing something gives the skin a copy of its mesh without the covered triangles: nothing's hidden in a
+/// shader or every frame, the triangles just aren't drawn. Copies are kept by outfit, so bodies dressed the same
+/// share one.
+///
+/// The skin and clothing meshes need Read/Write turned on (model import settings → Model → Read/Write).
+/// </summary>
+public static class SkinCover
+{
+    /// <summary>Clothing up to this far outside the skin covers it (meters). Bigger hides more near the edges.</summary>
+    public static float Reach = 0.04f;
+    /// <summary>Or up to this far inside it (clothing that dips into the skin in places).</summary>
+    public static float Inside = 0.01f;
+
+    private const float Cell = 0.05f; // the clothing's triangles sorted into 5 cm cubes, so a ray tries only nearby ones
+
+    private static readonly Dictionary<(int, int), bool[]> coverage = new(); // (skin mesh, clothing mesh) → covered triangles
+    private static readonly Dictionary<string, Mesh> shown = new();          // outfit → the skin's mesh without them
+    private static readonly Dictionary<Renderer, Mesh> own = new();          // a skin renderer's own mesh
+    private static readonly HashSet<Mesh> warned = new();
+
+    /// <summary>
+    /// Show a skin renderer with the triangles under these clothing renderers taken out (none: its whole mesh).
+    /// Root: the model they're all on. False if it can't (meshes without Read/Write): the skin is left whole.
+    /// </summary>
+    public static bool Apply(Renderer skin, Transform root, IReadOnlyList<Renderer> clothing)
+    {
+        if (skin == null || root == null) return false;
+        if (!own.TryGetValue(skin, out var whole) || whole == null)
+        {
+            whole = MeshOf(skin);
+            if (whole == null) return false;
+            own[skin] = whole;
+        }
+        if (!Readable(whole)) { SetMesh(skin, whole); return false; }
+
+        Matrix4x4 skinToRoot = root.worldToLocalMatrix * skin.transform.localToWorldMatrix;
+        var covered = new bool[TriangleCount(whole)];
+        var ids = new List<int>();
+        bool any = false;
+        if (clothing != null)
+            foreach (var r in clothing)
+            {
+                var cloth = MeshOf(r);
+                if (cloth == null || !Readable(cloth)) continue;
+                var key = (whole.GetInstanceID(), cloth.GetInstanceID());
+                if (!coverage.TryGetValue(key, out var under))
+                    coverage[key] = under = Work(whole, skinToRoot, cloth, root.worldToLocalMatrix * r.transform.localToWorldMatrix);
+                for (int t = 0; t < covered.Length; t++)
+                    if (under[t]) { covered[t] = true; any = true; }
+                ids.Add(cloth.GetInstanceID());
+            }
+        if (!any) { SetMesh(skin, whole); return true; }
+
+        ids.Sort();
+        var sb = new StringBuilder().Append(whole.GetInstanceID());
+        foreach (int id in ids) sb.Append('+').Append(id);
+        string outfit = sb.ToString();
+        if (!shown.TryGetValue(outfit, out var mesh) || mesh == null)
+            shown[outfit] = mesh = Without(whole, covered);
+        SetMesh(skin, mesh);
+        return true;
+    }
+
+    /// <summary>Put a skin renderer back to its whole mesh.</summary>
+    public static void Restore(Renderer skin)
+    {
+        if (skin != null && own.TryGetValue(skin, out var whole) && whole != null) SetMesh(skin, whole);
+    }
+
+    /* ---------- working it out ---------- */
+
+    private static bool[] Work(Mesh skin, Matrix4x4 skinToRoot, Mesh cloth, Matrix4x4 clothToRoot)
+    {
+        // The clothing's triangles (in the model's space), sorted into cells.
+        var cv = cloth.vertices;
+        for (int i = 0; i < cv.Length; i++) cv[i] = clothToRoot.MultiplyPoint3x4(cv[i]);
+        var ct = cloth.triangles;
+        var grid = new Dictionary<Vector3Int, List<int>>();
+        for (int t = 0; t < ct.Length; t += 3)
+        {
+            Vector3 a = cv[ct[t]], b = cv[ct[t + 1]], c = cv[ct[t + 2]];
+            Vector3Int lo = CellOf(Vector3.Min(Vector3.Min(a, b), c)), hi = CellOf(Vector3.Max(Vector3.Max(a, b), c));
+            for (int x = lo.x; x <= hi.x; x++)
+                for (int y = lo.y; y <= hi.y; y++)
+                    for (int z = lo.z; z <= hi.z; z++)
+                    {
+                        var k = new Vector3Int(x, y, z);
+                        if (!grid.TryGetValue(k, out var list)) grid[k] = list = new List<int>();
+                        list.Add(t);
+                    }
+        }
+
+        var sv = skin.vertices;
+        for (int i = 0; i < sv.Length; i++) sv[i] = skinToRoot.MultiplyPoint3x4(sv[i]);
+        var st = skin.triangles;
+        var result = new bool[st.Length / 3];
+        var tried = new HashSet<int>();
+        for (int t = 0; t < st.Length; t += 3)
+        {
+            Vector3 a = sv[st[t]], b = sv[st[t + 1]], c = sv[st[t + 2]];
+            Vector3 n = Vector3.Cross(b - a, c - a);
+            if (n.sqrMagnitude < 1e-12f) continue;
+            n.Normalize();
+            Vector3 mid = (a + b + c) / 3f;
+            // Its middle and near each corner: all of them under the clothing.
+            result[t / 3] = Hits(mid, n, cv, ct, grid, tried)
+                         && Hits(Vector3.Lerp(mid, a, 0.8f), n, cv, ct, grid, tried)
+                         && Hits(Vector3.Lerp(mid, b, 0.8f), n, cv, ct, grid, tried)
+                         && Hits(Vector3.Lerp(mid, c, 0.8f), n, cv, ct, grid, tried);
+        }
+        return result;
+    }
+
+    // Does a short ray out from the skin (from just inside it) meet the clothing?
+    private static bool Hits(Vector3 p, Vector3 n, Vector3[] cv, int[] ct, Dictionary<Vector3Int, List<int>> grid, HashSet<int> tried)
+    {
+        Vector3 from = p - n * Inside;
+        float length = Inside + Reach;
+        Vector3 to = from + n * length;
+        Vector3Int lo = CellOf(Vector3.Min(from, to)), hi = CellOf(Vector3.Max(from, to));
+        tried.Clear();
+        for (int x = lo.x; x <= hi.x; x++)
+            for (int y = lo.y; y <= hi.y; y++)
+                for (int z = lo.z; z <= hi.z; z++)
+                {
+                    if (!grid.TryGetValue(new Vector3Int(x, y, z), out var list)) continue;
+                    foreach (int t in list)
+                        if (tried.Add(t) && RayTriangle(from, n, length, cv[ct[t]], cv[ct[t + 1]], cv[ct[t + 2]])) return true;
+                }
+        return false;
+    }
+
+    // Möller–Trumbore, both sides of the triangle.
+    private static bool RayTriangle(Vector3 o, Vector3 d, float maxT, Vector3 a, Vector3 b, Vector3 c)
+    {
+        Vector3 e1 = b - a, e2 = c - a;
+        Vector3 p = Vector3.Cross(d, e2);
+        float det = Vector3.Dot(e1, p);
+        if (det > -1e-9f && det < 1e-9f) return false;
+        float inv = 1f / det;
+        Vector3 s = o - a;
+        float u = Vector3.Dot(s, p) * inv;
+        if (u < 0f || u > 1f) return false;
+        Vector3 q = Vector3.Cross(s, e1);
+        float v = Vector3.Dot(d, q) * inv;
+        if (v < 0f || u + v > 1f) return false;
+        float t = Vector3.Dot(e2, q) * inv;
+        return t >= 0f && t <= maxT;
+    }
+
+    private static Vector3Int CellOf(Vector3 p) =>
+        new(Mathf.FloorToInt(p.x / Cell), Mathf.FloorToInt(p.y / Cell), Mathf.FloorToInt(p.z / Cell));
+
+    /* ---------- the skin's mesh without them ---------- */
+
+    private static Mesh Without(Mesh whole, bool[] covered)
+    {
+        var mesh = Object.Instantiate(whole);
+        mesh.name = whole.name + " (dressed)";
+        int offset = 0; // triangles are counted across every submesh, in order (like Mesh.triangles)
+        var keep = new List<int>();
+        for (int s = 0; s < whole.subMeshCount; s++)
+        {
+            var tris = whole.GetTriangles(s);
+            keep.Clear();
+            for (int i = 0; i < tris.Length; i += 3)
+                if (!covered[offset + i / 3]) { keep.Add(tris[i]); keep.Add(tris[i + 1]); keep.Add(tris[i + 2]); }
+            offset += tris.Length / 3;
+            mesh.SetTriangles(keep, s, false); // (bounds kept: a renderer's bounds stay the body's)
+        }
+        mesh.UploadMeshData(false);
+        return mesh;
+    }
+
+    private static int TriangleCount(Mesh m)
+    {
+        int n = 0;
+        for (int s = 0; s < m.subMeshCount; s++) n += (int)m.GetIndexCount(s) / 3;
+        return n;
+    }
+
+    private static Mesh MeshOf(Renderer r) =>
+        r is SkinnedMeshRenderer smr ? smr.sharedMesh : r != null && r.TryGetComponent<MeshFilter>(out var mf) ? mf.sharedMesh : null;
+
+    private static void SetMesh(Renderer r, Mesh m)
+    {
+        if (r is SkinnedMeshRenderer smr) { if (smr.sharedMesh != m) smr.sharedMesh = m; }
+        else if (r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != m) mf.sharedMesh = m;
+    }
+
+    private static bool Readable(Mesh m)
+    {
+        if (m.isReadable) return true;
+        if (warned.Add(m))
+            Debug.LogWarning($"[SkinCover] '{m.name}' isn't readable, so skin can't hide under clothing by itself. " +
+                             "Turn on Read/Write in its model's import settings (Model tab).");
+        return false;
+    }
+}
