@@ -617,7 +617,7 @@ public class PlayerBody : NetworkBehaviour
             if (worn != None && worn < pieces.Count) covered |= pieces[worn].covers;
         }
         if (!root.TryGetComponent<BodySkin>(out var bodySkin)) bodySkin = root.AddComponent<BodySkin>();
-        if (bodySkin.IsSplit)
+        if (bodySkin.IsSplit && !HasWholeBody(renderers))
         {
             // An older body, its skin split into parts: each piece's Covers.
             bodySkin.Show(covered);
@@ -639,6 +639,21 @@ public class PlayerBody : NetworkBehaviour
     }
 
     private static readonly List<Renderer> wornScratch = new();
+
+    /// <summary>
+    /// Does this model have one whole skin mesh (named like Body)? Then it's never treated as split skin, even if
+    /// BodySkin finds "parts" by name (the female model's TankvNeck and VNeck look like a Neck to it).
+    /// </summary>
+    public static bool HasWholeBody(Renderer[] renderers)
+    {
+        foreach (var r in renderers)
+        {
+            if (r == null) continue;
+            string n = Squash(r.gameObject.name);
+            if (n.StartsWith("body") || n.EndsWith("body")) return true;
+        }
+        return false;
+    }
 
     /// <summary>A skin mesh by its name: Body, Head, Skin (Head1, Body_Female, Male_Head... too).</summary>
     public static bool IsSkinName(string meshName)
