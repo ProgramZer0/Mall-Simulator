@@ -617,7 +617,7 @@ public class PlayerBody : NetworkBehaviour
             if (worn != None && worn < pieces.Count) covered |= pieces[worn].covers;
         }
         if (!root.TryGetComponent<BodySkin>(out var bodySkin)) bodySkin = root.AddComponent<BodySkin>();
-        if (bodySkin.HasParts)
+        if (bodySkin.IsSplit)
         {
             // An older body, its skin split into parts: each piece's Covers.
             bodySkin.Show(covered);
@@ -630,7 +630,8 @@ public class PlayerBody : NetworkBehaviour
         {
             string n = r.gameObject.name;
             if (PieceOfMesh(pieces, n, out _) >= 0) continue;
-            bool isSkin = named ? Array.Exists(skinParts, p => string.Equals(p, n, StringComparison.OrdinalIgnoreCase)) : IsSkinName(n);
+            // (Skin Parts, plus anything named like Body or Head: an old list doesn't leave a new body's skin out.)
+            bool isSkin = IsSkinName(n) || named && Array.Exists(skinParts, p => string.Equals(p, n, StringComparison.OrdinalIgnoreCase));
             if (!isSkin) continue;
             SkinCover.Apply(r, root.transform, wornScratch);
             TintSkin(r, skin);

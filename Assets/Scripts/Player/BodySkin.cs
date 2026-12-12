@@ -43,6 +43,21 @@ public class BodySkin : MonoBehaviour
 
     private bool found;
 
+    /// <summary>
+    /// Is the body's skin split into parts (arms, legs, torso...)? Just a head found (Head next to one whole Body
+    /// mesh) isn't: that skin hides by itself (SkinCover).
+    /// </summary>
+    public bool IsSplit
+    {
+        get
+        {
+            EnsureFound();
+            foreach (var e in parts)
+                if (e.part != BodyPart.None && e.part != BodyPart.Head && e.renderers != null && Array.Exists(e.renderers, r => r != null)) return true;
+            return false;
+        }
+    }
+
     public bool HasParts
     {
         get

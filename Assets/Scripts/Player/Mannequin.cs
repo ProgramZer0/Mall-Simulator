@@ -286,7 +286,7 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
         // like the player's body does).
         var bodySkin = root.GetComponentInChildren<BodySkin>(true);
         if (bodySkin == null) bodySkin = root.gameObject.AddComponent<BodySkin>();
-        if (!bodySkin.HasParts)
+        if (!bodySkin.IsSplit)
         {
             // One skin mesh (Body, Head, like the player's): what's under the clothing worked out from the meshes.
             bool anySkin = false;
