@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Animations;
@@ -269,7 +270,9 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
         shownOnce = true;
         var d = IsSpawned ? dress.Value : default;
         var root = model != null ? model : transform;
-        foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+        var all = root.GetComponentsInChildren<Renderer>(true);
+        var worn = new List<Renderer>();
+        foreach (var r in all)
         {
             int piece = PlayerBody.PieceOfRenderer(clothes, r, root, out var role);
             if (piece < 0) continue;
@@ -277,17 +280,26 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
             int item = d.ItemIn(slot);
             bool on = item != 0 && PlayerBody.ClothingPieceFor(item) == piece;
             r.gameObject.SetActive(on);
-            if (on) PlayerBody.Dress(r, clothes[piece], role, ClothingDesigns.DyeOf(item, d.PaintIn(slot)), PlayerBody.WornItemId(item));
+            if (on) { PlayerBody.Dress(r, clothes[piece], role, ClothingDesigns.DyeOf(item, d.PaintIn(slot)), PlayerBody.WornItemId(item)); worn.Add(r); }
         }
         // Its skin under what it's wearing hidden (BodySkin: added if it has none, finding the parts by mesh name,
         // like the player's body does).
         var bodySkin = root.GetComponentInChildren<BodySkin>(true);
         if (bodySkin == null) bodySkin = root.gameObject.AddComponent<BodySkin>();
-        if (!bodySkin.HasParts && !warnedNoSkin)
+        if (!bodySkin.HasParts)
         {
-            warnedNoSkin = true;
-            Debug.LogWarning($"[Mannequin] '{name}': no skin parts found on its model (BodySkin finds meshes named like " +
-                             "UpperArm, Forearm, Thigh, Shin...), so skin can't hide under clothes. Fill its BodySkin's Parts.", this);
+            // One skin mesh (Body, Head, like the player's): what's under the clothing worked out from the meshes.
+            bool anySkin = false;
+            foreach (var r in all)
+                if (PlayerBody.PieceOfRenderer(clothes, r, root, out _) < 0 && PlayerBody.IsSkinName(r.gameObject.name))
+                { SkinCover.Apply(r, root, worn); anySkin = true; }
+            if (!anySkin && !warnedNoSkin)
+            {
+                warnedNoSkin = true;
+                Debug.LogWarning($"[Mannequin] '{name}': no skin found on its model (a mesh called Body or Head, or BodySkin " +
+                                 "parts), so skin can't hide under clothes.", this);
+            }
+            return;
         }
         if (bodySkin.HasParts)
         {

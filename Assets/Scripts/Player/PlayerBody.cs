@@ -530,6 +530,7 @@ public class PlayerBody : NetworkBehaviour
 
         // Every piece's mesh off, then the worn ones on (in their colors).
         var renderers = root.GetComponentsInChildren<Renderer>(true);
+        wornScratch.Clear();
         foreach (var r in renderers)
         {
             int piece = PieceOfRenderer(pieces, r, root.transform, out var role);
@@ -537,7 +538,7 @@ public class PlayerBody : NetworkBehaviour
             var slot = pieces[piece].slot;
             bool on = l.PieceIn(slot) == piece;
             r.gameObject.SetActive(on);
-            if (on) Dress(r, pieces[piece], role, l.ColorIn(slot), l.ItemIn(slot));
+            if (on) { Dress(r, pieces[piece], role, l.ColorIn(slot), l.ItemIn(slot)); wornScratch.Add(r); }
         }
         LogUnmatched(root, renderers);
         // Skin: the parts under what they're wearing hidden (BodySkin), the rest tinted.
@@ -551,20 +552,31 @@ public class PlayerBody : NetworkBehaviour
         if (!root.TryGetComponent<BodySkin>(out var bodySkin)) bodySkin = root.AddComponent<BodySkin>();
         if (bodySkin.HasParts)
         {
+            // An older body, its skin split into parts: each piece's Covers.
             bodySkin.Show(covered);
             foreach (var r in bodySkin.Renderers) TintSkin(r, skin);
             return;
         }
+        // One skin mesh (Body, Head): what's under the clothing worked out from the meshes (SkinCover).
         bool named = skinParts != null && skinParts.Length > 0;
         foreach (var r in renderers)
         {
             string n = r.gameObject.name;
             if (PieceOfMesh(pieces, n, out _) >= 0) continue;
-            bool isSkin = named ? Array.Exists(skinParts, p => string.Equals(p, n, StringComparison.OrdinalIgnoreCase))
-                                : n == "Body" || n == "Head" || n == "Skin" || n.EndsWith("_Body") || n.EndsWith("_Head");
+            bool isSkin = named ? Array.Exists(skinParts, p => string.Equals(p, n, StringComparison.OrdinalIgnoreCase)) : IsSkinName(n);
             if (!isSkin) continue;
+            SkinCover.Apply(r, root.transform, wornScratch);
             TintSkin(r, skin);
         }
+    }
+
+    private static readonly List<Renderer> wornScratch = new();
+
+    /// <summary>A skin mesh by its name: Body, Head, Skin (Head1, Body_Female, Male_Head... too).</summary>
+    public static bool IsSkinName(string meshName)
+    {
+        string n = Squash(meshName);
+        return n.StartsWith("body") || n.StartsWith("head") || n.StartsWith("skin") || n.EndsWith("body") || n.EndsWith("head");
     }
 
     private static readonly HashSet<GameObject> logged = new();
