@@ -254,7 +254,7 @@ public class CustomerView : MonoBehaviour
                     // One mesh, several materials: the cloth and trim colored, the rest (buttons...) as on the model.
                     for (int i = 0; i < mats.Length; i++)
                     {
-                        var slotRole = PlayerBody.SlotRole(piece, role, mats, i);
+                        var slotRole = PlayerBody.SlotRole(piece, role, mats, i, r.gameObject.name);
                         if (slotRole == PlayerBody.MeshRole.Main) Tint(r, main, i);
                         else if (slotRole == PlayerBody.MeshRole.Trim && piece.trim != PlayerBody.TrimStyle.OwnColor) Tint(r, PlayerBody.TrimColor(piece, main), i);
                     }

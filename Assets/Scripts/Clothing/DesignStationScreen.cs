@@ -354,7 +354,7 @@ public class DesignStationScreen : MonoBehaviour
                 var col = go.AddComponent<MeshCollider>();
                 col.sharedMesh = mesh;
                 paintable.Add(col);
-                if (own != null && own.Length > 1) mainSubmesh[col] = Mathf.Min(piece.mainSlot, own.Length - 1);
+                if (own != null && own.Length > 1) mainSubmesh[col] = PlayerBody.MainSlotOf(piece, own, r.name);
             }
             else if (role == PlayerBody.MeshRole.Trim) trimParts.Add(mr);
             if (!any) { bounds = mr.bounds; any = true; } else bounds.Encapsulate(mr.bounds);
@@ -382,7 +382,7 @@ public class DesignStationScreen : MonoBehaviour
         for (int i = 0; i < mats.Length; i++)
         {
             // Several materials: the picture on the cloth, trim colored, the rest as on the model.
-            var role = PlayerBody.SlotRole(piece, PlayerBody.MeshRole.Main, mats, i);
+            var role = PlayerBody.SlotRole(piece, PlayerBody.MeshRole.Main, mats, i, r.name);
             if (role == PlayerBody.MeshRole.Main) r.SetPropertyBlock(block, i);
             else if (role == PlayerBody.MeshRole.Trim) TrimSlot(r, i);
         }
@@ -411,7 +411,7 @@ public class DesignStationScreen : MonoBehaviour
         {
             var mats = r.sharedMaterials;
             for (int i = 0; i < mats.Length; i++)
-                if (PlayerBody.SlotRole(piece, PlayerBody.MeshRole.Main, mats, i) == PlayerBody.MeshRole.Trim) TrimSlot(r, i);
+                if (PlayerBody.SlotRole(piece, PlayerBody.MeshRole.Main, mats, i, r.name) == PlayerBody.MeshRole.Trim) TrimSlot(r, i);
         }
         foreach (var r in trimParts)
         {

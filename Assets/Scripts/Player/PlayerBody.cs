@@ -73,15 +73,36 @@ public class PlayerBody : NetworkBehaviour
 
     /// <summary>
     /// What one material slot of a worn mesh is. A mesh with one material is all its own role; a main mesh with
-    /// several: Main Slot is the cloth, Trim Slots (or a material named with Trim) trim, anything else left as it is.
+    /// several: the cloth is the material named like the mesh (Shoes on Shoes), or Main Slot; trim is Trim Slots,
+    /// or materials named like the mesh with Trim (ShoesTrim1); anything else is left as it is (another piece's
+    /// materials left on the mesh in Blender, buttons...).
     /// </summary>
-    public static MeshRole SlotRole(Piece p, MeshRole meshRole, Material[] materials, int slot)
+    public static MeshRole SlotRole(Piece p, MeshRole meshRole, Material[] materials, int slot, string meshName = null)
     {
         if (meshRole != MeshRole.Main || materials == null || materials.Length <= 1) return meshRole;
-        if (slot == Mathf.Min(p.mainSlot, materials.Length - 1)) return MeshRole.Main;
+        string mesh = Squash(meshName);
+        int named = -1; // the slot whose material is named like the mesh
+        if (mesh.Length > 0)
+            for (int i = 0; i < materials.Length; i++)
+                if (materials[i] != null && Squash(materials[i].name) == mesh) { named = i; break; }
+        int main = named >= 0 ? named : Mathf.Min(p.mainSlot, materials.Length - 1);
+        if (slot == main) return MeshRole.Main;
         if (p.trimSlots != null && p.trimSlots.Length > 0) return Array.IndexOf(p.trimSlots, slot) >= 0 ? MeshRole.Trim : MeshRole.Extra;
         var m = materials[slot];
-        return m != null && m.name.IndexOf("trim", StringComparison.OrdinalIgnoreCase) >= 0 ? MeshRole.Trim : MeshRole.Extra;
+        if (m == null) return MeshRole.Extra;
+        string n = Squash(m.name);
+        if (!n.Contains("trim")) return MeshRole.Extra;
+        // (Named for another piece, like Pants Trim left on the Shoes mesh: not this one's trim.)
+        return named < 0 || n.StartsWith(mesh) ? MeshRole.Trim : MeshRole.Extra;
+    }
+
+    /// <summary>The slot a mesh's cloth is in (see SlotRole).</summary>
+    public static int MainSlotOf(Piece p, Material[] materials, string meshName)
+    {
+        if (materials == null || materials.Length <= 1) return 0;
+        for (int i = 0; i < materials.Length; i++)
+            if (SlotRole(p, MeshRole.Main, materials, i, meshName) == MeshRole.Main) return i;
+        return 0;
     }
 
     /// <summary>A renderer's materials as set on the model (before a store item's material went on its cloth).</summary>
@@ -171,14 +192,14 @@ public class PlayerBody : NetworkBehaviour
         if (r == null) return;
         var own = OwnMaterials(r);
         bool slots = role == MeshRole.Main && own != null && own.Length > 1; // one mesh, several materials
-        if (role == MeshRole.Main) UseMaterial(r, p.useItemMaterial ? ItemMaterial(item) : null, slots ? Mathf.Min(p.mainSlot, own.Length - 1) : -1);
+        if (role == MeshRole.Main) UseMaterial(r, p.useItemMaterial ? ItemMaterial(item) : null, slots ? MainSlotOf(p, own, r.gameObject.name) : -1);
         ClothingDesigns.ClearLook(r); // (nothing left over from what was on before: a design's texture)
         if (slots)
         {
             // Each slot as what it is: the cloth colored, trim from it, the rest (buttons, a logo) as on the model.
             for (int i = 0; i < own.Length; i++)
             {
-                var slotRole = SlotRole(p, role, own, i);
+                var slotRole = SlotRole(p, role, own, i, r.gameObject.name);
                 if (slotRole == MeshRole.Extra) continue;
                 if (dye >= ClothingDesigns.DyeBase)
                 {
