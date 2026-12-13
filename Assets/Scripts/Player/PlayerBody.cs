@@ -27,6 +27,14 @@ public class PlayerBody : NetworkBehaviour
         public string name = "Male";
         [Tooltip("The body model (its Animator, meshes and armature), a child of the player.")]
         public GameObject model;
+        [Tooltip("Where what's held sits for this body (another size of body: its hands are elsewhere). Off: the " +
+                 "Hand Anchor where it is in the prefab.")]
+        public bool ownHand;
+        [Tooltip("The Hand Anchor's place for this body (local to its parent, like its Transform shows). To find it: " +
+                 "play as this body, move the Hand Anchor until held things sit right, then PlayerBody's menu (⋮) → " +
+                 "Log Hand Anchor, and copy the numbers here.")]
+        public Vector3 handPosition;
+        public Vector3 handRotation;
     }
 
     [Serializable]
@@ -681,6 +689,42 @@ public class PlayerBody : NetworkBehaviour
     public static int ClothingPieceFor(int itemId) =>
         itemId != 0 && ItemCatalog.Instance != null && ItemCatalog.Instance.TryGet(itemId, out var def) ? PieceIn(Clothes, def) : -1;
 
+    /* ---------- the hand (where held things sit), per body ---------- */
+
+    private Transform handAnchor;
+    private bool handSaved;
+    private Vector3 handPos;
+    private Quaternion handRot;
+
+    private Transform HandAnchor()
+    {
+        if (handAnchor != null) return handAnchor;
+        var inv = GetComponentInChildren<PlayerInventoryNet>(true);
+        if (inv == null) inv = GetComponentInParent<PlayerInventoryNet>();
+        return handAnchor = inv != null ? inv.HandAnchor : null;
+    }
+
+    // The Hand Anchor where this body's hands are (its Hand Position), or where it was in the prefab.
+    private void MoveHand(int b)
+    {
+        var hand = HandAnchor();
+        if (hand == null || b < 0 || b >= bodies.Length) return;
+        if (!handSaved) { handPos = hand.localPosition; handRot = hand.localRotation; handSaved = true; }
+        if (bodies[b].ownHand) hand.SetLocalPositionAndRotation(bodies[b].handPosition, Quaternion.Euler(bodies[b].handRotation));
+        else hand.SetLocalPositionAndRotation(handPos, handRot);
+    }
+
+    [ContextMenu("Log Hand Anchor (for this body's Hand Position)")]
+    private void LogHandAnchor()
+    {
+        var hand = HandAnchor();
+        if (hand == null) { Debug.LogWarning("[PlayerBody] No Hand Anchor found (PlayerInventoryNet's).", this); return; }
+        Vector3 p = hand.localPosition, r = hand.localEulerAngles;
+        string body = bodies.Length > 0 ? bodies[Mathf.Clamp(look.Value.body, 0, bodies.Length - 1)].name : "?";
+        Debug.Log($"[PlayerBody] {body}: Hand Position ({p.x:0.###}, {p.y:0.###}, {p.z:0.###}), Hand Rotation ({r.x:0.#}, {r.y:0.#}, {r.z:0.#}). " +
+                  "Tick Own Hand on that body and copy these in (after you stop playing).", this);
+    }
+
     /* ---------- showing it (every machine) ---------- */
 
     private void Show()
@@ -699,6 +743,7 @@ public class PlayerBody : NetworkBehaviour
                 foreach (var a in model.GetComponentsInChildren<Animator>(true)) a.applyRootMotion = false;
             }
             if (TryGetComponent<PlayerController3D>(out var pc)) pc.BodyChanged();
+            MoveHand(b);
             shownOnce = false;
         }
         if (shownOnce && l.Equals(shown)) return;

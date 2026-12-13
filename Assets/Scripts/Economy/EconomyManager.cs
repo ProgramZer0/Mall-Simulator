@@ -296,6 +296,13 @@ public class EconomyManager : NetworkBehaviour
     /// <summary>This player's money.</summary>
     public int LocalMoney => IsSpawned ? GetMoneyOf(NetworkManager.LocalClientId) : 0;
 
+    /// <summary>Is this delivery's truck open to anyone (its team's time ran out)?</summary>
+    public bool IsFreeTruck(int orderId)
+    {
+        foreach (var o in orders.Each()) if (o.orderId == orderId) return o.stage == OrderInfo.Free;
+        return false;
+    }
+
     /// <summary>Pending deliveries for a team, soonest first.</summary>
     public List<OrderInfo> GetOrdersForTeam(ulong teamId)
     {
