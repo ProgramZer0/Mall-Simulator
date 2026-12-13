@@ -186,8 +186,9 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
             int piece = PlayerBody.ClothingPieceFor(held);
             if (piece < 0) return null;
             var slot = PlayerBody.Clothes[piece].slot;
-            return d.ItemIn(slot) != 0 ? $"The mannequin already has {SlotName(slot)} on (take it off with empty hands)"
-                                       : "F: Put it on the mannequin";
+            string no = WhyNot(d, piece);
+            return no ?? (d.ItemIn(slot) != 0 ? $"The mannequin already has {SlotName(slot)} on (take it off with empty hands)"
+                                              : "F: Put it on the mannequin");
         }
         foreach (var slot in TakeOffOrder)
             if (d.ItemIn(slot) != 0) return $"F: Take the {ItemName(d.ItemIn(slot))} off the mannequin";
@@ -212,7 +213,7 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
         {
             // Put one on.
             int piece = PlayerBody.ClothingPieceFor(held);
-            if (piece < 0) return;
+            if (piece < 0 || WhyNot(d, piece) != null) return;
             var slot = PlayerBody.Clothes[piece].slot;
             if (d.ItemIn(slot) != 0) return;
             int id = inv.ServerTakeOneHeld(out uint paint);
@@ -233,6 +234,24 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
             dress.Value = d;
             return;
         }
+    }
+
+    // Why a piece can't go on (null: it can): not modeled on its body, or a dress in the way (or in the way of one).
+    private string WhyNot(Dress d, int piece)
+    {
+        var clothes = PlayerBody.Clothes;
+        var root = model != null ? model : transform;
+        if (!PlayerBody.Fits(root.gameObject, clothes, piece)) return "That doesn't fit this mannequin's body";
+        var slot = clothes[piece].slot;
+        foreach (PlayerBody.Slot other in Enum.GetValues(typeof(PlayerBody.Slot)))
+        {
+            if (other == slot) continue;
+            int item = d.ItemIn(other);
+            int worn = item != 0 ? PlayerBody.ClothingPieceFor(item) : -1;
+            if (worn >= 0 && clothes[worn].Takes(slot)) return $"Take the {ItemName(item)} off the mannequin first";
+            if (item != 0 && clothes[piece].Takes(other)) return $"Take the {ItemName(item)} off the mannequin first";
+        }
+        return null;
     }
 
     private bool CanUse(ulong clientId)
@@ -282,6 +301,7 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
             r.gameObject.SetActive(on);
             if (on) { PlayerBody.Dress(r, clothes[piece], role, ClothingDesigns.DyeOf(item, d.PaintIn(slot)), PlayerBody.WornItemId(item)); worn.Add(r); }
         }
+        float hideBelow = PlayerBody.HemOf(worn, clothes, root);
         // Its skin under what it's wearing hidden (BodySkin: added if it has none, finding the parts by mesh name,
         // like the player's body does).
         var bodySkin = root.GetComponentInChildren<BodySkin>(true);
@@ -292,7 +312,7 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
             bool anySkin = false;
             foreach (var r in all)
                 if (PlayerBody.PieceOfRenderer(clothes, r, root, out _) < 0 && PlayerBody.IsSkinName(r.gameObject.name))
-                { SkinCover.Apply(r, root, worn); anySkin = true; }
+                { SkinCover.Apply(r, root, worn, hideBelow); anySkin = true; }
             if (!anySkin && !warnedNoSkin)
             {
                 warnedNoSkin = true;

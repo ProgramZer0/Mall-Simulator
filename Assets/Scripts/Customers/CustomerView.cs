@@ -236,6 +236,10 @@ public class CustomerView : MonoBehaviour
                 break;
             }
         }
+        // A dress takes over its slots (Bottom, maybe Shoes): what was picked for them comes off.
+        foreach (int g in new System.Collections.Generic.List<int>(worn))
+            if (set.garments[g].takesSlots != null && set.garments[g].takesSlots.Length > 0)
+                worn.RemoveWhere(o => o != g && set.garments[g].Takes(set.garments[o].slot));
         foreach (var kv in have)
         {
             bool on = worn.Contains(kv.Key);
