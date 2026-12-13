@@ -192,6 +192,27 @@ public class PaintParts : MonoBehaviour
     }
 
     /// <summary>
+    /// Everything a prefab's zones paint, found in a copy of it: (renderer, material index; -1 every one). Null if
+    /// the prefab has no zones (then nothing says what's paintable). What isn't in it (a hanger) keeps its colors.
+    /// </summary>
+    public static HashSet<(Renderer, int)> TargetsInCopy(GameObject prefab, GameObject copy)
+    {
+        if (prefab == null || copy == null) return null;
+        var zones = ZonesOf(prefab);
+        if (zones.Count == 0) return null;
+        var set = new HashSet<(Renderer, int)>();
+        foreach (var z in zones)
+        {
+            string path = PathFrom(prefab.transform, z.transform);
+            if (path == null) continue;
+            Transform at = path.Length == 0 ? copy.transform : copy.transform.Find(path);
+            if (at == null) continue;
+            foreach (var t in Targets(z, at)) set.Add(t);
+        }
+        return set;
+    }
+
+    /// <summary>
     /// Which zone of a live object is at a world point: the smallest zone with a model there (so the
     /// door rather than the frame around it). -1 if none.
     /// </summary>

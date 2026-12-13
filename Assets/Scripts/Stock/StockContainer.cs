@@ -1421,7 +1421,7 @@ public class StockContainer : NetworkBehaviour
         go.name = prefab.name;
         bool design = ClothingDesigns.IsDesignId(itemId); // a Clothing Maker design: its color and texture
         if (batched && shape != null) shape = design ? ClothingDesigns.ShapeFor(shape, itemId) : PaintedShape(prefab, shape, paint);
-        else if (design) ClothingDesigns.DressModel(go, itemId);
+        else if (design) ClothingDesigns.DressModel(go, itemId, prefab);
         else if (paint != 0 || PaintParts.HasOriginalColors(prefab)) PaintParts.ApplySetToCopy(prefab, go, paint); // drawn by its own renderers
         if (batched && shape != null)
         {
@@ -1467,7 +1467,7 @@ public class StockContainer : NetworkBehaviour
         var t = Instantiate(TemplateFor(prefab), builder);
         t.name = prefab.name + " (batched stock template)";
         t.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-        shape = StockBatcher.TakeShape(t);
+        shape = StockBatcher.TakeShape(t, PaintParts.TargetsInCopy(prefab, t)); // (what its PaintParts don't paint keeps its colors)
         if (shape != null) StripToCollider(t);
         BatchedTemplates[prefab] = (t, shape);
         return t;

@@ -781,14 +781,33 @@ public class ClothingDesigns : NetworkBehaviour
         }
     }
 
-    /// <summary>Every renderer under a model in a design's color and texture (stock that isn't batched).</summary>
-    public static void DressModel(GameObject go, int itemId)
+    /// <summary>
+    /// A model in a design (stock that isn't batched): what its PaintParts paint (all of it, without any) in the
+    /// design's color and texture, trim materials in its trim color; the rest (a hanger) as it is.
+    /// </summary>
+    public static void DressModel(GameObject go, int itemId, GameObject prefab = null)
     {
         if (go == null || !TryGet(itemId, out var d)) return;
         bool hasMain = PaintPalette.TryGetColor(d.color, out Color main);
         var tex = Instance != null ? Instance.TextureOf(d) : null;
-        foreach (var r in go.GetComponentsInChildren<Renderer>(true)) SetLook(r, hasMain ? main : (Color?)null, tex);
+        var targets = PaintParts.TargetsInCopy(prefab != null ? prefab : go, go);
+        Color trim = TrimOf(d, main);
+        foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+        {
+            var mats = r.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (targets != null && !targets.Contains((r, -1)) && !targets.Contains((r, i))) continue;
+                bool isTrim = mats[i] != null && mats[i].name.IndexOf("trim", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (isTrim) { if (hasMain || d.trim != 0) SetLook(r, trim, null, i); }
+                else SetLook(r, hasMain ? main : (Color?)null, tex, i);
+            }
+        }
     }
+
+    // A design's trim color: its own, else its main color a shade darker.
+    private static Color TrimOf(Design d, Color main) =>
+        d.trim != 0 && PaintPalette.TryGetColor(d.trim, out Color t) ? t : Color.Lerp(main, Color.black, 0.25f);
 
     private static readonly Dictionary<(Material, int), Material> DesignMaterials = new();
     private static readonly Dictionary<(List<StockBatcher.PartShape>, int), List<StockBatcher.PartShape>> DesignShapes = new();
@@ -802,8 +821,25 @@ public class ClothingDesigns : NetworkBehaviour
         var tex = Instance != null ? Instance.TextureOf(d) : null;
         if (!hasMain && (tex == null || tex.texture == null)) return shape;
         done = new List<StockBatcher.PartShape>(shape.Count);
+        Color trim = TrimOf(d, main);
         foreach (var p in shape)
         {
+            if (!p.paintable) { done.Add(p); continue; } // (a hanger: its own colors)
+            if (p.trim)
+            {
+                if (!DesignMaterials.TryGetValue((p.material, -itemId), out var tm) || tm == null)
+                {
+                    tm = new Material(p.material) { name = p.material.name + " (design " + d.number + " trim)", enableInstancing = true };
+                    if (hasMain || d.trim != 0)
+                    {
+                        if (tm.HasProperty(BaseColorId)) tm.SetColor(BaseColorId, trim);
+                        if (tm.HasProperty(ColorId)) tm.SetColor(ColorId, trim);
+                    }
+                    DesignMaterials[(p.material, -itemId)] = tm;
+                }
+                done.Add(p.With(tm));
+                continue;
+            }
             if (!DesignMaterials.TryGetValue((p.material, itemId), out var m) || m == null)
             {
                 m = new Material(p.material) { name = p.material.name + " (design " + d.number + ")", enableInstancing = true };
@@ -819,11 +855,7 @@ public class ClothingDesigns : NetworkBehaviour
                 }
                 DesignMaterials[(p.material, itemId)] = m;
             }
-            done.Add(new StockBatcher.PartShape
-            {
-                mesh = p.mesh, submesh = p.submesh, material = m, local = p.local, shadows = p.shadows,
-                receiveShadows = p.receiveShadows, layer = p.layer, renderingLayers = p.renderingLayers,
-            });
+            done.Add(p.With(m));
         }
         DesignShapes[(shape, itemId)] = done;
         return done;

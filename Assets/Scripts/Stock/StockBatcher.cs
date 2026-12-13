@@ -61,6 +61,17 @@ public sealed class StockBatcher : MonoBehaviour
         public bool receiveShadows;
         public int layer;
         public uint renderingLayers;
+        /// <summary>Painted with the product (its PaintParts paint it); off: keeps its own colors (a hanger).</summary>
+        public bool paintable = true;
+        /// <summary>A trim part (its material is named with Trim): a design colors it as trim.</summary>
+        public bool trim;
+
+        /// <summary>The same part in another material.</summary>
+        public PartShape With(Material m) => new()
+        {
+            mesh = mesh, submesh = submesh, material = m, local = local, shadows = shadows, receiveShadows = receiveShadows,
+            layer = layer, renderingLayers = renderingLayers, paintable = paintable, trim = trim,
+        };
     }
 
     // One drawn copy of a part.
@@ -111,7 +122,7 @@ public sealed class StockBatcher : MonoBehaviour
     /// The parts of a stripped product template, with its renderers switched off; null if it can't be
     /// drawn this way (skinned, LODs, no meshes), in which case it keeps its renderers.
     /// </summary>
-    public static List<PartShape> TakeShape(GameObject template)
+    public static List<PartShape> TakeShape(GameObject template, HashSet<(Renderer, int)> paintable = null)
     {
         if (template.GetComponentInChildren<SkinnedMeshRenderer>(true) != null ||
             template.GetComponentInChildren<LODGroup>(true) != null) return null;
@@ -128,6 +139,8 @@ public sealed class StockBatcher : MonoBehaviour
                 if (mats[s] == null) continue;
                 parts.Add(new PartShape
                 {
+                    paintable = paintable == null || paintable.Contains((r, -1)) || paintable.Contains((r, s)),
+                    trim = mats[s].name.IndexOf("trim", System.StringComparison.OrdinalIgnoreCase) >= 0,
                     mesh = mf.sharedMesh,
                     submesh = s,
                     material = InstancedOf(mats[s]),
@@ -155,6 +168,7 @@ public sealed class StockBatcher : MonoBehaviour
         var result = new List<PartShape>(shape.Count);
         foreach (var p in shape)
         {
+            if (!p.paintable) { result.Add(p); continue; } // (a hanger: its own colors)
             if (!TintedMaterials.TryGetValue((p.material, color), out var m) || m == null)
             {
                 m = new Material(p.material) { name = p.material.name + " (paint " + color + ")", enableInstancing = true };
@@ -162,11 +176,7 @@ public sealed class StockBatcher : MonoBehaviour
                 if (m.HasProperty(ColorId)) m.SetColor(ColorId, c);
                 TintedMaterials[(p.material, color)] = m;
             }
-            result.Add(new PartShape
-            {
-                mesh = p.mesh, submesh = p.submesh, material = m, local = p.local, shadows = p.shadows,
-                receiveShadows = p.receiveShadows, layer = p.layer, renderingLayers = p.renderingLayers,
-            });
+            result.Add(p.With(m));
         }
         return result;
     }
@@ -180,6 +190,7 @@ public sealed class StockBatcher : MonoBehaviour
         var result = new List<PartShape>(shape.Count);
         foreach (var p in shape)
         {
+            if (!p.paintable) { result.Add(p); continue; }
             if (!ColoredMaterials.TryGetValue((p.material, c), out var m) || m == null)
             {
                 m = new Material(p.material) { name = p.material.name + " (original color)", enableInstancing = true };
@@ -187,11 +198,7 @@ public sealed class StockBatcher : MonoBehaviour
                 if (m.HasProperty(ColorId)) m.SetColor(ColorId, c);
                 ColoredMaterials[(p.material, c)] = m;
             }
-            result.Add(new PartShape
-            {
-                mesh = p.mesh, submesh = p.submesh, material = m, local = p.local, shadows = p.shadows,
-                receiveShadows = p.receiveShadows, layer = p.layer, renderingLayers = p.renderingLayers,
-            });
+            result.Add(p.With(m));
         }
         return result;
     }
