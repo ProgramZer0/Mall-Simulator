@@ -314,7 +314,7 @@ public static class StockBoxGenerator
         model != null && model.TryGetComponent<ItemData>(out var d) && d.item != null ? d.item.icon : null;
 
     /// <summary>
-    /// The crate's icon: its hanging product's icon (else its shelf product's) in front of the box's own icon
+    /// The crate's icon: its hanging product's icon (else its shelf product's). With Icon Over Box, that in front of the box's own icon
     /// (BoxStock's ItemData). Saved as "&lt;crate&gt; Icon.png" next to the crate, and only drawn again when one
     /// of the two pictures (or the settings) changes. No product icon: the box's. No box icon: the product's.
     /// </summary>
@@ -322,6 +322,7 @@ public static class StockBoxGenerator
     {
         Sprite product = hang.Select(IconOf).FirstOrDefault(i => i != null) ?? shelf.Select(IconOf).FirstOrDefault(i => i != null);
         Sprite back = IconOf(box);
+        if (!s.iconOverBox) return product ?? back; // just the product's own picture
         if (product == null || back == null) return product ?? back;
 
         string iconPath = Path.ChangeExtension(cratePath, null) + " Icon.png";
