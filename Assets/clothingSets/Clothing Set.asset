@@ -29,6 +29,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 
     hidesSkinBelow: 0
+    coversInside: 0
   - mesh: TankTop
     slot: 0
     categories:
@@ -45,6 +46,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 
     hidesSkinBelow: 0
+    coversInside: 0
   - mesh: ButtonDownShirt
     slot: 0
     categories:
@@ -61,6 +63,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 
     hidesSkinBelow: 0
+    coversInside: 0
   - mesh: FancyShirt
     slot: 0
     categories: []
@@ -76,6 +79,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 
     hidesSkinBelow: 0
+    coversInside: 0
   - mesh: LongSleev
     slot: 0
     categories:
@@ -92,6 +96,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 
     hidesSkinBelow: 0
+    coversInside: 0
   - mesh: ButtonDownLongSleeve
     slot: 0
     categories:
@@ -108,6 +113,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 
     hidesSkinBelow: 0
+    coversInside: 0
   - mesh: Hoodie
     slot: 0
     categories:
@@ -124,6 +130,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 
     hidesSkinBelow: 0
+    coversInside: 0
   - mesh: Jacket
     slot: 0
     categories:
@@ -140,6 +147,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 
     hidesSkinBelow: 0
+    coversInside: 0
   - mesh: Pants
     slot: 1
     categories:
@@ -156,6 +164,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 
     hidesSkinBelow: 0
+    coversInside: 0
   - mesh: CargoShorts
     slot: 1
     categories:
@@ -172,6 +181,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 
     hidesSkinBelow: 0
+    coversInside: 0
   - mesh: Long Shorts
     slot: 1
     categories: []
@@ -187,6 +197,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 
     hidesSkinBelow: 0
+    coversInside: 0
   - mesh: ShortShorts
     slot: 1
     categories:
@@ -203,6 +214,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 
     hidesSkinBelow: 0
+    coversInside: 0
   - mesh: Shoes
     slot: 2
     categories:
@@ -222,6 +234,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 
     hidesSkinBelow: 0
+    coversInside: 0
   - mesh: Hat
     slot: 3
     categories: []
@@ -238,6 +251,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 
     hidesSkinBelow: 0
+    coversInside: 0
   - mesh: Hat2
     slot: 3
     categories: []
@@ -253,6 +267,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 
     hidesSkinBelow: 0
+    coversInside: 0
   - mesh: SleevelessDressLongBackless
     slot: 0
     categories:
@@ -270,6 +285,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 0100000002000000
     hidesSkinBelow: 1
+    coversInside: 1
   - mesh: SleevelessDressBacklessShort
     slot: 0
     categories:
@@ -287,6 +303,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 01000000
     hidesSkinBelow: 0
+    coversInside: 1
   - mesh: SleevelessDressLong
     slot: 0
     categories:
@@ -304,6 +321,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 0100000002000000
     hidesSkinBelow: 1
+    coversInside: 1
   - mesh: SleevelessDressShort
     slot: 0
     categories:
@@ -321,6 +339,7 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 01000000
     hidesSkinBelow: 0
+    coversInside: 1
   - mesh: DressPuffSleeve
     slot: 0
     categories: []
@@ -337,4 +356,5 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 01000000
     hidesSkinBelow: 0
+    coversInside: 1
   customerHatChance: 0.2

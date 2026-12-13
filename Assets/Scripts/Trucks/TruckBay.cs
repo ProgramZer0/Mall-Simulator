@@ -10,6 +10,9 @@ using UnityEngine;
 /// Door (optional): the dock's rolling door for this bay (a plain model with a collider, no NetworkObject or
 /// DoorNet). Shut until the truck parked here is opened: its team presses F on the door (or the truck), it
 /// rolls up by Door Open Offset (its own space), and comes down when the truck leaves. Door sounds optional.
+///
+/// Light: a lamp over the bay inside the dock, green while a truck is parked here, red when there's none (made by
+/// itself over the door; Light Point to put it somewhere else).
 /// </summary>
 public class TruckBay : MonoBehaviour, IPlayerUsable
 {
@@ -84,6 +87,7 @@ public class TruckBay : MonoBehaviour, IPlayerUsable
     // Every machine moves the door from the truck's synced door state (no networking of its own).
     private void Update()
     {
+        UpdateLamp();
         if (door == null) return;
         var t = Truck;
         bool open = t != null && t.DoorOpen;
@@ -116,6 +120,63 @@ public class TruckBay : MonoBehaviour, IPlayerUsable
         src.volume = doorVolume;
         if (loop != null) { src.clip = loop; src.loop = true; }
         return src;
+    }
+
+    [Header("Light")]
+    [Tooltip("A lamp over the bay: green while a truck is parked here, red when there's none.")]
+    [SerializeField] private bool showLight = true;
+    [Tooltip("Where the lamp goes. Empty: over the dock door, just inside the dock (over the bay if it has no door).")]
+    [SerializeField] private Transform lightPoint;
+    [SerializeField] private Color truckHereColor = new(0.2f, 1f, 0.3f);
+    [SerializeField] private Color noTruckColor = new(1f, 0.15f, 0.12f);
+    [SerializeField, Min(0.02f)] private float lampSize = 0.18f;
+    [Tooltip("How brightly it glows (its emission; brighter shows up more with bloom).")]
+    [SerializeField, Min(0f)] private float lampGlow = 2.5f;
+
+    private Renderer lamp;
+    private MaterialPropertyBlock lampBlock;
+    private int lampState = -1;
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), ColorId = Shader.PropertyToID("_Color"),
+                                EmissionId = Shader.PropertyToID("_EmissionColor");
+
+    private void MakeLamp()
+    {
+        if (!showLight || lamp != null) return;
+        Vector3 at;
+        if (lightPoint != null) at = lightPoint.position;
+        else if (hasDoorway)
+            at = new Vector3(doorwayBounds.center.x, doorwayBounds.max.y - 0.2f + lampSize, doorwayBounds.center.z) - transform.forward * 0.35f;
+        else at = transform.position + Vector3.up * 3f - transform.forward * 0.35f;
+        var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        go.name = "Bay Light";
+        if (go.TryGetComponent<Collider>(out var col)) Destroy(col);
+        go.transform.SetParent(transform, true);
+        go.transform.position = at;
+        go.transform.localScale = Vector3.one * lampSize / Mathf.Max(0.0001f, transform.lossyScale.x);
+        lamp = go.GetComponent<Renderer>();
+        lamp.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        var m = new Material(lamp.sharedMaterial) { name = "Bay Light" };
+        m.EnableKeyword("_EMISSION");
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+        lamp.sharedMaterial = m;
+        lampBlock = new MaterialPropertyBlock();
+    }
+
+    // Green while a truck is parked here, red otherwise (every machine, from the trucks' synced state).
+    private void UpdateLamp()
+    {
+        if (!showLight) return;
+        if (lamp == null) MakeLamp();
+        if (lamp == null) return;
+        var t = Truck;
+        int state = t != null && t.CurrentPhase == DeliveryTruck.Phase.Parked ? 1 : 0;
+        if (state == lampState) return;
+        lampState = state;
+        Color c = state == 1 ? truckHereColor : noTruckColor;
+        lampBlock.SetColor(BaseColorId, c);
+        lampBlock.SetColor(ColorId, c);
+        lampBlock.SetColor(EmissionId, c * lampGlow);
+        lamp.SetPropertyBlock(lampBlock);
     }
 
     [Tooltip("The dock this bay serves. Empty: the LoadingDockZone it stands in.")]

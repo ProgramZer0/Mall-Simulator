@@ -88,6 +88,9 @@ public class PlayerBody : NetworkBehaviour
         public Slot[] takesSlots = new Slot[0];
         [Tooltip("The skin below its hem is hidden too (a long dress: the feet under it).")]
         public bool hidesSkinBelow;
+        [Tooltip("A dress or skirt: all the skin inside it is hidden (the legs in a skirt it hangs well away from), " +
+                 "not just where it's tight.")]
+        public bool coversInside;
 
         public bool Takes(Slot s) => takesSlots != null && Array.IndexOf(takesSlots, s) >= 0;
     }
@@ -757,6 +760,7 @@ public class PlayerBody : NetworkBehaviour
         // Every piece's mesh off, then the worn ones on (in their colors).
         var renderers = root.GetComponentsInChildren<Renderer>(true);
         wornScratch.Clear();
+        insideScratch.Clear();
         foreach (var r in renderers)
         {
             int piece = PieceOfRenderer(pieces, r, root.transform, out var role);
@@ -764,9 +768,15 @@ public class PlayerBody : NetworkBehaviour
             var slot = pieces[piece].slot;
             bool on = l.PieceIn(slot) == piece;
             r.gameObject.SetActive(on);
-            if (on) { Dress(r, pieces[piece], role, l.ColorIn(slot), l.ItemIn(slot)); wornScratch.Add(r); }
+            if (on)
+            {
+                Dress(r, pieces[piece], role, l.ColorIn(slot), l.ItemIn(slot));
+                wornScratch.Add(r);
+                if (pieces[piece].coversInside) insideScratch.Add(r);
+            }
         }
         float hideBelow = HemOf(wornScratch, pieces, root.transform);
+        SkinCover.Log = logSkin;
         LogUnmatched(root, renderers);
         // Skin: the parts under what they're wearing hidden (BodySkin), the rest tinted.
         Color skin = skinTones.Evaluate(l.skin / 255f);
@@ -793,7 +803,7 @@ public class PlayerBody : NetworkBehaviour
             // (Skin Parts, plus anything named like Body or Head: an old list doesn't leave a new body's skin out.)
             bool isSkin = IsSkinName(n) || named && Array.Exists(skinParts, p => string.Equals(p, n, StringComparison.OrdinalIgnoreCase));
             if (!isSkin) continue;
-            SkinCover.Apply(r, root.transform, wornScratch, hideBelow);
+            SkinCover.Apply(r, root.transform, wornScratch, hideBelow, insideScratch);
             TintSkin(r, skin);
         }
     }
@@ -815,6 +825,10 @@ public class PlayerBody : NetworkBehaviour
     }
 
     private static readonly List<Renderer> wornScratch = new();
+    private static readonly HashSet<Renderer> insideScratch = new();
+
+    [Tooltip("Log what skin is hidden under what's worn ([SkinCover] lines), each time the look changes.")]
+    [SerializeField] private bool logSkin;
 
     /// <summary>
     /// Does this model have one whole skin mesh (named like Body)? Then it's never treated as split skin, even if
