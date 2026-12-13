@@ -293,6 +293,28 @@ public static class PlacementCheck
         return true;
     }
 
+    /// <summary>
+    /// The four bottom corners (a little above the base) of what's being set down: the box it goes down in (Box
+    /// Prefab, when it does), else the item itself. False if its size isn't known.
+    /// </summary>
+    public static bool BaseCorners(ItemDef def, GameObject boxPrefab, Vector3 position, Quaternion rotation, Vector3[] corners)
+    {
+        Vector3 center, half;
+        if (boxPrefab != null)
+        {
+            var box = ShipmentPacker.GetBox(boxPrefab);
+            half = box.half;
+            center = position + rotation * box.pivotOffset;
+        }
+        else if (!GetTestBox(def, position, rotation, out center, out half)) return false;
+        float y = -half.y + Mathf.Min(0.05f, half.y);
+        int i = 0;
+        for (int sx = -1; sx <= 1; sx += 2)
+            for (int sz = -1; sz <= 1; sz += 2)
+                corners[i++] = center + rotation * new Vector3(sx * half.x, y, sz * half.z);
+        return true;
+    }
+
     /// <summary>The middle of a prefab's model at a pose.</summary>
     public static Vector3 PrefabCenter(GameObject prefab, Vector3 position, Quaternion rotation) =>
         prefab == null ? position : position + rotation * ShipmentPacker.GetBox(prefab).pivotOffset;

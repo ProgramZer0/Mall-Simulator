@@ -373,6 +373,22 @@ public class MallManager : NetworkBehaviour
     }
 
     /// <summary>On a shipment area of one of this player's own stores?</summary>
+    private static readonly Vector3[] cornerScratch = new Vector3[4];
+
+    /// <summary>
+    /// Set down at the docks in your dock storage, but hanging out of it: the whole thing (its base) has to be in
+    /// it, not just where it's aimed. False anywhere else (in a store, on a cart: other rules).
+    /// </summary>
+    public static bool SticksOutOfDockStorage(ulong clientId, ItemDef def, GameObject boxPrefab, Vector3 position, Quaternion rotation)
+    {
+        if (LoadingDockZone.GetDockAt(position) == null || CartNet.FindCartAt(position) != null) return false;
+        if (!IsOwnShipmentArea(clientId, position)) return false; // (not in it at all: the no-place rule says no)
+        if (!PlacementCheck.BaseCorners(def, boxPrefab, position, rotation, cornerScratch)) return false;
+        foreach (var c in cornerScratch)
+            if (!IsOwnShipmentArea(clientId, c)) return true;
+        return false;
+    }
+
     public static bool IsOwnShipmentArea(ulong clientId, Vector3 position)
     {
         if (Instance == null) return false;
