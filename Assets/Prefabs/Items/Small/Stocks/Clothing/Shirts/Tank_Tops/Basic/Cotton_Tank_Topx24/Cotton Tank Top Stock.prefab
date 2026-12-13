@@ -47,7 +47,7 @@ PrefabInstance:
     - target: {fileID: 1932967595074668903, guid: 5d3eadab2de5bbe48950b14a4834813f, type: 3}
       propertyPath: item.icon
       value: 
-      objectReference: {fileID: 21300000, guid: 2f7ebe14f587d6e44afca04e2826c0e1, type: 3}
+      objectReference: {fileID: 21300000, guid: feabd119cabb08848bb6b8e9c5de53ac, type: 3}
     - target: {fileID: 1932967595074668903, guid: 5d3eadab2de5bbe48950b14a4834813f, type: 3}
       propertyPath: item.price
       value: 144
