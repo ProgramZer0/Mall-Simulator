@@ -777,6 +777,7 @@ public class PlayerBody : NetworkBehaviour
         }
         float hideBelow = HemOf(wornScratch, pieces, root.transform);
         SkinCover.Log = logSkin;
+        SkinCover.EdgeRings = skinEdgeRings;
         LogUnmatched(root, renderers);
         // Skin: the parts under what they're wearing hidden (BodySkin), the rest tinted.
         Color skin = skinTones.Evaluate(l.skin / 255f);
@@ -829,6 +830,9 @@ public class PlayerBody : NetworkBehaviour
 
     [Tooltip("Log what skin is hidden under what's worn ([SkinCover] lines), each time the look changes.")]
     [SerializeField] private bool logSkin;
+    [Tooltip("Rings of skin triangles kept at the edge of what's worn (hems, cuffs, the neck), so no gap shows " +
+             "there. 0: none. More keeps more (and may poke through again).")]
+    [SerializeField, Range(0, 3)] private int skinEdgeRings = 1;
 
     /// <summary>
     /// Does this model have one whole skin mesh (named like Body)? Then it's never treated as split skin, even if

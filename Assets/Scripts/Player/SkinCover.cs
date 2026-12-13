@@ -26,6 +26,12 @@ public static class SkinCover
 
     /// <summary>A dress or skirt (Covers Inside): skin this far in from it, straight out from the body, is inside it.</summary>
     public static float InsideReach = 0.45f;
+    /// <summary>
+    /// The edge of what's hidden is kept: this many rings of skin triangles in from it stay drawn (0: none), so no
+    /// gap shows at a hem or a cuff (looking up a sleeve, say). Where two pieces meet (a shirt over pants) nothing
+    /// is kept: it's only the edge of everything worn.
+    /// </summary>
+    public static int EdgeRings = 1;
     /// <summary>Log what's hidden (PlayerBody's Log Skin).</summary>
     public static bool Log;
 
@@ -83,6 +89,7 @@ public static class SkinCover
                 log?.Append($" {r.name}{(isInside ? " (inside)" : "")}: {n};");
                 ids.Add(cloth.GetInstanceID() * (isInside ? -1 : 1));
             }
+        if (any && EdgeRings > 0) KeepEdge(whole, covered, EdgeRings);
         if (!float.IsNegativeInfinity(hideBelow))
         {
             var v = whole.vertices;
@@ -108,6 +115,7 @@ public static class SkinCover
         var sb = new StringBuilder().Append(whole.GetInstanceID());
         foreach (int id in ids) sb.Append('+').Append(id);
         if (!float.IsNegativeInfinity(hideBelow)) sb.Append("_below").Append(Mathf.RoundToInt(hideBelow * 100f));
+        sb.Append("_r").Append(EdgeRings);
         string outfit = sb.ToString();
         if (!shown.TryGetValue(outfit, out var mesh) || mesh == null)
             shown[outfit] = mesh = Without(whole, covered);
@@ -129,6 +137,62 @@ public static class SkinCover
         foreach (var v in mesh.vertices) y = Mathf.Min(y, m.MultiplyPoint3x4(v).y);
         if (float.IsPositiveInfinity(y)) y = float.NegativeInfinity;
         return lowest[key] = y;
+    }
+
+    private static readonly Dictionary<int, int[][]> neighbours = new(); // skin mesh → each triangle's neighbours (by corner)
+
+    // The hidden triangles touching a shown one (at a corner) are shown again, Rings times over.
+    private static void KeepEdge(Mesh whole, bool[] covered, int rings)
+    {
+        var near = Neighbours(whole);
+        var show = new List<int>();
+        for (int ring = 0; ring < rings; ring++)
+        {
+            show.Clear();
+            for (int t = 0; t < covered.Length; t++)
+            {
+                if (!covered[t]) continue;
+                foreach (int o in near[t]) if (!covered[o]) { show.Add(t); break; }
+            }
+            if (show.Count == 0) return;
+            foreach (int t in show) covered[t] = false;
+        }
+    }
+
+    // Triangles sharing a corner, by where the corners are (a mesh splits a corner at UV and normal seams).
+    private static int[][] Neighbours(Mesh m)
+    {
+        if (neighbours.TryGetValue(m.GetInstanceID(), out var known)) return known;
+        var v = m.vertices;
+        var tris = m.triangles;
+        var weld = new int[v.Length];
+        var at = new Dictionary<Vector3Int, int>();
+        for (int i = 0; i < v.Length; i++)
+        {
+            var k = new Vector3Int(Mathf.RoundToInt(v[i].x * 10000f), Mathf.RoundToInt(v[i].y * 10000f), Mathf.RoundToInt(v[i].z * 10000f));
+            if (!at.TryGetValue(k, out int w)) at[k] = w = i;
+            weld[i] = w;
+        }
+        int count = tris.Length / 3;
+        var byCorner = new Dictionary<int, List<int>>();
+        for (int t = 0; t < count; t++)
+            for (int c = 0; c < 3; c++)
+            {
+                int w = weld[tris[t * 3 + c]];
+                if (!byCorner.TryGetValue(w, out var list)) byCorner[w] = list = new List<int>();
+                list.Add(t);
+            }
+        var result = new int[count][];
+        var set = new HashSet<int>();
+        for (int t = 0; t < count; t++)
+        {
+            set.Clear();
+            for (int c = 0; c < 3; c++)
+                foreach (int o in byCorner[weld[tris[t * 3 + c]]]) if (o != t) set.Add(o);
+            result[t] = new int[set.Count];
+            set.CopyTo(result[t]);
+        }
+        return neighbours[m.GetInstanceID()] = result;
     }
 
     /// <summary>Put a skin renderer back to its whole mesh.</summary>
