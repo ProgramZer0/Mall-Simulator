@@ -291,6 +291,7 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
         var root = model != null ? model : transform;
         var all = root.GetComponentsInChildren<Renderer>(true);
         var worn = new List<Renderer>();
+        var inside = new HashSet<Renderer>();
         foreach (var r in all)
         {
             int piece = PlayerBody.PieceOfRenderer(clothes, r, root, out var role);
@@ -299,7 +300,12 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
             int item = d.ItemIn(slot);
             bool on = item != 0 && PlayerBody.ClothingPieceFor(item) == piece;
             r.gameObject.SetActive(on);
-            if (on) { PlayerBody.Dress(r, clothes[piece], role, ClothingDesigns.DyeOf(item, d.PaintIn(slot)), PlayerBody.WornItemId(item)); worn.Add(r); }
+            if (on)
+            {
+                PlayerBody.Dress(r, clothes[piece], role, ClothingDesigns.DyeOf(item, d.PaintIn(slot)), PlayerBody.WornItemId(item));
+                worn.Add(r);
+                if (clothes[piece].coversInside) inside.Add(r);
+            }
         }
         float hideBelow = PlayerBody.HemOf(worn, clothes, root);
         // Its skin under what it's wearing hidden (BodySkin: added if it has none, finding the parts by mesh name,
@@ -312,7 +318,7 @@ public class Mannequin : NetworkBehaviour, IPlayerUsable
             bool anySkin = false;
             foreach (var r in all)
                 if (PlayerBody.PieceOfRenderer(clothes, r, root, out _) < 0 && PlayerBody.IsSkinName(r.gameObject.name))
-                { SkinCover.Apply(r, root, worn, hideBelow); anySkin = true; }
+                { SkinCover.Apply(r, root, worn, hideBelow, inside); anySkin = true; }
             if (!anySkin && !warnedNoSkin)
             {
                 warnedNoSkin = true;

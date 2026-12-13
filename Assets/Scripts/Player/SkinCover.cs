@@ -24,7 +24,12 @@ public static class SkinCover
 
     private const float Cell = 0.05f; // the clothing's triangles sorted into 5 cm cubes, so a ray tries only nearby ones
 
-    private static readonly Dictionary<(int, int), bool[]> coverage = new(); // (skin mesh, clothing mesh) → covered triangles
+    /// <summary>A dress or skirt (Covers Inside): skin this far in from it, straight out from the body, is inside it.</summary>
+    public static float InsideReach = 0.45f;
+    /// <summary>Log what's hidden (PlayerBody's Log Skin).</summary>
+    public static bool Log;
+
+    private static readonly Dictionary<(int, int, bool), bool[]> coverage = new(); // (skin mesh, clothing mesh, inside) → covered triangles
     private static readonly Dictionary<string, Mesh> shown = new();          // outfit → the skin's mesh without them
     private static readonly Dictionary<Renderer, Mesh> own = new();          // a skin renderer's own mesh
     private static readonly HashSet<Mesh> warned = new();
@@ -40,7 +45,14 @@ public static class SkinCover
     /// The same, and every skin triangle lower than Hide Below (a height in the model's space: a long dress's hem,
     /// so the feet under it are hidden too).
     /// </summary>
-    public static bool Apply(Renderer skin, Transform root, IReadOnlyList<Renderer> clothing, float hideBelow)
+    public static bool Apply(Renderer skin, Transform root, IReadOnlyList<Renderer> clothing, float hideBelow) =>
+        Apply(skin, root, clothing, hideBelow, null);
+
+    /// <summary>
+    /// The same; clothing in Inside (a dress, a skirt) hides all the skin inside it, not just where it's tight (legs
+    /// in a long skirt, which it hangs well away from).
+    /// </summary>
+    public static bool Apply(Renderer skin, Transform root, IReadOnlyList<Renderer> clothing, float hideBelow, ICollection<Renderer> inside)
     {
         if (skin == null || root == null) return false;
         if (!own.TryGetValue(skin, out var whole) || whole == null)
@@ -55,17 +67,21 @@ public static class SkinCover
         var covered = new bool[TriangleCount(whole)];
         var ids = new List<int>();
         bool any = false;
+        StringBuilder log = Log ? new StringBuilder() : null;
         if (clothing != null)
             foreach (var r in clothing)
             {
                 var cloth = MeshOf(r);
-                if (cloth == null || !Readable(cloth)) continue;
-                var key = (whole.GetInstanceID(), cloth.GetInstanceID());
+                if (cloth == null || !Readable(cloth)) { log?.Append($" {r.name}: not readable;"); continue; }
+                bool isInside = inside != null && inside.Contains(r);
+                var key = (whole.GetInstanceID(), cloth.GetInstanceID(), isInside);
                 if (!coverage.TryGetValue(key, out var under))
-                    coverage[key] = under = Work(whole, skinToRoot, cloth, root.worldToLocalMatrix * r.transform.localToWorldMatrix);
+                    coverage[key] = under = Work(whole, skinToRoot, cloth, root.worldToLocalMatrix * r.transform.localToWorldMatrix, isInside);
+                int n = 0;
                 for (int t = 0; t < covered.Length; t++)
-                    if (under[t]) { covered[t] = true; any = true; }
-                ids.Add(cloth.GetInstanceID());
+                    if (under[t]) { covered[t] = true; any = true; n++; }
+                log?.Append($" {r.name}{(isInside ? " (inside)" : "")}: {n};");
+                ids.Add(cloth.GetInstanceID() * (isInside ? -1 : 1));
             }
         if (!float.IsNegativeInfinity(hideBelow))
         {
@@ -77,6 +93,14 @@ public static class SkinCover
                            skinToRoot.MultiplyPoint3x4(v[tris[t * 3 + 2]]).y) / 3f;
                 if (y < hideBelow) { covered[t] = true; any = true; }
             }
+        }
+        if (log != null)
+        {
+            int hidden = 0;
+            foreach (bool c in covered) if (c) hidden++;
+            Debug.Log($"[SkinCover] {skin.name} ({whole.name}, {covered.Length} triangles): {hidden} hidden." +
+                      (log.Length > 0 ? " By piece:" + log : " Nothing worn over it.") +
+                      (float.IsNegativeInfinity(hideBelow) ? "" : $" Below {hideBelow:0.00} m hidden too."), skin);
         }
         if (!any) { SetMesh(skin, whole); return true; }
 
@@ -115,7 +139,7 @@ public static class SkinCover
 
     /* ---------- working it out ---------- */
 
-    private static bool[] Work(Mesh skin, Matrix4x4 skinToRoot, Mesh cloth, Matrix4x4 clothToRoot)
+    private static bool[] Work(Mesh skin, Matrix4x4 skinToRoot, Mesh cloth, Matrix4x4 clothToRoot, bool inside = false)
     {
         // The clothing's triangles (in the model's space), sorted into cells.
         var cv = cloth.vertices;
@@ -149,19 +173,30 @@ public static class SkinCover
             n.Normalize();
             Vector3 mid = (a + b + c) / 3f;
             // Its middle and near each corner: all of them under the clothing.
-            result[t / 3] = Hits(mid, n, cv, ct, grid, tried)
-                         && Hits(Vector3.Lerp(mid, a, 0.8f), n, cv, ct, grid, tried)
-                         && Hits(Vector3.Lerp(mid, b, 0.8f), n, cv, ct, grid, tried)
-                         && Hits(Vector3.Lerp(mid, c, 0.8f), n, cv, ct, grid, tried);
+            result[t / 3] = Under(mid, n, inside, cv, ct, grid, tried)
+                         && Under(Vector3.Lerp(mid, a, 0.8f), n, inside, cv, ct, grid, tried)
+                         && Under(Vector3.Lerp(mid, b, 0.8f), n, inside, cv, ct, grid, tried)
+                         && Under(Vector3.Lerp(mid, c, 0.8f), n, inside, cv, ct, grid, tried);
         }
         return result;
     }
 
-    // Does a short ray out from the skin (from just inside it) meet the clothing?
-    private static bool Hits(Vector3 p, Vector3 n, Vector3[] cv, int[] ct, Dictionary<Vector3Int, List<int>> grid, HashSet<int> tried)
+    // Is this spot of skin under the clothing: a short ray out from it meets it, or (a dress) a ray straight out
+    // from the body's middle line through it meets it within Inside Reach (so it's inside the skirt).
+    private static bool Under(Vector3 p, Vector3 n, bool inside, Vector3[] cv, int[] ct, Dictionary<Vector3Int, List<int>> grid, HashSet<int> tried)
+    {
+        if (Hits(p, n, Reach, cv, ct, grid, tried)) return true;
+        if (!inside) return false;
+        Vector3 outward = new(p.x, 0f, p.z);
+        if (outward.sqrMagnitude < 1e-4f) return false;
+        return Hits(p, outward.normalized, InsideReach, cv, ct, grid, tried);
+    }
+
+    // Does a ray out from the skin (from just inside it), Reach long, meet the clothing?
+    private static bool Hits(Vector3 p, Vector3 n, float reach, Vector3[] cv, int[] ct, Dictionary<Vector3Int, List<int>> grid, HashSet<int> tried)
     {
         Vector3 from = p - n * Inside;
-        float length = Inside + Reach;
+        float length = Inside + reach;
         Vector3 to = from + n * length;
         Vector3Int lo = CellOf(Vector3.Min(from, to)), hi = CellOf(Vector3.Max(from, to));
         tried.Clear();
