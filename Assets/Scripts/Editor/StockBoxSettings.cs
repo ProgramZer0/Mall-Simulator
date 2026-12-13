@@ -51,8 +51,10 @@ public class StockBoxSettings : ScriptableObject
     public string nameSuffix = " Stock";
 
     [Header("Crate icon")]
-    [Tooltip("The crate's icon is its product's (the hanging one's, else the shelf one's) in front of the box's " +
-             "icon (an ItemData on the box). Pixels square.")]
+    [Tooltip("Off: the crate's icon is just its product's own (the hanging one's, else the shelf one's). On: the " +
+             "product drawn in front of the box's icon (an ItemData on the box), with the settings below.")]
+    public bool iconOverBox = false;
+    [Tooltip("Pixels square (Icon Over Box).")]
     public int iconSize = 256;
     [Tooltip("How big the product is drawn over the box (1 = as big as the box).")]
     [Range(0.1f, 1f)] public float iconProductScale = 0.8f;
