@@ -1020,12 +1020,30 @@ public class EconomyManager : NetworkBehaviour
     public bool UsesTrucks(StorePlot plot)
     {
         if (plot == null || truckPrefabs == null || truckPrefabs.Length == 0) return false;
-        foreach (var bay in TruckBay.All) if (bay != null) return true;
+        var docks = DocksOf(plot);
+        foreach (var bay in TruckBay.All) if (bay != null && docks.Contains(bay.Dock)) return true;
         return false;
     }
 
     /// <summary>
-    /// The free bay closest to the store (another floor counts as further, Truck Other Floor Weight), at a dock where
+    /// The docks a store is connected to: the ones its Dock Storage boxes are in (most stores one, some two).
+    /// Its trucks only go to these.
+    /// </summary>
+    public static HashSet<LoadingDockZone> DocksOf(StorePlot plot)
+    {
+        var docks = new HashSet<LoadingDockZone>();
+        if (plot == null || plot.ShipmentZones == null) return docks;
+        foreach (var z in plot.ShipmentZones)
+        {
+            if (z == null) continue;
+            var dock = LoadingDockZone.GetDockAt(z.transform.TransformPoint(z.center));
+            if (dock != null) docks.Add(dock);
+        }
+        return docks;
+    }
+
+    /// <summary>
+    /// At one of the store's own docks (DocksOf): the free bay closest to the store (another floor counts as further, Truck Other Floor Weight), at a dock where
     /// the store has fewer than Max Trucks Per Dock. Null if none: AnyFree says whether there was a free bay at all
     /// (just at docks where the store's at its limit).
     /// </summary>
@@ -1043,11 +1061,12 @@ public class EconomyManager : NetworkBehaviour
         }
         Bounds sb = plot.GetWorldBounds();
         Vector3 from = new(sb.center.x, sb.min.y, sb.center.z);
+        var connected = DocksOf(plot); // only the store's own docks
         TruckBay best = null;
         float bestCost = float.MaxValue;
         foreach (var bay in TruckBay.All)
         {
-            if (bay == null) continue;
+            if (bay == null || !connected.Contains(bay.Dock)) continue;
             bool taken = false;
             foreach (var t in DeliveryTruck.All) if (t != null && t.BayIndex == bay.Index) { taken = true; break; }
             if (taken) continue;
@@ -1208,14 +1227,14 @@ public class EconomyManager : NetworkBehaviour
             case OrderInfo.OnItsWay:
             case OrderInfo.WaitingForBay:
             {
-                // The free bay closest to the store, at a dock where it has fewer than Max Trucks Per Dock.
+                // At one of the store's own docks: the free bay closest to it, where it has fewer than Max Trucks Per Dock.
                 var free = PickBay(plot, out bool anyFree);
                 if (free == null)
                 {
                     if (o.stage != OrderInfo.WaitingForBay && NotificationManager.Instance != null)
                         NotificationManager.Instance.ServerNotifyTeamText(o.teamId, "Truck waiting", anyFree
-                            ? $"{plot.DisplayName} already has {maxTrucksPerDock} trucks at every dock with a free bay: this one parks when one leaves."
-                            : "Every truck bay in the mall is in use: your truck parks as soon as one's free.");
+                            ? $"{plot.DisplayName} already has {maxTrucksPerDock} trucks at its dock: this one parks when one leaves."
+                            : $"Every truck bay at {plot.DisplayName}'s dock is in use: your truck parks as soon as one's free.");
                     SetStage(index, o, OrderInfo.WaitingForBay);
                     return;
                 }
