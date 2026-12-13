@@ -33,7 +33,14 @@ public static class SkinCover
     /// Show a skin renderer with the triangles under these clothing renderers taken out (none: its whole mesh).
     /// Root: the model they're all on. False if it can't (meshes without Read/Write): the skin is left whole.
     /// </summary>
-    public static bool Apply(Renderer skin, Transform root, IReadOnlyList<Renderer> clothing)
+    public static bool Apply(Renderer skin, Transform root, IReadOnlyList<Renderer> clothing) =>
+        Apply(skin, root, clothing, float.NegativeInfinity);
+
+    /// <summary>
+    /// The same, and every skin triangle lower than Hide Below (a height in the model's space: a long dress's hem,
+    /// so the feet under it are hidden too).
+    /// </summary>
+    public static bool Apply(Renderer skin, Transform root, IReadOnlyList<Renderer> clothing, float hideBelow)
     {
         if (skin == null || root == null) return false;
         if (!own.TryGetValue(skin, out var whole) || whole == null)
@@ -60,16 +67,44 @@ public static class SkinCover
                     if (under[t]) { covered[t] = true; any = true; }
                 ids.Add(cloth.GetInstanceID());
             }
+        if (!float.IsNegativeInfinity(hideBelow))
+        {
+            var v = whole.vertices;
+            var tris = whole.triangles;
+            for (int t = 0; t < covered.Length && t * 3 + 2 < tris.Length; t++)
+            {
+                float y = (skinToRoot.MultiplyPoint3x4(v[tris[t * 3]]).y + skinToRoot.MultiplyPoint3x4(v[tris[t * 3 + 1]]).y +
+                           skinToRoot.MultiplyPoint3x4(v[tris[t * 3 + 2]]).y) / 3f;
+                if (y < hideBelow) { covered[t] = true; any = true; }
+            }
+        }
         if (!any) { SetMesh(skin, whole); return true; }
 
         ids.Sort();
         var sb = new StringBuilder().Append(whole.GetInstanceID());
         foreach (int id in ids) sb.Append('+').Append(id);
+        if (!float.IsNegativeInfinity(hideBelow)) sb.Append("_below").Append(Mathf.RoundToInt(hideBelow * 100f));
         string outfit = sb.ToString();
         if (!shown.TryGetValue(outfit, out var mesh) || mesh == null)
             shown[outfit] = mesh = Without(whole, covered);
         SetMesh(skin, mesh);
         return true;
+    }
+
+    private static readonly Dictionary<(int, int), float> lowest = new(); // (mesh, renderer) → its lowest point
+
+    /// <summary>The lowest point of a piece of clothing as modeled (its hem), as a height in the model's space.</summary>
+    public static float LowestPoint(Renderer r, Transform root)
+    {
+        var mesh = MeshOf(r);
+        if (mesh == null || root == null || !mesh.isReadable) return float.NegativeInfinity;
+        var key = (mesh.GetInstanceID(), r.GetInstanceID());
+        if (lowest.TryGetValue(key, out float y)) return y;
+        var m = root.worldToLocalMatrix * r.transform.localToWorldMatrix;
+        y = float.PositiveInfinity;
+        foreach (var v in mesh.vertices) y = Mathf.Min(y, m.MultiplyPoint3x4(v).y);
+        if (float.IsPositiveInfinity(y)) y = float.NegativeInfinity;
+        return lowest[key] = y;
     }
 
     /// <summary>Put a skin renderer back to its whole mesh.</summary>

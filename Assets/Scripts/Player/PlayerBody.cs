@@ -69,6 +69,79 @@ public class PlayerBody : NetworkBehaviour
         [Tooltip("Slots that are trim: colored from the main color (see Trim). Empty: any slot whose material's name " +
                  "has \"Trim\" in it. Every other slot keeps its own material, as set on the model.")]
         public int[] trimSlots = new int[0];
+
+        [Header("Full outfit (dresses)")]
+        [Tooltip("Slots it takes over: a dress Bottom, a long dress Bottom and Shoes. What's in them is hidden " +
+                 "while it's worn, and putting something on in one of them takes this off.")]
+        public Slot[] takesSlots = new Slot[0];
+        [Tooltip("The skin below its hem is hidden too (a long dress: the feet under it).")]
+        public bool hidesSkinBelow;
+
+        public bool Takes(Slot s) => takesSlots != null && Array.IndexOf(takesSlots, s) >= 0;
+    }
+
+    /* ---------- which bodies a piece is on ---------- */
+
+    private static readonly Dictionary<GameObject, HashSet<int>> piecesOnModel = new();
+
+    /// <summary>
+    /// Is this piece on that body model (a mesh for it)? Dresses are only modeled on the female body, say: a body
+    /// without the mesh can't wear it.
+    /// </summary>
+    public static bool Fits(GameObject model, IReadOnlyList<Piece> list, int piece)
+    {
+        if (model == null || list == null || piece < 0 || piece >= list.Count) return false;
+        if (!piecesOnModel.TryGetValue(model, out var on))
+        {
+            on = new HashSet<int>();
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                int p = PieceOfRenderer(list, r, model.transform, out _);
+                if (p >= 0) on.Add(p);
+            }
+            piecesOnModel[model] = on;
+        }
+        return on.Contains(piece);
+    }
+
+    /// <summary>The names of the bodies a piece is on ("Female"), for "only fits" notes.</summary>
+    public string BodiesFor(int piece)
+    {
+        var names = new List<string>();
+        foreach (var b in bodies) if (b.model != null && Fits(b.model, pieces, piece)) names.Add(b.name);
+        return names.Count > 0 ? string.Join(" or ", names) : "no";
+    }
+
+    /// <summary>
+    /// What a body shows for a look: a piece it doesn't have falls back to the usual one for that slot (the first
+    /// Starts Owned piece it has), and the slots a full outfit takes over are empty.
+    /// </summary>
+    public static Look Showing(Look l, GameObject model, IReadOnlyList<Piece> list)
+    {
+        var e = l;
+        foreach (Slot slot in Enum.GetValues(typeof(Slot)))
+        {
+            int p = l.PieceIn(slot);
+            if (p == None || Fits(model, list, p)) continue;
+            int usual = Usual(model, list, slot);
+            e.Set(slot, usual < 0 ? None : (byte)usual, 0);
+        }
+        foreach (Slot slot in Enum.GetValues(typeof(Slot)))
+        {
+            int p = e.PieceIn(slot);
+            if (p == None || p >= list.Count || list[p].takesSlots == null) continue;
+            foreach (var taken in list[p].takesSlots) if (taken != slot) e.Set(taken, None, 0);
+        }
+        return e;
+    }
+
+    // The usual piece for a slot on a body: the first Starts Owned one it has that isn't a full outfit.
+    private static int Usual(GameObject model, IReadOnlyList<Piece> list, Slot slot)
+    {
+        for (int i = 0; i < list.Count && i < None; i++)
+            if (list[i].slot == slot && list[i].startsOwned && (list[i].takesSlots == null || list[i].takesSlots.Length == 0) && Fits(model, list, i))
+                return i;
+        return -1;
     }
 
     /// <summary>
@@ -330,7 +403,7 @@ public class PlayerBody : NetworkBehaviour
     public static event Action LocalChanged;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetOnPlay() { Local = null; LocalChanged = null; anyBody = null; }
+    private static void ResetOnPlay() { Local = null; LocalChanged = null; anyBody = null; piecesOnModel.Clear(); }
 
     public IReadOnlyList<Piece> Pieces => pieces;
     public IReadOnlyList<Body> Bodies => bodies;
@@ -421,11 +494,32 @@ public class PlayerBody : NetworkBehaviour
     public bool Wear(int piece, ushort color, int item)
     {
         if (!IsOwner || piece < 0 || piece >= pieces.Count || !Owns(piece, color, item)) return false;
+        if (!Fits(ActiveModel, pieces, piece)) return false; // (not modeled on this body)
         var l = look.Value;
-        l.Set(pieces[piece].slot, (byte)piece, color, item);
+        var slot = pieces[piece].slot;
+        l.Set(slot, (byte)piece, color, item);
+        // Something on in a slot a dress takes over: the dress comes off (back to the usual piece there).
+        foreach (Slot other in Enum.GetValues(typeof(Slot)))
+        {
+            int w = l.PieceIn(other);
+            if (other == slot || w == None || w >= pieces.Count || !pieces[w].Takes(slot)) continue;
+            int usual = WornBefore(other);
+            if (usual < 0) l.Set(other, None, 0); else l.Set(other, (byte)usual, 0);
+        }
         look.Value = l;
         LocalChanged?.Invoke();
         return true;
+    }
+
+    // What to put back on when a dress comes off: the usual piece for the slot (owned, not a full outfit).
+    private int WornBefore(Slot slot)
+    {
+        int u = Usual(ActiveModel, pieces, slot);
+        if (u >= 0) return u;
+        for (int i = 0; i < pieces.Count && i < None; i++)
+            if (pieces[i].slot == slot && owned.ContainsKey(i) && (pieces[i].takesSlots == null || pieces[i].takesSlots.Length == 0) && Fits(ActiveModel, pieces, i))
+                return i;
+        return -1;
     }
 
     /// <summary>Nothing in a slot (owner only): no hat, say.</summary>
@@ -458,6 +552,7 @@ public class PlayerBody : NetworkBehaviour
         var l = look.Value;
         var slot = pieces[p].slot;
         if (l.PieceIn(slot) == p && l.ColorIn(slot) == color && l.ItemIn(slot) == item) return null;
+        if (!Fits(ActiveModel, pieces, p)) return $"Only fits the {BodiesFor(p)} body";
         return Owns(p, color, item) ? $"{key}: Wear (you have one)" : $"{key}: Wear it";
     }
 
@@ -469,7 +564,7 @@ public class PlayerBody : NetworkBehaviour
     {
         if (!IsOwner) return;
         int p = PieceForItem(heldId);
-        if (p < 0) return;
+        if (p < 0 || !Fits(ActiveModel, pieces, p)) return;
         ushort color = ClothingDesigns.DyeOf(heldId, heldPaint);
         int item = WornItemId(heldId);
         if (Owns(p, color, item)) Wear(p, color, item);
@@ -484,7 +579,7 @@ public class PlayerBody : NetworkBehaviour
         if (inv == null) return;
         int held = inv.HeldItemId.Value;
         int p = PieceForItem(held);
-        if (p < 0) return;
+        if (p < 0 || !Fits(ActiveModel, pieces, p)) return;
         if (inv.ServerTakeOneHeld(out uint paint) == 0) return;
         GotPieceRpc(p, ClothingDesigns.DyeOf(held, paint), WornItemId(held));
     }
@@ -505,7 +600,7 @@ public class PlayerBody : NetworkBehaviour
         if (canBeNone) list.Add((None, 0, 0));
         for (int i = 0; i < pieces.Count; i++)
         {
-            if (pieces[i].slot != slot || !owned.TryGetValue(i, out var colors)) continue;
+            if (pieces[i].slot != slot || !owned.TryGetValue(i, out var colors) || !Fits(ActiveModel, pieces, i)) continue;
             foreach (var c in colors) list.Add((i, c.color, c.item));
         }
         return list;
@@ -594,6 +689,8 @@ public class PlayerBody : NetworkBehaviour
         shownOnce = true;
         var root = ActiveModel;
         if (root == null) return;
+        // (What this body shows: anything it doesn't have falls back to the usual piece; what a dress takes over is empty.)
+        l = Showing(l, root, pieces);
 
         // Every piece's mesh off, then the worn ones on (in their colors).
         var renderers = root.GetComponentsInChildren<Renderer>(true);
@@ -607,6 +704,7 @@ public class PlayerBody : NetworkBehaviour
             r.gameObject.SetActive(on);
             if (on) { Dress(r, pieces[piece], role, l.ColorIn(slot), l.ItemIn(slot)); wornScratch.Add(r); }
         }
+        float hideBelow = HemOf(wornScratch, pieces, root.transform);
         LogUnmatched(root, renderers);
         // Skin: the parts under what they're wearing hidden (BodySkin), the rest tinted.
         Color skin = skinTones.Evaluate(l.skin / 255f);
@@ -633,9 +731,25 @@ public class PlayerBody : NetworkBehaviour
             // (Skin Parts, plus anything named like Body or Head: an old list doesn't leave a new body's skin out.)
             bool isSkin = IsSkinName(n) || named && Array.Exists(skinParts, p => string.Equals(p, n, StringComparison.OrdinalIgnoreCase));
             if (!isSkin) continue;
-            SkinCover.Apply(r, root.transform, wornScratch);
+            SkinCover.Apply(r, root.transform, wornScratch, hideBelow);
             TintSkin(r, skin);
         }
+    }
+
+    /// <summary>
+    /// The highest hem of what's worn that hides the skin below it (a long dress, Hides Skin Below), as a height in
+    /// the model's space; -infinity when none does.
+    /// </summary>
+    public static float HemOf(List<Renderer> worn, IReadOnlyList<Piece> list, Transform root)
+    {
+        float hem = float.NegativeInfinity;
+        foreach (var r in worn)
+        {
+            int p = PieceOfRenderer(list, r, root, out var role);
+            if (p < 0 || role != MeshRole.Main || !list[p].hidesSkinBelow) continue;
+            hem = Mathf.Max(hem, SkinCover.LowestPoint(r, root));
+        }
+        return hem;
     }
 
     private static readonly List<Renderer> wornScratch = new();
