@@ -78,7 +78,7 @@ public static class ClothingSlotsTool
                              $"({AssetDatabase.GetAssetPath(mesh)}), so it's left as it is.", r);
             return false;
         }
-        int cloth = ClothSlot(model, mesh.name);
+        int cloth = ClothSlot(model, mesh, ModelObjectName(mesh) ?? r.name);
         var mats = new Material[mesh.subMeshCount];
         for (int i = 0; i < mats.Length; i++) mats[i] = model[i];
         if (have.Length > 0 && have[0] != null) mats[cloth] = have[0]; // the prefab's own look stays on the cloth
@@ -104,6 +104,16 @@ public static class ClothingSlotsTool
         return true;
     }
 
+    // The name of the object in the model that uses the mesh (Blender's object name: Hoddie, while its mesh may be Cube).
+    private static string ModelObjectName(Mesh mesh)
+    {
+        var model = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GetAssetPath(mesh));
+        if (model == null) return null;
+        foreach (var mf in model.GetComponentsInChildren<MeshFilter>(true)) if (mf.sharedMesh == mesh) return mf.gameObject.name;
+        foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)) if (smr.sharedMesh == mesh) return smr.gameObject.name;
+        return null;
+    }
+
     // The materials the mesh's own model gives it (the renderer in the imported model that uses this mesh).
     private static Material[] ModelMaterials(Mesh mesh)
     {
@@ -119,13 +129,22 @@ public static class ClothingSlotsTool
         return null;
     }
 
-    // The cloth: the material named like the mesh (Hoodie on Hoodie), else one with no Trim in its name, else the first.
-    private static int ClothSlot(Material[] mats, string meshName)
+    // The cloth: the material named like the mesh or its object (Hoddie on Hoddie), else the biggest part that
+    // isn't trim (a leftover "Material" slot from Blender, or a mesh named Cube, picked the wrong one before).
+    private static int ClothSlot(Material[] mats, Mesh mesh, string objectName)
     {
-        string mesh = Squash(meshName);
-        for (int i = 0; i < mats.Length; i++) if (mats[i] != null && Squash(mats[i].name) == mesh) return i;
-        for (int i = 0; i < mats.Length; i++) if (mats[i] != null && !Squash(mats[i].name).Contains("trim")) return i;
-        return 0;
+        foreach (string want in new[] { Squash(objectName), Squash(mesh.name) })
+            if (want.Length > 0)
+                for (int i = 0; i < mats.Length; i++) if (mats[i] != null && Squash(mats[i].name) == want) return i;
+        int best = -1;
+        long most = -1;
+        for (int i = 0; i < mats.Length && i < mesh.subMeshCount; i++)
+        {
+            if (mats[i] != null && Squash(mats[i].name).Contains("trim")) continue;
+            long n = (long)mesh.GetIndexCount(i);
+            if (n > most) { most = n; best = i; }
+        }
+        return best >= 0 ? best : 0;
     }
 
     private static string Squash(string s)
