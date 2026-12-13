@@ -32,7 +32,7 @@ Transform:
   m_GameObject: {fileID: 2246502935814221757}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: 0, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 4.0389996, y: -1.2869676, z: 9.035999}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -189,7 +189,7 @@ MonoBehaviour:
   shelfPrefabs: []
   hangPrefabs: []
   randomVariants: 0
-  shelfPose: 0
+  shelfPose: 2
   unitsPerCrate: 1
   keepUnits: 0
   physicsMode: 1

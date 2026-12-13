@@ -142,7 +142,7 @@ MonoBehaviour:
   shelfPrefabs: []
   hangPrefabs: []
   randomVariants: 0
-  shelfPose: 0
+  shelfPose: 2
   unitsPerCrate: 1
   keepUnits: 0
   physicsMode: 1

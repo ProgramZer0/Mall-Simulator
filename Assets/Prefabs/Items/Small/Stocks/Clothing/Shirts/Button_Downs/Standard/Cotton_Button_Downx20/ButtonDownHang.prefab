@@ -32,7 +32,7 @@ Transform:
   m_GameObject: {fileID: 2987026370053173943}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -26.641, y: -1.8508476, z: -57.714}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -73,6 +73,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 20160046c6bb9c84fbb61de6bc73091d, type: 2}
+  - {fileID: 3959213879046989889, guid: 8d74f2c8c4056d54391e312ae3d52e37, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -226,7 +227,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PaintParts
   parts:
   - renderer: {fileID: 3877596336867863317}
-    materialIndex: -1
+    materialIndex: 0
   zoneName: 
   coverTexture: 0
   useOriginalColor: 0

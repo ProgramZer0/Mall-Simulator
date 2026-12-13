@@ -72,6 +72,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
+  - {fileID: -2484832908432417465, guid: 75793f0a63d7bec4f804d9d4cb58364c, type: 3}
   - {fileID: 2100000, guid: 8fb752dc618af214fbb59c01e9c21af2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -226,7 +227,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PaintParts
   parts:
   - renderer: {fileID: 2787861330212360680}
-    materialIndex: -1
+    materialIndex: 1
   zoneName: 
   coverTexture: 0
   useOriginalColor: 0
@@ -241,15 +242,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3843589384968459878, guid: fc9d66ec8a99cc947bf082e49dacc45e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.203
+      value: 0.2
       objectReference: {fileID: 0}
     - target: {fileID: 3843589384968459878, guid: fc9d66ec8a99cc947bf082e49dacc45e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: 0.002
       objectReference: {fileID: 0}
     - target: {fileID: 3843589384968459878, guid: fc9d66ec8a99cc947bf082e49dacc45e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.246
+      value: -0.156
       objectReference: {fileID: 0}
     - target: {fileID: 3843589384968459878, guid: fc9d66ec8a99cc947bf082e49dacc45e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -283,6 +284,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: pantsHanger
       objectReference: {fileID: 0}
+    - target: {fileID: 8729999435673099851, guid: fc9d66ec8a99cc947bf082e49dacc45e, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -502375342504239103, guid: 0e100edfe97bf8d47940ea32bf69912f, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

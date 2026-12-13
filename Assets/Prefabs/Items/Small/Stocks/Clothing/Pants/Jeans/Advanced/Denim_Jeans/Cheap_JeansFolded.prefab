@@ -71,7 +71,9 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
+  - {fileID: -1680215617871867802, guid: 70204f93412e1c443ad3afe0b39000f1, type: 3}
   - {fileID: 2100000, guid: 9547755d74d644049861ba5569b5ce37, type: 2}
+  - {fileID: -6511606936367790095, guid: 70204f93412e1c443ad3afe0b39000f1, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -189,7 +191,7 @@ MonoBehaviour:
   shelfPrefabs: []
   hangPrefabs: []
   randomVariants: 0
-  shelfPose: 0
+  shelfPose: 2
   unitsPerCrate: 1
   keepUnits: 0
   physicsMode: 1

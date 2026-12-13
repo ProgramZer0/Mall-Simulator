@@ -1,140 +1,106 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &2246502935814221757
-GameObject:
+--- !u!1001 &4112399578775851994
+PrefabInstance:
   m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5502357946638761886}
-  - component: {fileID: 2511920739260602555}
-  - component: {fileID: 2993137086532015986}
-  - component: {fileID: 5483348910539199125}
-  - component: {fileID: 4547445877476511579}
-  - component: {fileID: 2684956556140015760}
-  - component: {fileID: 4713084436352208970}
-  - component: {fileID: 6578835836704211935}
-  m_Layer: 3
-  m_Name: shirtFolded
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5502357946638761886
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2246502935814221757}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.7071068, y: 0, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 4.0389996, y: -1.2869676, z: 9.035999}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: -90, y: 0, z: 0}
---- !u!33 &2511920739260602555
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2246502935814221757}
-  m_Mesh: {fileID: -5495902117074765545, guid: 3e64e53630266bf45a96ba190682a6e4, type: 3}
---- !u!23 &2993137086532015986
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071067
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: ef5ee172c4a97154c861500b426f3a0f, type: 2}
+    - target: {fileID: 919132149155446097, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+      propertyPath: m_Name
+      value: ShirtFolded
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3902709668460552289}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4761462796087798105}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8319742846544993774}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2051066895583702863}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2823659788760357048}
+  m_SourcePrefab: {fileID: 100100000, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+--- !u!23 &3374242861100044126 stripped
 MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
+  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+  m_PrefabInstance: {fileID: 4112399578775851994}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2246502935814221757}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: ef5ee172c4a97154c861500b426f3a0f, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &5483348910539199125
+--- !u!1 &3878518956342619787 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 9ed59ffe5a9ac5544b23e80a7dba95f3, type: 3}
+  m_PrefabInstance: {fileID: 4112399578775851994}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &3902709668460552289
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2246502935814221757}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1675428945
-  InScenePlacedSourceGlobalObjectIdHash: 0
-  DeferredDespawnTick: 0
-  Ownership: 1
-  AlwaysReplicateAsRoot: 0
-  SynchronizeTransform: 1
-  ActiveSceneSynchronization: 0
-  SceneMigrationSynchronization: 1
-  SpawnWithObservers: 1
-  DontDestroyWithOwner: 0
-  AutoObjectParentSync: 1
-  SyncOwnerTransformWhenParented: 1
-  AllowOwnerToParent: 0
---- !u!114 &4547445877476511579
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2246502935814221757}
+  m_GameObject: {fileID: 3878518956342619787}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 68ea5bd60ebf4b6cbb486691048c82e9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   item:
-    id: 669
-    displayName: Cheap Long Sleeve Shirt
+    id: 908
+    displayName: Shirt Folded
     handVisualPrefab: {fileID: 0}
     worldNetworkPrefab: {fileID: 0}
     sizeClass: 1
@@ -142,54 +108,79 @@ MonoBehaviour:
     noStacking: 0
     canRepaint: 0
     showInShop: 0
-    icon: {fileID: 21300000, guid: 79dbaf6a50a4c6443942f25aafaee5e7, type: 3}
+    icon: {fileID: 21300000, guid: cd36c91e6dc81c646a8feacde9498596, type: 3}
     categories:
     - Clothing
     - Shirts
     - Long Sleeves
     - Luxury
     category: 
-    price: 35
+    price: 10
     sizes: 1
     sizePriceStep: 0.03
     minLevel: 0
     inSpecialMarket: 0
     specialMarketWeight: 1
     rarity: 0
-    marketPrice: 104.99
+    marketPrice: 0
     colors: []
     colorTastes: []
-    deliverySeconds: 120
+    deliverySeconds: 30
     shipmentPrefab: {fileID: 0}
     pickupClip: {fileID: 0}
     placeClip: {fileID: 0}
-  keepName: 1
-  autoName: 
+  keepName: 0
+  autoName: Shirt Folded
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
---- !u!114 &2684956556140015760
+--- !u!114 &4761462796087798105
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2246502935814221757}
+  m_GameObject: {fileID: 3878518956342619787}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 2219209376
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!114 &8319742846544993774
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3878518956342619787}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e10f8b40f6b8eb840bbcc1e91cc063b2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ItemPickupNet
   ShowTopMostFoldoutHeaderGroup: 1
-  itemId: 669
+  itemId: 908
   mounting: 0
   editModeOnly: 0
-  modelRotation: {x: -90, y: 0, z: 0}
+  modelRotation: {x: 0, y: 0, z: 0}
   startsOnWall: 0
   isStockCrate: 0
   shelfPrefabs: []
   hangPrefabs: []
   randomVariants: 0
-  shelfPose: 0
+  shelfPose: 2
   unitsPerCrate: 1
   keepUnits: 0
   physicsMode: 1
@@ -197,13 +188,13 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
---- !u!114 &4713084436352208970
+--- !u!114 &2051066895583702863
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2246502935814221757}
+  m_GameObject: {fileID: 3878518956342619787}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8028e5d34a457954d9b326e1b499f1b0, type: 3}
@@ -211,21 +202,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Sellable
   ShowTopMostFoldoutHeaderGroup: 1
   sellWhenLoose: 1
---- !u!114 &6578835836704211935
+--- !u!114 &2823659788760357048
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2246502935814221757}
+  m_GameObject: {fileID: 3878518956342619787}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4d2db9c878466aa4a821c7b2d1df4904, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PaintParts
   parts:
-  - renderer: {fileID: 2993137086532015986}
-    materialIndex: 0
+  - renderer: {fileID: 3374242861100044126}
+    materialIndex: -1
   zoneName: 
   coverTexture: 0
   useOriginalColor: 0

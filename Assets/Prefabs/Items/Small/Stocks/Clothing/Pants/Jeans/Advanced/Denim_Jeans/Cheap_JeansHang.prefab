@@ -73,6 +73,8 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 9547755d74d644049861ba5569b5ce37, type: 2}
+  - {fileID: 5540696161097243068, guid: c8ba0d0c8b922974b99dec2a230ec016, type: 3}
+  - {fileID: -703435096976520296, guid: c8ba0d0c8b922974b99dec2a230ec016, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -226,7 +228,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PaintParts
   parts:
   - renderer: {fileID: 449567740394008888}
-    materialIndex: -1
+    materialIndex: 0
   zoneName: 
   coverTexture: 0
   useOriginalColor: 0
@@ -245,11 +247,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3843589384968459878, guid: fc9d66ec8a99cc947bf082e49dacc45e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0
+      value: 0.015
       objectReference: {fileID: 0}
     - target: {fileID: 3843589384968459878, guid: fc9d66ec8a99cc947bf082e49dacc45e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.369
+      value: 0.409
       objectReference: {fileID: 0}
     - target: {fileID: 3843589384968459878, guid: fc9d66ec8a99cc947bf082e49dacc45e, type: 3}
       propertyPath: m_LocalRotation.w

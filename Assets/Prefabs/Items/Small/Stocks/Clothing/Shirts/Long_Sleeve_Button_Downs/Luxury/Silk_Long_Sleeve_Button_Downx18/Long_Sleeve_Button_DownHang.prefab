@@ -72,6 +72,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
+  - {fileID: 3251211227590881751, guid: cd948e8b4bc4c6e4ba77ff52a73763e1, type: 3}
   - {fileID: 2100000, guid: ef5ee172c4a97154c861500b426f3a0f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -226,7 +227,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PaintParts
   parts:
   - renderer: {fileID: 3353094811009079455}
-    materialIndex: -1
+    materialIndex: 1
   zoneName: 
   coverTexture: 0
   useOriginalColor: 0
