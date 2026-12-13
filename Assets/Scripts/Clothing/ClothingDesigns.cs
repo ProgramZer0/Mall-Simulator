@@ -123,7 +123,7 @@ public class ClothingDesigns : NetworkBehaviour
     public IReadOnlyList<Texture2D> Stamps => stamps;
 
     /// <summary>A painted design's picture: Paint Size x Paint Size palette ids (0 = unpainted: its background).</summary>
-    public const int PaintSize = 256;
+    public const int PaintSize = 512; // the picture wrapped round the body (DesignWrap), palette ids
     public int MaxCratesPerBatch => maxCratesPerBatch;
     public int UnlockLevel => unlockLevel;
 
@@ -165,6 +165,7 @@ public class ClothingDesigns : NetworkBehaviour
         painted.Clear(); packed.Clear(); incoming.Clear(); uploads.Clear();
         foreach (var t in composed.Values) if (t != null) Destroy(t);
         composed.Clear();
+        composedKeys.Clear();
         var catalog = ItemCatalog.Instance;
         if (catalog != null) foreach (int id in registered) catalog.Unregister(id);
         registered.Clear();
@@ -382,7 +383,8 @@ public class ClothingDesigns : NetworkBehaviour
     private const int ChunkBytes = 1000;
     private readonly Dictionary<ushort, byte[]> painted = new();   // design number → its picture (palette ids)
     private readonly Dictionary<ushort, byte[]> packed = new();    // host: the same, compressed (to send)
-    private readonly Dictionary<ushort, Texture2D> composed = new();
+    private readonly Dictionary<(ushort, int, int, int), Texture2D> composed = new(); // (design, mesh, places, submesh)
+    private readonly Dictionary<ushort, List<(ushort, int, int, int)>> composedKeys = new();
     private readonly Dictionary<ushort, (byte[] data, int got)> incoming = new();
     private readonly Dictionary<ulong, (byte[] data, int got)> uploads = new(); // host: a player's picture on its way
 
@@ -479,28 +481,52 @@ public class ClothingDesigns : NetworkBehaviour
     private void SetPicture(ushort number, byte[] raw)
     {
         painted[number] = raw;
-        if (composed.TryGetValue(number, out var old) && old != null) Destroy(old);
-        composed.Remove(number);
+        DesignShapes.Clear(); // (store stock made before its picture came: made again with it)
+        if (composedKeys.TryGetValue(number, out var keys))
+        {
+            foreach (var k in keys) if (composed.TryGetValue(k, out var old) && old != null) Destroy(old);
+            foreach (var k in keys) composed.Remove(k);
+            composedKeys.Remove(number);
+        }
         PictureArrived?.Invoke();
         Added?.Invoke(); // (things wearing it show it now)
     }
 
-    /// <summary>A painted design's picture as a texture (its background and colors baked in), or null.</summary>
-    public Texture2D PictureOf(Design d)
+    /// <summary>Has this design been painted (a picture, not just a color and texture)?</summary>
+    public bool HasPicture(Design d) => painted.ContainsKey(d.number);
+
+    /// <summary>
+    /// A painted design laid on one mesh (one submesh, or -1 all), for its own texture (UV0): the picture where it
+    /// falls on the body (DesignWrap), the design's fabric texture and color elsewhere. Body Positions: where the
+    /// mesh's vertices are on the body. Null: not painted, or the mesh can't be read.
+    /// </summary>
+    public Texture2D PictureFor(Design d, Mesh mesh, Vector3[] bodyPositions, int submesh)
     {
-        if (!painted.TryGetValue(d.number, out var raw)) return null;
-        if (composed.TryGetValue(d.number, out var tex) && tex != null) return tex;
-        tex = NewPictureTexture($"Design {d.number}");
-        var colors = new Color32[raw.Length];
-        Compose(raw, Background(d.texture, d.color), PaletteTable(), colors);
+        if (!painted.TryGetValue(d.number, out var raw) || mesh == null || bodyPositions == null) return null;
+        var key = (d.number, mesh.GetInstanceID(), bodyPositions.GetHashCode(), submesh);
+        if (composed.TryGetValue(key, out var tex) && tex != null) return tex;
+        var map = DesignWrap.MapOf(mesh, bodyPositions, submesh, PaintSize);
+        if (map == null) return null;
+        tex = NewPictureTexture($"Design {d.number} on {mesh.name}");
+        var colors = new Color32[DesignWrap.BakeSize * DesignWrap.BakeSize];
+        DesignWrap.Lay(map, raw, Background(d.texture, d.color), PaletteTable(), colors);
         tex.SetPixels32(colors);
         tex.Apply(true);
-        composed[d.number] = tex;
+        composed[key] = tex;
+        if (!composedKeys.TryGetValue(d.number, out var keys)) composedKeys[d.number] = keys = new List<(ushort, int, int, int)>();
+        keys.Add(key);
         return tex;
     }
 
+    /// <summary>A design on a worn renderer's material slot (or -1 every one), or null.</summary>
+    public Texture2D PictureFor(Design d, Renderer r, int slot)
+    {
+        var mesh = DesignWrap.MeshOf(r);
+        return PictureFor(d, mesh, DesignWrap.RestPositions(r), slot >= 0 && mesh != null && slot < mesh.subMeshCount ? slot : -1);
+    }
+
     public static Texture2D NewPictureTexture(string name) =>
-        new(PaintSize, PaintSize, TextureFormat.RGBA32, true) { name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+        new(DesignWrap.BakeSize, DesignWrap.BakeSize, TextureFormat.RGBA32, true) { name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
 
     /// <summary>Palette id → color (0 and unknown: white).</summary>
     public static Color32[] PaletteTable()
@@ -518,7 +544,8 @@ public class ClothingDesigns : NetworkBehaviour
     /// </summary>
     public Color32[] Background(byte texture, byte color)
     {
-        var result = new Color32[PaintSize * PaintSize];
+        const int B = DesignWrap.BakeSize;
+        var result = new Color32[B * B];
         Color tint = PaintPalette.TryGetColor(color, out Color c) ? c : Color.white;
         var t = texture > 0 && texture <= textures.Count ? textures[texture - 1] : null;
         if (t != null && t.texture != null && !t.texture.isReadable)
@@ -527,14 +554,14 @@ public class ClothingDesigns : NetworkBehaviour
             warnedUnreadable = true;
             t = null;
         }
-        for (int y = 0; y < PaintSize; y++)
-            for (int x = 0; x < PaintSize; x++)
+        for (int y = 0; y < B; y++)
+            for (int x = 0; x < B; x++)
             {
                 Color px = tint;
                 if (t != null && t.texture != null)
-                    px *= t.texture.GetPixelBilinear((x + 0.5f) / PaintSize * t.tiling.x, (y + 0.5f) / PaintSize * t.tiling.y);
+                    px *= t.texture.GetPixelBilinear((x + 0.5f) / B * t.tiling.x, (y + 0.5f) / B * t.tiling.y);
                 px.a = 1f;
-                result[y * PaintSize + x] = px;
+                result[y * B + x] = px;
             }
         return result;
     }
@@ -770,7 +797,7 @@ public class ClothingDesigns : NetworkBehaviour
         {
             case PlayerBody.MeshRole.Main:
                 // Painted at a Design Station: its picture (drawn on these same meshes, so it lines up).
-                var picture = Instance != null ? Instance.PictureOf(d) : null;
+                var picture = Instance != null ? Instance.PictureFor(d, r, slot) : null;
                 if (picture != null) SetPicture(r, picture, slot);
                 else SetLook(r, hasMain ? main : (Color?)null, tex, slot);
                 break;
@@ -800,9 +827,26 @@ public class ClothingDesigns : NetworkBehaviour
                 if (targets != null && !targets.Contains((r, -1)) && !targets.Contains((r, i))) continue;
                 bool isTrim = mats[i] != null && mats[i].name.IndexOf("trim", StringComparison.OrdinalIgnoreCase) >= 0;
                 if (isTrim) { if (hasMain || d.trim != 0) SetLook(r, trim, null, i); }
-                else SetLook(r, hasMain ? main : (Color?)null, tex, i);
+                else
+                {
+                    var picture = ShelfPicture(d, itemId, DesignWrap.MeshOf(r), mats.Length > 1 ? i : -1);
+                    if (picture != null) SetPicture(r, picture, i);
+                    else SetLook(r, hasMain ? main : (Color?)null, tex, i);
+                }
             }
         }
+    }
+
+    /// <summary>
+    /// A painted design on a store model (hanging or folded): its places on the body borrowed from the worn mesh of
+    /// the same clothing (it has to be made from it: the same vertices). Null: not painted, or no match.
+    /// </summary>
+    private static Texture2D ShelfPicture(Design d, int itemId, Mesh mesh, int submesh)
+    {
+        if (Instance == null || mesh == null || !Instance.HasPicture(d)) return null;
+        if (ItemCatalog.Instance == null || !ItemCatalog.Instance.TryGet(itemId, out var def)) return null;
+        var places = DesignWrap.BorrowedPositions(mesh, PlayerBody.PieceIn(PlayerBody.Clothes, def));
+        return places != null ? Instance.PictureFor(d, mesh, places, submesh) : null;
     }
 
     // A design's trim color: its own, else its main color a shade darker.
@@ -810,6 +854,7 @@ public class ClothingDesigns : NetworkBehaviour
         d.trim != 0 && PaintPalette.TryGetColor(d.trim, out Color t) ? t : Color.Lerp(main, Color.black, 0.25f);
 
     private static readonly Dictionary<(Material, int), Material> DesignMaterials = new();
+    private static readonly Dictionary<(Material, int, int), Material> PictureMaterials = new();
     private static readonly Dictionary<(List<StockBatcher.PartShape>, int), List<StockBatcher.PartShape>> DesignShapes = new();
 
     /// <summary>Batched stock: the shape's parts in a design's color and texture (cached).</summary>
@@ -819,7 +864,7 @@ public class ClothingDesigns : NetworkBehaviour
         if (DesignShapes.TryGetValue((shape, itemId), out var done)) return done;
         bool hasMain = PaintPalette.TryGetColor(d.color, out Color main);
         var tex = Instance != null ? Instance.TextureOf(d) : null;
-        if (!hasMain && (tex == null || tex.texture == null)) return shape;
+        if (!hasMain && (tex == null || tex.texture == null) && (Instance == null || !Instance.HasPicture(d))) return shape;
         done = new List<StockBatcher.PartShape>(shape.Count);
         Color trim = TrimOf(d, main);
         foreach (var p in shape)
@@ -838,6 +883,23 @@ public class ClothingDesigns : NetworkBehaviour
                     DesignMaterials[(p.material, -itemId)] = tm;
                 }
                 done.Add(p.With(tm));
+                continue;
+            }
+            var picture = ShelfPicture(d, itemId, p.mesh, p.submesh);
+            if (picture != null)
+            {
+                // Painted: the picture laid on this mesh (its own material per mesh).
+                var pk = (p.material, itemId * 1000 + p.submesh, p.mesh.GetInstanceID());
+                if (!PictureMaterials.TryGetValue(pk, out var pm) || pm == null)
+                {
+                    pm = new Material(p.material) { name = p.material.name + " (design " + d.number + " picture)", enableInstancing = true };
+                    if (pm.HasProperty(BaseColorId)) pm.SetColor(BaseColorId, Color.white);
+                    if (pm.HasProperty(ColorId)) pm.SetColor(ColorId, Color.white);
+                    if (pm.HasProperty(BaseMapId)) { pm.SetTexture(BaseMapId, picture); pm.SetTextureScale(BaseMapId, Vector2.one); }
+                    if (pm.HasProperty(MainTexId)) { pm.SetTexture(MainTexId, picture); pm.SetTextureScale(MainTexId, Vector2.one); }
+                    PictureMaterials[pk] = pm;
+                }
+                done.Add(p.With(pm));
                 continue;
             }
             if (!DesignMaterials.TryGetValue((p.material, itemId), out var m) || m == null)
