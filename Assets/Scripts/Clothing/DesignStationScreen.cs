@@ -16,9 +16,10 @@ using UnityEngine.UI;
 /// Right: the Clothing Maker's steps (pick the clothing, its quality, background texture, color, trim; then
 /// name, price, crates, Limited / Exclusive, Make it), sending the picture with the design.
 ///
-/// The picture is ClothingDesigns.PaintSize square, in palette ids; unpainted pixels show the background (the
-/// texture and color picked). Painting needs the player model's clothing meshes to have Read/Write on (their
-/// import settings), so the brush can find where it is on them in a build.
+/// The picture is ClothingDesigns.PaintSize square, in palette ids, wrapped round the body (DesignWrap): painting
+/// a spot of the piece paints that spot of the body, so the design fits any piece (switching pieces keeps it).
+/// Unpainted pixels show the background (the texture and color picked). Painting needs the player model's
+/// clothing meshes to have Read/Write on (their import settings).
 /// </summary>
 public class DesignStationScreen : MonoBehaviour
 {
@@ -66,21 +67,23 @@ public class DesignStationScreen : MonoBehaviour
 
     // The picture.
     private readonly byte[] pixels = new byte[N * N];
-    private Color32[] background, colors, palette;
-    private Texture2D live;
+    private Color32[] background, palette;
+    // Each paintable mesh shown with the picture laid on it (its own texture, through its map).
+    private readonly List<(Renderer r, Texture2D tex, DesignWrap.Map map, Color32[] colors)> shown = new();
     private bool dirty;
     private readonly List<byte[]> undo = new(), redo = new();
     private const int MaxUndo = 30;
 
     private Tool tool = Tool.Brush;
     private byte paint = 1;
-    private int size = 6, stampIndex, stampSize = 48;
-    private static readonly int[] Sizes = { 2, 4, 6, 10, 16, 26 };
+    private int size = 10, stampIndex, stampSize = 80; // (pixels across, of the picture wrapped round the body)
+    private static readonly int[] Sizes = { 3, 6, 10, 16, 26, 40 };
 
     private ItemDef shownTemplate;
     private byte shownTexture, shownColor, shownTrim;
     private bool stroking, orbiting;
     private Vector2 lastUV;
+    private float lastRadius = 0.15f; // how far the last painted spot was from the body's middle (for round brushes)
     private Vector3 lastMouse;
 
     private static ulong LocalTeam
@@ -125,7 +128,7 @@ public class DesignStationScreen : MonoBehaviour
         if (instance == this) instance = null;
         UIState.CloseMenu(this);
         if (target != null) target.Release();
-        if (live != null) Destroy(live);
+        ClearShown();
         if (stage != null) Destroy(stage.gameObject);
     }
 
@@ -258,8 +261,7 @@ public class DesignStationScreen : MonoBehaviour
         if (force || t != shownTemplate)
         {
             shownTemplate = t;
-            System.Array.Clear(pixels, 0, pixels.Length); // (another piece: other UVs)
-            undo.Clear(); redo.Clear();
+            // (The picture is on the body, so it stays: it fits the new piece too.)
             BuildModel();
             BuildPalette();
             force = true;
@@ -269,7 +271,7 @@ public class DesignStationScreen : MonoBehaviour
             shownTexture = app.TextureIndex;
             shownColor = app.MainColor;
             var cd = ClothingDesigns.Instance;
-            background = cd != null ? cd.Background(shownTexture, shownColor) : new Color32[N * N];
+            background = cd != null ? cd.Background(shownTexture, shownColor) : new Color32[DesignWrap.BakeSize * DesignWrap.BakeSize];
             dirty = true;
         }
         if (force || app.TrimColorId != shownTrim)
@@ -310,13 +312,18 @@ public class DesignStationScreen : MonoBehaviour
             l.range = 12f;
             l.intensity = intensity;
         }
-        live = new Texture2D(N, N, TextureFormat.RGBA32, false) { name = "Design (painting)", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-        colors = new Color32[N * N];
+    }
+
+    private void ClearShown()
+    {
+        foreach (var s in shown) if (s.tex != null) Destroy(s.tex);
+        shown.Clear();
     }
 
     private void ClearModel()
     {
         paintable.Clear(); mainParts.Clear(); trimParts.Clear(); mainSubmesh.Clear();
+        ClearShown();
         if (modelRoot == null) return;
         foreach (Transform c in modelRoot) Destroy(c.gameObject);
     }
@@ -354,7 +361,16 @@ public class DesignStationScreen : MonoBehaviour
                 var col = go.AddComponent<MeshCollider>();
                 col.sharedMesh = mesh;
                 paintable.Add(col);
-                if (own != null && own.Length > 1) mainSubmesh[col] = PlayerBody.MainSlotOf(piece, own, r.name);
+                int cloth = own != null && own.Length > 1 ? PlayerBody.MainSlotOf(piece, own, r.name) : -1;
+                if (cloth >= 0) mainSubmesh[col] = cloth;
+                // Where its vertices are on the body (as worn), and each texel's spot on the picture.
+                var map = DesignWrap.MapOf(mesh, DesignWrap.RestPositions(r), cloth, N);
+                if (map != null)
+                {
+                    var tex = new Texture2D(DesignWrap.BakeSize, DesignWrap.BakeSize, TextureFormat.RGBA32, false)
+                        { name = "Design (painting)", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                    shown.Add((mr, tex, map, new Color32[DesignWrap.BakeSize * DesignWrap.BakeSize]));
+                }
             }
             else if (role == PlayerBody.MeshRole.Trim) trimParts.Add(mr);
             if (!any) { bounds = mr.bounds; any = true; } else bounds.Encapsulate(mr.bounds);
@@ -373,6 +389,8 @@ public class DesignStationScreen : MonoBehaviour
 
     private void ShowPicture(Renderer r)
     {
+        var live = shown.Find(s => s.r == r).tex;
+        if (live == null) return;
         var block = new MaterialPropertyBlock();
         block.SetColor(BaseColorId, Color.white); block.SetColor(ColorId, Color.white);
         block.SetTexture(BaseMapId, live); block.SetTexture(MainTexId, live);
@@ -487,10 +505,13 @@ public class DesignStationScreen : MonoBehaviour
     private void Recompose()
     {
         dirty = false;
-        if (live == null || background == null) return;
-        ClothingDesigns.Compose(pixels, background, palette, colors);
-        live.SetPixels32(colors);
-        live.Apply(false);
+        if (background == null) return;
+        foreach (var s in shown)
+        {
+            DesignWrap.Lay(s.map, pixels, background, palette, s.colors);
+            s.tex.SetPixels32(s.colors);
+            s.tex.Apply(false);
+        }
     }
 
     private void UpdateInfo()
@@ -534,7 +555,10 @@ public class DesignStationScreen : MonoBehaviour
             if (col != null && col.Raycast(ray, out RaycastHit h, 100f) && h.distance < best)
             {
                 best = h.distance;
-                uv = h.textureCoord;
+                // The spot on the body (the piece stands on the stage as it's worn: the stage's space is the body's).
+                Vector3 body = modelRoot.InverseTransformPoint(h.point);
+                uv = DesignWrap.UV(body);
+                lastRadius = Mathf.Max(0.05f, new Vector2(body.x, body.z).magnitude);
                 // A mesh with several materials: only its cloth takes paint (not the trim or buttons on it).
                 hit = !mainSubmesh.TryGetValue(col, out int sub) || SubmeshOf(col.sharedMesh, h.triangleIndex) == sub;
             }
@@ -555,18 +579,25 @@ public class DesignStationScreen : MonoBehaviour
 
     private byte Ink => tool == Tool.Eraser ? (byte)0 : paint;
 
+    // Across, a pixel is a slice of the way round (bigger further out); up, it's a slice of the body's height:
+    // how many pixels up make as much as one across here, so a dab is round on the body.
+    private float Squash => Mathf.Clamp(2f * Mathf.PI * lastRadius / DesignWrap.Height, 0.1f, 4f);
+
     private void Dab(Vector2 uv)
     {
         int cx = Mathf.FloorToInt(uv.x * N), cy = Mathf.FloorToInt(uv.y * N), r = size;
+        int ry = Mathf.Max(1, Mathf.RoundToInt(r * Squash));
         byte ink = Ink;
-        for (int dy = -r; dy <= r; dy++)
+        for (int dy = -ry; dy <= ry; dy++)
         {
             int y = cy + dy;
             if (y < 0 || y >= N) continue;
+            float fy = dy / (float)ry;
             for (int dx = -r; dx <= r; dx++)
             {
-                int x = cx + dx;
-                if (x < 0 || x >= N || dx * dx + dy * dy > r * r) continue;
+                float fx = dx / (float)Mathf.Max(1, r);
+                if (fx * fx + fy * fy > 1f) continue;
+                int x = ((cx + dx) % N + N) % N; // (round the back and on)
                 pixels[y * N + x] = ink;
             }
         }
@@ -575,6 +606,8 @@ public class DesignStationScreen : MonoBehaviour
     // A stroke from the last spot (a jump across a seam of the UVs is just a new dab).
     private void Line(Vector2 from, Vector2 to)
     {
+        // (Across the back's seam: the short way round.)
+        if (to.x - from.x > 0.5f) from.x += 1f; else if (from.x - to.x > 0.5f) from.x -= 1f;
         if ((to - from).magnitude > 0.12f) { Dab(to); return; }
         float px = (to - from).magnitude * N;
         int steps = Mathf.Max(1, Mathf.CeilToInt(px / Mathf.Max(1f, size * 0.5f)));
@@ -595,8 +628,8 @@ public class DesignStationScreen : MonoBehaviour
             if (pixels[i] != from) continue;
             pixels[i] = ink;
             int x = i % N, y = i / N;
-            if (x > 0) stack.Push(i - 1);
-            if (x < N - 1) stack.Push(i + 1);
+            stack.Push(x > 0 ? i - 1 : i + N - 1); // (round the back and on)
+            stack.Push(x < N - 1 ? i + 1 : i - N + 1);
             if (y > 0) stack.Push(i - N);
             if (y < N - 1) stack.Push(i + N);
         }
@@ -609,16 +642,17 @@ public class DesignStationScreen : MonoBehaviour
         var s = stamps[Mod(stampIndex, stamps.Count)];
         if (s == null) return;
         if (!s.isReadable) { Debug.LogWarning($"[Design Station] Stamp '{s.name}' needs Read/Write on in its import settings.", s); return; }
-        int cx = Mathf.FloorToInt(uv.x * N), cy = Mathf.FloorToInt(uv.y * N), half = stampSize / 2;
-        for (int py = 0; py < stampSize; py++)
+        // As tall on the body as it is wide (the picture reads left to right from outside, all the way round).
+        int w = stampSize, h = Mathf.Max(2, Mathf.RoundToInt(stampSize * Squash));
+        int cx = Mathf.FloorToInt(uv.x * N), cy = Mathf.FloorToInt(uv.y * N);
+        for (int py = 0; py < h; py++)
         {
-            int y = cy - half + py;
+            int y = cy - h / 2 + py;
             if (y < 0 || y >= N) continue;
-            for (int px = 0; px < stampSize; px++)
+            for (int px = 0; px < w; px++)
             {
-                int x = cx - half + px;
-                if (x < 0 || x >= N) continue;
-                if (s.GetPixelBilinear((px + 0.5f) / stampSize, (py + 0.5f) / stampSize).a > 0.5f) pixels[y * N + x] = paint;
+                int x = ((cx - w / 2 + px) % N + N) % N;
+                if (s.GetPixelBilinear((px + 0.5f) / w, (py + 0.5f) / h).a > 0.5f) pixels[y * N + x] = paint;
             }
         }
     }
@@ -667,7 +701,7 @@ public class DesignStationScreen : MonoBehaviour
     {
         if (tool == Tool.Stamp)
         {
-            stampSize = Mathf.Clamp(stampSize + step * 16, 16, 192);
+            stampSize = Mathf.Clamp(stampSize + step * 16, 16, 256);
             return;
         }
         int i = System.Array.IndexOf(Sizes, size);
