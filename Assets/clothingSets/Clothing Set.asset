@@ -20,10 +20,15 @@ MonoBehaviour:
     startsOwned: 1
     covers: 3
     customerWeight: 3
+    useItemMaterial: 1
     trimMeshes: []
     extraMeshes: []
     trim: 0
     trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
   - mesh: TankTop
     slot: 0
     categories:
@@ -31,10 +36,15 @@ MonoBehaviour:
     startsOwned: 0
     covers: 2
     customerWeight: 1
+    useItemMaterial: 1
     trimMeshes: []
     extraMeshes: []
     trim: 0
     trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
   - mesh: ButtonDownShirt
     slot: 0
     categories:
@@ -42,20 +52,30 @@ MonoBehaviour:
     startsOwned: 0
     covers: 3
     customerWeight: 1
+    useItemMaterial: 1
     trimMeshes: []
     extraMeshes: []
     trim: 0
     trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
   - mesh: FancyShirt
     slot: 0
     categories: []
     startsOwned: 0
     covers: 3
     customerWeight: 0.5
+    useItemMaterial: 1
     trimMeshes: []
     extraMeshes: []
     trim: 0
     trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
   - mesh: LongSleev
     slot: 0
     categories:
@@ -63,10 +83,15 @@ MonoBehaviour:
     startsOwned: 0
     covers: 15
     customerWeight: 1
+    useItemMaterial: 1
     trimMeshes: []
     extraMeshes: []
     trim: 0
     trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
   - mesh: ButtonDownLongSleeve
     slot: 0
     categories:
@@ -74,10 +99,15 @@ MonoBehaviour:
     startsOwned: 0
     covers: 15
     customerWeight: 0.7
+    useItemMaterial: 1
     trimMeshes: []
     extraMeshes: []
     trim: 0
     trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
   - mesh: Hoodie
     slot: 0
     categories:
@@ -85,10 +115,15 @@ MonoBehaviour:
     startsOwned: 0
     covers: 15
     customerWeight: 1
+    useItemMaterial: 1
     trimMeshes: []
     extraMeshes: []
     trim: 0
     trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
   - mesh: Jacket
     slot: 0
     categories:
@@ -96,10 +131,15 @@ MonoBehaviour:
     startsOwned: 0
     covers: 15
     customerWeight: 0.5
+    useItemMaterial: 1
     trimMeshes: []
     extraMeshes: []
     trim: 0
     trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
   - mesh: Pants
     slot: 1
     categories:
@@ -107,10 +147,15 @@ MonoBehaviour:
     startsOwned: 1
     covers: 2272
     customerWeight: 3
+    useItemMaterial: 1
     trimMeshes: []
     extraMeshes: []
     trim: 0
     trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
   - mesh: CargoShorts
     slot: 1
     categories:
@@ -118,20 +163,30 @@ MonoBehaviour:
     startsOwned: 0
     covers: 2144
     customerWeight: 1
+    useItemMaterial: 1
     trimMeshes: []
     extraMeshes: []
     trim: 0
     trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
   - mesh: Long Shorts
     slot: 1
     categories: []
     startsOwned: 0
     covers: 2144
     customerWeight: 1
+    useItemMaterial: 1
     trimMeshes: []
     extraMeshes: []
     trim: 0
     trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
   - mesh: ShortShorts
     slot: 1
     categories:
@@ -139,10 +194,15 @@ MonoBehaviour:
     startsOwned: 0
     covers: 96
     customerWeight: 0.7
+    useItemMaterial: 1
     trimMeshes: []
     extraMeshes: []
     trim: 0
     trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
   - mesh: Shoes
     slot: 2
     categories:
@@ -153,29 +213,44 @@ MonoBehaviour:
     startsOwned: 1
     covers: 256
     customerWeight: 1
+    useItemMaterial: 1
     trimMeshes: []
     extraMeshes: []
     trim: 2
-    trimShade: 0.0
+    trimShade: 0
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
   - mesh: Hat
     slot: 3
     categories: []
     startsOwned: 0
     covers: 0
     customerWeight: 1
+    useItemMaterial: 1
     trimMeshes:
     - Hat1Trim
     extraMeshes: []
     trim: 0
     trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
   - mesh: Hat2
     slot: 3
     categories: []
     startsOwned: 0
     covers: 0
     customerWeight: 1
+    useItemMaterial: 1
     trimMeshes: []
     extraMeshes: []
     trim: 0
     trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
   customerHatChance: 0.2
