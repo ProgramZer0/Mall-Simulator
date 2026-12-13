@@ -27,12 +27,15 @@ public class PlayerBody : NetworkBehaviour
         public string name = "Male";
         [Tooltip("The body model (its Animator, meshes and armature), a child of the player.")]
         public GameObject model;
-        [Tooltip("Where what's held sits for this body (another size of body: its hands are elsewhere). Off: the " +
-                 "Hand Anchor where it is in the prefab.")]
+        [Tooltip("This body's hand root bone: the Hand Anchor (and what's held) goes on it and moves with the hand. " +
+                 "Empty: the Hand Anchor stays under the player (Own Hand, or where it is in the prefab).")]
+        public Transform handBone;
+        [Tooltip("Where what's held sits for this body: the Hand Anchor's place, from the Hand Bone if there is one " +
+                 "(else from its own parent). Off: right on the Hand Bone, or where it is in the prefab.")]
         public bool ownHand;
-        [Tooltip("The Hand Anchor's place for this body (local to its parent, like its Transform shows). To find it: " +
-                 "play as this body, move the Hand Anchor until held things sit right, then PlayerBody's menu (⋮) → " +
-                 "Log Hand Anchor, and copy the numbers here.")]
+        [Tooltip("The Hand Anchor's place for this body (local, like its Transform shows while it's on the Hand Bone or " +
+                 "its parent). To find it: play as this body, move the Hand Anchor until held things sit right, then " +
+                 "PlayerBody's menu (⋮) → Log Hand Anchor, and copy the numbers here.")]
         public Vector3 handPosition;
         public Vector3 handRotation;
     }
@@ -696,6 +699,7 @@ public class PlayerBody : NetworkBehaviour
 
     private Transform handAnchor;
     private bool handSaved;
+    private Transform handParent;
     private Vector3 handPos;
     private Quaternion handRot;
 
@@ -712,8 +716,13 @@ public class PlayerBody : NetworkBehaviour
     {
         var hand = HandAnchor();
         if (hand == null || b < 0 || b >= bodies.Length) return;
-        if (!handSaved) { handPos = hand.localPosition; handRot = hand.localRotation; handSaved = true; }
-        if (bodies[b].ownHand) hand.SetLocalPositionAndRotation(bodies[b].handPosition, Quaternion.Euler(bodies[b].handRotation));
+        if (!handSaved) { handParent = hand.parent; handPos = hand.localPosition; handRot = hand.localRotation; handSaved = true; }
+        var body = bodies[b];
+        // On the hand bone (moves with the hand), or back under the player where it was.
+        var parent = body.handBone != null ? body.handBone : handParent;
+        if (hand.parent != parent) hand.SetParent(parent, false);
+        if (body.ownHand) hand.SetLocalPositionAndRotation(body.handPosition, Quaternion.Euler(body.handRotation));
+        else if (body.handBone != null) hand.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
         else hand.SetLocalPositionAndRotation(handPos, handRot);
     }
 
