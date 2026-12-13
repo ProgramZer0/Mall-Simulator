@@ -253,4 +253,92 @@ MonoBehaviour:
     trimSlots: 
     takesSlots: 
     hidesSkinBelow: 0
+  - mesh: SleevelessDressLongBackless
+    slot: 0
+    categories:
+    - Long
+    nameHas:
+    - Backless
+    startsOwned: 0
+    covers: 0
+    customerWeight: 1
+    useItemMaterial: 1
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 0100000002000000
+    hidesSkinBelow: 1
+  - mesh: SleevelessDressBacklessShort
+    slot: 0
+    categories:
+    - Short
+    nameHas:
+    - Backless
+    startsOwned: 0
+    covers: 0
+    customerWeight: 1
+    useItemMaterial: 1
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 01000000
+    hidesSkinBelow: 0
+  - mesh: SleevelessDressLong
+    slot: 0
+    categories:
+    - Long
+    nameHas:
+    - Dress
+    startsOwned: 0
+    covers: 0
+    customerWeight: 1
+    useItemMaterial: 1
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 0100000002000000
+    hidesSkinBelow: 1
+  - mesh: SleevelessDressShort
+    slot: 0
+    categories:
+    - Short
+    nameHas:
+    - Dress
+    startsOwned: 0
+    covers: 0
+    customerWeight: 1
+    useItemMaterial: 1
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 01000000
+    hidesSkinBelow: 0
+  - mesh: DressPuffSleeve
+    slot: 0
+    categories: []
+    nameHas: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 1
+    useItemMaterial: 1
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 01000000
+    hidesSkinBelow: 0
   customerHatChance: 0.2

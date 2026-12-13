@@ -70,6 +70,10 @@ public class PlayerBody : NetworkBehaviour
                  "has \"Trim\" in it. Every other slot keeps its own material, as set on the model.")]
         public int[] trimSlots = new int[0];
 
+        [Tooltip("Only store items whose name has one of these words (not case sensitive): to tell apart items with " +
+                 "the same categories, like the backless dresses. Pieces are tried in order, so put these first.")]
+        public string[] nameHas = new string[0];
+
         [Header("Full outfit (dresses)")]
         [Tooltip("Slots it takes over: a dress Bottom, a long dress Bottom and Shoes. What's in them is hidden " +
                  "while it's worn, and putting something on in one of them takes this off.")]
@@ -636,9 +640,22 @@ public class PlayerBody : NetworkBehaviour
     {
         if (def == null || list == null) return -1;
         for (int i = 0; i < list.Count; i++)
+        {
+            if (!NameFits(list[i], def)) continue;
             foreach (var cat in list[i].categories)
                 if (!string.IsNullOrEmpty(cat) && def.HasCategory(cat)) return i;
+        }
         return -1;
+    }
+
+    // Name Has: one of its words in the item's name (none set: any item).
+    private static bool NameFits(Piece p, ItemDef def)
+    {
+        if (p.nameHas == null || p.nameHas.Length == 0) return true;
+        string name = def.displayName ?? "";
+        foreach (var w in p.nameHas)
+            if (!string.IsNullOrWhiteSpace(w) && name.IndexOf(w.Trim(), StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        return false;
     }
 
     private static PlayerBody anyBody;
