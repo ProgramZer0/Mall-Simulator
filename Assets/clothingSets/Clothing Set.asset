@@ -256,9 +256,8 @@ MonoBehaviour:
   - mesh: SleevelessDressLongBackless
     slot: 0
     categories:
-    - Long
-    nameHas:
-    - Backless
+    - Sleeveless Long Dress Backless
+    nameHas: []
     startsOwned: 0
     covers: 0
     customerWeight: 1
@@ -274,9 +273,8 @@ MonoBehaviour:
   - mesh: SleevelessDressBacklessShort
     slot: 0
     categories:
-    - Short
-    nameHas:
-    - Backless
+    - Sleeveless Short Dress Backless
+    nameHas: []
     startsOwned: 0
     covers: 0
     customerWeight: 1
@@ -292,9 +290,8 @@ MonoBehaviour:
   - mesh: SleevelessDressLong
     slot: 0
     categories:
-    - Long
-    nameHas:
-    - Dress
+    - Sleeveless Long Dress
+    nameHas: []
     startsOwned: 0
     covers: 0
     customerWeight: 1
@@ -310,9 +307,8 @@ MonoBehaviour:
   - mesh: SleevelessDressShort
     slot: 0
     categories:
-    - Short
-    nameHas:
-    - Dress
+    - Sleeveless Short Dress
+    nameHas: []
     startsOwned: 0
     covers: 0
     customerWeight: 1
