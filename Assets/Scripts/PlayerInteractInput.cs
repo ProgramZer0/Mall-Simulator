@@ -1626,6 +1626,14 @@ public class PlayerInteractInput : NetworkBehaviour
         }
     }
 
+    // Set down in your dock storage but partly outside it (the whole base has to be in it).
+    private bool StickingOutOfStorage(GameObject ghost)
+    {
+        if (placingOnCart || ItemCatalog.Instance == null || !ItemCatalog.Instance.TryGet(inventory.HeldItemId.Value, out var def)) return false;
+        var box = placingBoxed && cartBoxPrefab != null ? cartBoxPrefab : null;
+        return MallManager.SticksOutOfDockStorage(OwnerClientId, def, box, ghost.transform.position, ghost.transform.rotation);
+    }
+
     // The first rule IsPlacementValid fails, in words (for logs).
     private string PlacementProblem(GameObject ghost)
     {
@@ -1638,6 +1646,7 @@ public class PlayerInteractInput : NetworkBehaviour
         if (!placingOnWall && !placingOnCart && ItemCatalog.Instance != null && ItemCatalog.Instance.TryGet(inventory.HeldItemId.Value, out var noStack) &&
             PlacementCheck.StacksOnSame(noStack, at, ghost.transform.rotation)) return "No Stacking: not on top of another one";
         if (MallManager.IsNoPlaceZone(OwnerClientId, at)) return "no-place zone (docks: only your store's dock storage or a cart)";
+        if (StickingOutOfStorage(ghost)) return "hanging out of your dock storage";
         if ((placingOnCart || placingBoxed) && cartBoxPrefab != null)
             return FitsBoxAt(cartBoxPrefab, at, ghost.transform.rotation) ? "ok" : $"its box '{cartBoxPrefab.name}' doesn't fit";
         int id = inventory.HeldItemId.Value;
@@ -1667,6 +1676,7 @@ public class PlayerInteractInput : NetworkBehaviour
             return false;
         if (MallManager.IsNoPlaceZone(OwnerClientId, ghost.transform.position)) // the docks: only your dock storage (or a cart)
             return false;
+        if (StickingOutOfStorage(ghost)) return false; // all of it in your dock storage, not just where it's aimed
         if (MallManager.IsInTruck(ghost.transform.position)) return false; // trucks: things only come out
 
         // Packed into its box on your cart, or a wall piece in its box.
