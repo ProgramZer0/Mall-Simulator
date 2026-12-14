@@ -315,6 +315,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea1
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -3757,6 +3761,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 835049722}
 --- !u!43 &52849449
 Mesh:
@@ -4524,6 +4534,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 1220173182}
 --- !u!1 &59601671
 GameObject:
@@ -5965,6 +5981,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 1220173182}
 --- !u!1 &71857965
 GameObject:
@@ -6492,6 +6514,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: 'DockArea1 '
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -8161,6 +8187,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Door
       objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 1617042787
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
+      objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
       value: 1111660988
@@ -8459,6 +8493,14 @@ PrefabInstance:
     - target: {fileID: 1948721290863445510, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: m_Name
       value: Door (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 3141742360
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
       objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
@@ -9019,6 +9061,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Door (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 2085707562
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
+      objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
       value: 2035944538
@@ -9417,6 +9467,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea1
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -12096,6 +12150,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 1619646153}
 --- !u!1001 &162598818
 PrefabInstance:
@@ -15089,6 +15149,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Door
       objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 80145889
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
+      objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
       value: 2156645558
@@ -15540,6 +15608,14 @@ PrefabInstance:
     - target: {fileID: 1948721290863445510, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: m_Name
       value: Door
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 62848713
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
       objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
@@ -16117,6 +16193,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea2
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -18513,7 +18593,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.857234}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0.015014648, y: 1.0800781}
+  m_AnchoredPosition: {x: 0.015014648, y: 1.0800476}
   m_SizeDelta: {x: -0.02999878, y: -1.5930023}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &262742929
@@ -19921,6 +20001,14 @@ PrefabInstance:
     - target: {fileID: 1948721290863445510, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: m_Name
       value: Door (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 135827744
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
       objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
@@ -23540,6 +23628,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 835049722}
 --- !u!1001 &336775552
 PrefabInstance:
@@ -24228,6 +24322,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea4
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -25563,6 +25661,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 367298796}
 --- !u!1001 &366495113
 PrefabInstance:
@@ -25890,6 +25994,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 1135160266}
 --- !u!1001 &370713187
 PrefabInstance:
@@ -26228,6 +26338,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 835049722}
 --- !u!1 &378244145
 GameObject:
@@ -26675,7 +26791,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.8707408}
   m_AnchorMax: {x: 0.2503851, y: 1}
-  m_AnchoredPosition: {x: -2.3327637, y: 2.3234863}
+  m_AnchoredPosition: {x: -2.3327026, y: 2.3234863}
   m_SizeDelta: {x: -2.7052002, y: -4.3699036}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &383177323
@@ -30895,6 +31011,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 1220173182}
 --- !u!1 &443791411
 GameObject:
@@ -32544,6 +32666,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea5
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -32673,6 +32799,14 @@ PrefabInstance:
     - target: {fileID: 1948721290863445510, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: m_Name
       value: Door (5)
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 1161295547
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
       objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
@@ -32975,6 +33109,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 1135160266}
 --- !u!1 &456747003
 GameObject:
@@ -33107,6 +33247,14 @@ PrefabInstance:
     - target: {fileID: 1948721290863445510, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: m_Name
       value: Door (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 1148263486
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
       objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
@@ -39778,6 +39926,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 1135160266}
 --- !u!1001 &550179591
 PrefabInstance:
@@ -46143,6 +46297,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea4
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -53783,6 +53941,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 1135160266}
 --- !u!1 &713031563
 GameObject:
@@ -53947,6 +54111,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Door
       objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 3461742661
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
+      objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
       value: 152161961
@@ -54017,6 +54189,63 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 8511180424906532279, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
   m_PrefabInstance: {fileID: 722321585}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &724966922
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 43a02403b720c8b42b4e6c7e9b969ea1, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -40.22
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43a02403b720c8b42b4e6c7e9b969ea1, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 3.6364613
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43a02403b720c8b42b4e6c7e9b969ea1, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 54.66
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43a02403b720c8b42b4e6c7e9b969ea1, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071067
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43a02403b720c8b42b4e6c7e9b969ea1, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43a02403b720c8b42b4e6c7e9b969ea1, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43a02403b720c8b42b4e6c7e9b969ea1, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43a02403b720c8b42b4e6c7e9b969ea1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43a02403b720c8b42b4e6c7e9b969ea1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 43a02403b720c8b42b4e6c7e9b969ea1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 43a02403b720c8b42b4e6c7e9b969ea1, type: 3}
+      propertyPath: m_Name
+      value: ClothingMaker
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 43a02403b720c8b42b4e6c7e9b969ea1, type: 3}
 --- !u!1 &725603823
 GameObject:
   m_ObjectHideFlags: 0
@@ -54614,6 +54843,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 835049722}
 --- !u!43 &729547883
 Mesh:
@@ -54857,6 +55092,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea4
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -55557,7 +55796,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0.67477095}
-  m_AnchoredPosition: {x: -0.08691406, y: -1.4300537}
+  m_AnchoredPosition: {x: -0.08691406, y: -1.4300842}
   m_SizeDelta: {x: 0.8699951, y: -2.4200134}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &735979217
@@ -55657,6 +55896,14 @@ PrefabInstance:
     - target: {fileID: 1948721290863445510, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: m_Name
       value: Door (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 60462042
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
       objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
@@ -57251,6 +57498,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Door (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 186492893
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
+      objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
       value: 2194610853
@@ -57517,6 +57772,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea6
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -61282,6 +61541,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea3
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -63849,6 +64112,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Door
       objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 412174071
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
+      objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
       value: 1938162040
@@ -64934,6 +65205,14 @@ PrefabInstance:
     - target: {fileID: 1948721290863445510, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: m_Name
       value: Door
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 409943933
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
       objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
@@ -67382,6 +67661,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea6
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -68658,6 +68941,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea2
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -70189,7 +70476,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.857234}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -0.015014648, y: 1.0900879}
+  m_AnchoredPosition: {x: -0.015014648, y: 1.0900574}
   m_SizeDelta: {x: -0.02999878, y: -1.6085052}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &904908410
@@ -70338,6 +70625,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea2
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -71401,6 +71692,14 @@ PrefabInstance:
     - target: {fileID: 1948721290863445510, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: m_Name
       value: Door (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 879437611
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
       objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
@@ -74522,6 +74821,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea2
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -74650,6 +74953,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 1619646153}
 --- !u!1001 &965041676
 PrefabInstance:
@@ -74863,6 +75172,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea3
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -75996,6 +76309,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea3
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -76746,6 +77063,14 @@ PrefabInstance:
     - target: {fileID: 1948721290863445510, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: m_Name
       value: Door (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 1402803107
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
       objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
@@ -79629,6 +79954,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 1135160266}
 --- !u!43 &1046611447
 Mesh:
@@ -80307,6 +80638,14 @@ PrefabInstance:
     - target: {fileID: 1948721290863445510, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: m_Name
       value: Door (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 1040619820
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
       objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
@@ -81836,7 +82175,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.83500004, y: 0}
   m_AnchorMax: {x: 1, y: 0.096}
-  m_AnchoredPosition: {x: 2.4487305, y: -0.8683777}
+  m_AnchoredPosition: {x: 2.4487305, y: -0.86834717}
   m_SizeDelta: {x: -4.8879013, y: -2.3680992}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1069599436
@@ -82255,6 +82594,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 749563857}
 --- !u!1 &1072716370
 GameObject:
@@ -84273,6 +84618,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Door (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 991795944
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
+      objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
       value: 3672829036
@@ -84883,6 +85236,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 367298796}
 --- !u!1 &1104977295
 GameObject:
@@ -86657,6 +87016,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea2
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -86802,6 +87165,14 @@ PrefabInstance:
     - target: {fileID: 1948721290863445510, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: m_Name
       value: Door
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 780851211
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
       objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
@@ -87328,6 +87699,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: 'DockArea1 '
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -88168,6 +88543,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea5
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -88403,6 +88782,14 @@ PrefabInstance:
     - target: {fileID: 1948721290863445510, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: m_Name
       value: Door
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 1930090073
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
       objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
@@ -92858,6 +93245,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea4
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -96476,6 +96867,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea4
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -98740,6 +99135,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 46238508}
 --- !u!43 &1272632425
 Mesh:
@@ -99148,6 +99549,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea3
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -103454,6 +103859,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 1135160266}
 --- !u!1 &1323248835
 GameObject:
@@ -103863,6 +104274,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea3
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -109211,6 +109626,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 1135160266}
 --- !u!43 &1409601322
 Mesh:
@@ -112219,6 +112640,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea1
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -113755,6 +114180,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea3
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -116484,6 +116913,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Door
       objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 775231638
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
+      objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
       value: 19045990
@@ -116661,6 +117098,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 46238508}
 --- !u!1 &1485052358
 GameObject:
@@ -117154,6 +117597,14 @@ PrefabInstance:
     - target: {fileID: 1948721290863445510, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: m_Name
       value: Door
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 1704978610
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
       objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
@@ -118054,6 +118505,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 1619646153}
 --- !u!1001 &1507679198
 PrefabInstance:
@@ -120460,6 +120917,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Door (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 2826694958
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
+      objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
       value: 1150851122
@@ -122104,6 +122569,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Door
       objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 1465125918
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
+      objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
       value: 109524073
@@ -123140,6 +123613,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 46238508}
 --- !u!1 &1579542488
 GameObject:
@@ -123194,6 +123673,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 367298796}
 --- !u!43 &1580186131
 Mesh:
@@ -130150,7 +130635,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 31.6
+  m_fontSize: 28.35
   m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -130598,6 +131083,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea2
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -131477,6 +131966,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea1
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -132519,7 +133012,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.80500007, y: 0.89400005}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 4.443115, y: 2.0926514}
+  m_AnchoredPosition: {x: 4.443115, y: 2.0926208}
   m_SizeDelta: {x: -10.365601, y: -11.665192}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1690225560
@@ -134400,6 +134893,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 1220173182}
 --- !u!1 &1733071716
 GameObject:
@@ -135132,6 +135631,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 749563857}
 --- !u!1 &1741117162
 GameObject:
@@ -136211,6 +136716,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea1
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -138027,6 +138536,14 @@ PrefabInstance:
     - target: {fileID: 1948721290863445510, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: m_Name
       value: Door (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 181533810
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
       objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
@@ -140946,6 +141463,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea2
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -141916,6 +142437,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 367298796}
 --- !u!1 &1821546379
 GameObject:
@@ -142689,6 +143216,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 749563857}
 --- !u!1 &1836707103
 GameObject:
@@ -142743,6 +143276,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 1619646153}
 --- !u!1 &1838592462
 GameObject:
@@ -143914,6 +144453,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 749563857}
 --- !u!1001 &1850684547
 PrefabInstance:
@@ -145790,6 +146335,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 835049722}
 --- !u!1 &1873903710
 GameObject:
@@ -146040,6 +146591,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 338288779}
 --- !u!43 &1883040344
 Mesh:
@@ -147305,7 +147862,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0.062415693, y: 1}
-  m_AnchoredPosition: {x: -1.8456726, y: 0.00021362305}
+  m_AnchoredPosition: {x: -1.8458252, y: 0.00021362305}
   m_SizeDelta: {x: -2.7530975, y: -0.8370018}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1890857566
@@ -149813,6 +150370,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Door (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 131153938
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
+      objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
       value: 17733312
@@ -151627,7 +152192,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0.53722984, y: 0.11374079}
-  m_AnchoredPosition: {x: -1.9899902, y: -1.0598755}
+  m_AnchoredPosition: {x: -1.9899902, y: -1.059906}
   m_SizeDelta: {x: -0.049987793, y: -1.8370056}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1001 &1923977883
@@ -151934,6 +152499,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: 'DockArea1 '
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -156893,6 +157462,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Door
       objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 3202539911
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
+      objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
       value: 2595548079
@@ -157279,6 +157856,14 @@ PrefabInstance:
     - target: {fileID: 1948721290863445510, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: m_Name
       value: Door (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 3092842941
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
       objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
@@ -157971,6 +158556,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 835049722}
 --- !u!1001 &2002291625
 PrefabInstance:
@@ -160662,7 +161253,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 26.3
+  m_fontSize: 23.7
   m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -160977,6 +161568,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 338288779}
 --- !u!1 &2048231995
 GameObject:
@@ -161932,6 +162529,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DockArea3
       objectReference: {fileID: 0}
+    - target: {fileID: 6155196535757756039, guid: 7ef564ff616d51045b1eb94b01fca9a4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85cf6eb487ce8fe43a63b5b0c1adad0b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -165382,7 +165983,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.82100004, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 1.6425781, y: -0.000061035156}
+  m_AnchoredPosition: {x: 1.6425171, y: -0.000061035156}
   m_SizeDelta: {x: -2.3449097, y: 0.010002136}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2121514194
@@ -167246,6 +167847,12 @@ MonoBehaviour:
   doorMovingLoop: {fileID: 0}
   doorVolume: 0.8
   doorwayMargin: 0.8
+  showLight: 1
+  lightPoint: {fileID: 0}
+  truckHereColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  noTruckColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  lampSize: 0.18
+  lampGlow: 2.5
   dock: {fileID: 338288779}
 --- !u!1 &2143253675
 GameObject:
@@ -167531,6 +168138,14 @@ PrefabInstance:
     - target: {fileID: 1948721290863445510, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: m_Name
       value: Door
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 3009388145
+      objectReference: {fileID: 0}
+    - target: {fileID: 2254608281785827742, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1497621415
       objectReference: {fileID: 0}
     - target: {fileID: 5704774462145694906, guid: 33d1a8b358b712e4988efef9b4e1b1d6, type: 3}
       propertyPath: GlobalObjectIdHash
@@ -168747,3 +169362,4 @@ SceneRoots:
   - {fileID: 451575849}
   - {fileID: 472295387}
   - {fileID: 788747397}
+  - {fileID: 724966922}

@@ -410,8 +410,8 @@ MonoBehaviour:
   handVisualPrefab: {fileID: 9017273729147295850, guid: d6987c5a39e7c7446a78e4bcc60f2eae, type: 3}
   displayTextName: 
   hand: {fileID: 0}
-  handOffset: {x: 0.000308, y: 0.00016, z: 0.00016}
-  handRotation: {x: 359.95535, y: 26.721811, z: 255.61493}
+  handOffset: {x: 0, y: 0, z: 0}
+  handRotation: {x: 0, y: 0, z: 0}
   typingShift: {x: -0.06, y: 0.06, z: -0.04}
   typingShiftSpeed: 8
   range: 4
@@ -433,10 +433,10 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   key: 50
   holdSeconds: 0.25
-  handVisualPrefab: {fileID: 7437287983896771365, guid: 98bf8115d9cb9ba4c9745c93f567b4c6, type: 3}
+  handVisualPrefab: {fileID: 4060142137084542127, guid: 98bf8115d9cb9ba4c9745c93f567b4c6, type: 3}
   hand: {fileID: 0}
-  handOffset: {x: 0.00024, y: -0.000022, z: -0.000279}
-  handRotation: {x: -68.125, y: -239.384, z: 74.298}
+  handOffset: {x: 0, y: 0, z: 0}
+  handRotation: {x: 0, y: 0, z: 0}
   range: 20
   debugLogs: 0
   storeBuffer: 0.75
@@ -618,8 +618,16 @@ MonoBehaviour:
   bodies:
   - name: Male
     model: {fileID: 3884656272788324360}
+    handBone: {fileID: 1037535200341607706}
+    ownHand: 1
+    handPosition: {x: 0.0000894129, y: 0.0005349518, z: -0.0003241197}
+    handRotation: {x: -18.705, y: 35.783, z: -163.254}
   - name: Female
     model: {fileID: 3755022797248953541}
+    handBone: {fileID: 1122390119930509783}
+    ownHand: 1
+    handPosition: {x: 0.0000894129, y: 0.0005349518, z: -0.0003241197}
+    handRotation: {x: -18.705, y: 35.783, z: -163.254}
   clothing: {fileID: 11400000, guid: 0253b2bfb4361fe44b5017423616c9b8, type: 2}
   ownPieces: []
   skinParts:
@@ -663,6 +671,8 @@ MonoBehaviour:
     m_ColorSpace: -1
     m_NumColorKeys: 6
     m_NumAlphaKeys: 2
+  logSkin: 0
+  skinEdgeRings: 1
 --- !u!1 &7920827406789152242
 GameObject:
   m_ObjectHideFlags: 0
@@ -1043,6 +1053,11 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 8158271728157905175}
   m_SourcePrefab: {fileID: 100100000, guid: e9200b1a42f5d3749aa8dd9f30db43d9, type: 3}
+--- !u!4 &1122390119930509783 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3985240751210821699, guid: e9200b1a42f5d3749aa8dd9f30db43d9, type: 3}
+  m_PrefabInstance: {fileID: 4097691301439947156}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &3755022797248953541 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: e9200b1a42f5d3749aa8dd9f30db43d9, type: 3}
@@ -1252,6 +1267,11 @@ PrefabInstance:
 --- !u!137 &500466436092647214 stripped
 SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: -4622250058311964041, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
+  m_PrefabInstance: {fileID: 4118677776591469913}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1037535200341607706 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3985240751210821699, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
   m_PrefabInstance: {fileID: 4118677776591469913}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &3884656272788324360 stripped
