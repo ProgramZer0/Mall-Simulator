@@ -355,11 +355,35 @@ public class PlayerBody : NetworkBehaviour
                 if (r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null) size = Vector3.Scale(mf.sharedMesh.bounds.size, r.transform.lossyScale);
                 else if (r is SkinnedMeshRenderer sk && sk.sharedMesh != null) size = Vector3.Scale(sk.sharedMesh.bounds.size, r.transform.lossyScale);
                 float v = size.x * size.y + size.y * size.z + size.x * size.z;
-                if (v > best) { best = v; m = r.sharedMaterial; }
+                if (v > best) { best = v; m = ClothMaterialOf(r); }
             }
         itemMaterials[id] = m;
         if (m == null) Debug.Log($"[PlayerBody] '{def.displayName}' (id {id}): no product model with a material to wear; the body's own is used.");
         return m;
+    }
+
+    /// <summary>
+    /// A store model's cloth material (not its trim, which may be the first slot): the material named like the
+    /// mesh or its object, else the biggest part that isn't trim.
+    /// </summary>
+    public static Material ClothMaterialOf(Renderer r)
+    {
+        var mats = r != null ? r.sharedMaterials : null;
+        if (mats == null || mats.Length == 0) return null;
+        if (mats.Length == 1) return mats[0];
+        Mesh mesh = r is SkinnedMeshRenderer smr ? smr.sharedMesh : r.TryGetComponent<MeshFilter>(out var mf) ? mf.sharedMesh : null;
+        foreach (string want in new[] { Squash(r.gameObject.name), mesh != null ? Squash(mesh.name) : "" })
+            if (want.Length > 0)
+                foreach (var m in mats) if (m != null && Squash(m.name) == want) return m;
+        Material best = null;
+        long most = -1;
+        for (int i = 0; i < mats.Length; i++)
+        {
+            if (mats[i] == null || Squash(mats[i].name).Contains("trim")) continue;
+            long n = mesh != null && i < mesh.subMeshCount ? (long)mesh.GetIndexCount(i) : 0;
+            if (n > most) { most = n; best = mats[i]; }
+        }
+        return best != null ? best : mats[0];
     }
 
     [Serializable]
