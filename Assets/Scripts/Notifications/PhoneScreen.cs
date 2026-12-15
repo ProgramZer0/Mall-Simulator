@@ -195,7 +195,10 @@ public class PhoneScreen : MonoBehaviour
 
         apps.Clear();
         foreach (var mb in GetComponentsInChildren<MonoBehaviour>(true))
+        {
+            if (mb is ClothingMakerApp && !ClothingDesigns.MakerOn) { mb.gameObject.SetActive(false); continue; } // (Clothing Maker off: no app)
             if (mb is IPhoneApp) apps.Add(mb);
+        }
         foreach (var app in apps) app.gameObject.SetActive(false);
         bool office = MallConnection.Instance != null && MallConnection.Instance.InLobby;
         apps.RemoveAll(a =>

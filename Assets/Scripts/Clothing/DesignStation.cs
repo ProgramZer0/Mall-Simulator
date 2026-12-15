@@ -18,7 +18,7 @@ public class DesignStation : MonoBehaviour, IPlayerUsable
     public string Prompt(ulong clientId)
     {
         var cd = ClothingDesigns.Instance;
-        if (cd == null || !CanUse(clientId)) return null;
+        if (cd == null || !ClothingDesigns.MakerOn || !CanUse(clientId)) return null;
         ulong team = MallManager.GetTeamOf(clientId);
         if (ProgressionManager.LevelOf(team) < cd.UnlockLevel) return $"Design Station (unlocks at level {cd.UnlockLevel})";
         return "F: Design clothing";
@@ -27,7 +27,7 @@ public class DesignStation : MonoBehaviour, IPlayerUsable
     public void Use(ulong clientId)
     {
         var cd = ClothingDesigns.Instance;
-        if (cd == null || !CanUse(clientId) || ProgressionManager.LevelOf(MallManager.GetTeamOf(clientId)) < cd.UnlockLevel) return;
+        if (cd == null || !ClothingDesigns.MakerOn || !CanUse(clientId) || ProgressionManager.LevelOf(MallManager.GetTeamOf(clientId)) < cd.UnlockLevel) return;
         DesignStationScreen.Open();
     }
 
