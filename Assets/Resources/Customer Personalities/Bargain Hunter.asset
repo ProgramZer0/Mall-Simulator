@@ -69,3 +69,5 @@ MonoBehaviour:
   wantItems: {x: 2, y: 5}
   shopliftChance: 0.06
   cashChance: 0.5
+  femaleChance: 0.5
+  clothing: {fileID: 11400000, guid: ef0a059614ab44d5a1502eb668070be1, type: 2}
