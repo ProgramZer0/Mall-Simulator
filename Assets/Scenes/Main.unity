@@ -32406,9 +32406,9 @@ MonoBehaviour:
   cheaperBy: 0.05
   thinksPerSecond: 3
   thinkBudgetMs: 2
-  looks:
-  - {fileID: 8397184041790153882, guid: 20323380f48a86742b9c13e7a25f04d6, type: 3}
-  - {fileID: 947337866027354163, guid: 8ecfa7272326dcb4ca5b6845c9ccc136, type: 3}
+  maleCustomer: {fileID: 8397184041790153882, guid: 20323380f48a86742b9c13e7a25f04d6, type: 3}
+  femaleCustomer: {fileID: 947337866027354163, guid: 8ecfa7272326dcb4ca5b6845c9ccc136, type: 3}
+  looks: []
   childLooks: []
   childScale: 0.464
   bagPrefab: {fileID: 2278954928554609994, guid: 24982d3ff11c54d41904228ecb9e409f, type: 3}
@@ -32588,6 +32588,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ClothingDesigns
   ShowTopMostFoldoutHeaderGroup: 1
+  clothingMakerOn: 0
   textures: []
   stamps: []
   designFeePercent: 10
