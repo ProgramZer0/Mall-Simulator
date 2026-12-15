@@ -240,6 +240,9 @@ public class CustomerView : MonoBehaviour
         foreach (int g in new System.Collections.Generic.List<int>(worn))
             if (set.garments[g].takesSlots != null && set.garments[g].takesSlots.Length > 0)
                 worn.RemoveWhere(o => o != g && set.garments[g].Takes(set.garments[o].slot));
+        var wornRenderers = new System.Collections.Generic.List<Renderer>();
+        var inside = new System.Collections.Generic.HashSet<Renderer>();
+        var unused = new System.Collections.Generic.List<GameObject>();
         foreach (var kv in have)
         {
             bool on = worn.Contains(kv.Key);
@@ -247,7 +250,10 @@ public class CustomerView : MonoBehaviour
             foreach (var (r, role) in kv.Value)
             {
                 r.gameObject.SetActive(on);
-                if (!on || role == PlayerBody.MeshRole.Extra) continue; // (extras keep their own material)
+                if (!on) { unused.Add(r.gameObject); continue; }
+                wornRenderers.Add(r);
+                if (piece.coversInside) inside.Add(r);
+                if (role == PlayerBody.MeshRole.Extra) continue; // (extras keep their own material)
                 Color main;
                 if (piece.slot == PlayerBody.Slot.Shoes) main = shoes;
                 else if (clothes) main = piece.slot == PlayerBody.Slot.Bottom ? pants : shirt;
@@ -272,7 +278,28 @@ public class CustomerView : MonoBehaviour
         foreach (var r in renderers)
             if (set.IndexOfMesh(r.gameObject.name) < 0 && r.gameObject.name.StartsWith("Shoe")) Tint(r, shoes);
 
-        // Skin: what's under the clothes hidden, the rest the skin tone.
+        // The pieces not worn: gone (a model with every piece of clothing would carry them all for nothing).
+        foreach (var go in unused) if (go != null) Destroy(go);
+
+        // Skin: one whole Body mesh (a male / female customer model): what's under the clothes worked out from the
+        // meshes (SkinCover; customers dressed alike share the mesh). Else an older look's parts (BodySkin, Covers).
+        if (PlayerBody.HasWholeBody(renderers))
+        {
+            float hem = float.NegativeInfinity;
+            foreach (var r in wornRenderers)
+            {
+                int g = set.IndexOfMesh(r.gameObject.name, out var role);
+                if (g >= 0 && role == PlayerBody.MeshRole.Main && set.garments[g].hidesSkinBelow)
+                    hem = Mathf.Max(hem, SkinCover.LowestPoint(r, DesignWrap.BodyRootOf(r)));
+            }
+            foreach (var r in renderers)
+            {
+                if (r == null || set.IndexOfMesh(r.gameObject.name) >= 0 || !PlayerBody.IsSkinName(r.gameObject.name)) continue;
+                SkinCover.Apply(r, DesignWrap.BodyRootOf(r), wornRenderers, hem, inside);
+                Tint(r, skin);
+            }
+            return true;
+        }
         if (!TryGetComponent<BodySkin>(out var body))
         {
             body = GetComponentInChildren<BodySkin>(true);
@@ -285,7 +312,7 @@ public class CustomerView : MonoBehaviour
         }
         else
             foreach (var r in renderers)
-                if (set.IndexOfMesh(r.gameObject.name) < 0 && LooksLikeSkin(r.gameObject.name)) Tint(r, skin);
+                if (r != null && set.IndexOfMesh(r.gameObject.name) < 0 && LooksLikeSkin(r.gameObject.name)) Tint(r, skin);
         return true;
     }
 

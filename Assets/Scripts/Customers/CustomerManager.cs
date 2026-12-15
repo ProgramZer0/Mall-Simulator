@@ -227,6 +227,13 @@ public partial class CustomerManager : NetworkBehaviour
     [Tooltip("Most milliseconds per frame spent on customer decisions; the rest wait for the next frame.")]
     [SerializeField] private float thinkBudgetMs = 2f;
 
+    [Header("Bodies (one male and one female model with every piece of clothing, like the player)")]
+    [Tooltip("The male customer model: Body (and Head) skin meshes and every clothing mesh of the Clothing Sets. " +
+             "Set this and Female Customer to use them instead of Looks: each customer is one or the other by their " +
+             "personality's Female Chance, wearing its Clothing Set.")]
+    [SerializeField] private GameObject maleCustomer;
+    [SerializeField] private GameObject femaleCustomer;
+
     [Header("Looks")]
     [Tooltip("Customer models (no NetworkObject; colliders are removed). Feet at the pivot, facing +Z. An " +
              "Animator float \"Speed\" gets their walking speed. Empty = plain capsules.")]
@@ -1032,7 +1039,7 @@ public partial class CustomerManager : NetworkBehaviour
         {
             id = nextId++,
             personality = personality,
-            look = lookOverride ?? (byte)(looks.Count > 0 ? Random.Range(0, Mathf.Min(looks.Count, 64)) : 0), // (0x40 up: the delivery guy's)
+            look = lookOverride ?? NewLook(personality), // (0x40 up: the delivery guy's)
             pos = hit.position,
             yaw = Random.Range(0f, 360f),
             speed = Random.Range(walkSpeed.x, walkSpeed.y),
@@ -3240,6 +3247,45 @@ public partial class CustomerManager : NetworkBehaviour
         SendCases(clientId);
     }
 
+    /* ---------- bodies: male or female, and the clothing set (sent in the look byte) ---------- */
+
+    private bool UsesBodies => maleCustomer != null || femaleCustomer != null;
+
+    // A new customer's look: with Bodies, which one (bit 0: female) and their clothing set (bits 1-5, Sets
+    // number); else one of the Looks.
+    private byte NewLook(CustomerPersonality p)
+    {
+        if (!UsesBodies) return (byte)(looks.Count > 0 ? Random.Range(0, Mathf.Min(looks.Count, 64)) : 0);
+        int female = p != null && Random.value < p.femaleChance ? 1 : 0;
+        if (maleCustomer == null) female = 1; else if (femaleCustomer == null) female = 0;
+        return (byte)((SetNumber(p != null ? p.clothing : null) << 1) | female);
+    }
+
+    private List<ClothingSet> sets; // every clothing set a customer can wear (0: the Clothing here), the same on every machine
+
+    // The sets, in an order every machine agrees on: this manager's, then each personality's (as listed).
+    private List<ClothingSet> Sets()
+    {
+        if (sets != null) return sets;
+        sets = new List<ClothingSet> { clothing };
+        void Add(CustomerPersonality p) { if (p != null && p.clothing != null && !sets.Contains(p.clothing) && sets.Count < 32) sets.Add(p.clothing); }
+        var settings = StoreAppealSettings.Instance;
+        if (settings != null) foreach (var p in settings.personalities) Add(p);
+        var extra = new List<CustomerPersonality>(Resources.LoadAll<CustomerPersonality>("Customer Personalities"));
+        extra.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+        foreach (var p in extra) Add(p);
+        return sets;
+    }
+
+    private int SetNumber(ClothingSet set)
+    {
+        if (set == null) return 0;
+        int i = Sets().IndexOf(set);
+        if (i >= 0) return i;
+        Debug.LogWarning($"[Customers] Clothing set '{set.name}' isn't on a listed personality (or there are more than 32): the default is worn.", set);
+        return 0;
+    }
+
     private void MakeView(ushort id, byte look, Vector3 pos, float yaw, uint outfit = 0)
     {
         if (views.TryGetValue(id, out var old) && old != null) { old.SetTarget(pos, yaw, snap: true); return; }
@@ -3248,6 +3294,16 @@ public partial class CustomerManager : NetworkBehaviour
         int index = look & (childModel ? 0x3F : 0x7F);
         var list = childModel ? childLooks : looks;
         var prefab = IsCourierLook(look) ? CourierLookPrefab(look) : index < list.Count ? list[index] : null;
+        var wears = clothing;
+        if (UsesBodies && !childModel && !IsCourierLook(look))
+        {
+            // Male or female, wearing their personality's set.
+            int b = look & 0x3F;
+            prefab = (b & 1) == 1 ? (femaleCustomer != null ? femaleCustomer : maleCustomer) : (maleCustomer != null ? maleCustomer : femaleCustomer);
+            var all = Sets();
+            int s = (b >> 1) & 0x1F;
+            wears = s < all.Count && all[s] != null ? all[s] : clothing;
+        }
         // At the scene root, not under one parent: Unity updates separate root hierarchies in parallel,
         // and moving hundreds of children of one parent is slower.
         views[id] = CustomerView.Create(id, prefab, pos, yaw, null, child && !childModel ? childScale : 1f);
@@ -3264,7 +3320,7 @@ public partial class CustomerManager : NetworkBehaviour
             Color shoes = shoeColors != null && shoeColors.Length > 0 ? shoeColors[s % (uint)shoeColors.Length] : Color.gray;
             uint pick = unchecked((uint)id * 2246822519u + 374761393u); // which clothes (the same on every machine)
             pick ^= pick >> 16;
-            views[id].SetOutfit(skin, clothes, Unpack565(outfit >> 16), Unpack565(outfit & 0xFFFF), shoes, skinParts, clothing, pick);
+            views[id].SetOutfit(skin, clothes, Unpack565(outfit >> 16), Unpack565(outfit & 0xFFFF), shoes, skinParts, wears, pick);
         }
         StrollerForNewView(id);
     }
