@@ -55,3 +55,5 @@ MonoBehaviour:
   shirtColor: {r: 0, g: 0, b: 0, a: 0}
   pantsColor: {r: 0, g: 0, b: 0, a: 0}
   outfitVariation: 0.06
+  femaleChance: 0.55
+  clothing: {fileID: 11400000, guid: cd5e25ecbb60416cb86e26441a04ca74, type: 2}
