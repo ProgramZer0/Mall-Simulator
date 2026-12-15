@@ -61,6 +61,7 @@ public static class SkinCover
     public static bool Apply(Renderer skin, Transform root, IReadOnlyList<Renderer> clothing, float hideBelow, ICollection<Renderer> inside)
     {
         if (skin == null || root == null) return false;
+        if (own.Count > 256) Prune(); // (customers come and go: forget the ones gone)
         if (!own.TryGetValue(skin, out var whole) || whole == null)
         {
             whole = MeshOf(skin);
@@ -193,6 +194,15 @@ public static class SkinCover
             set.CopyTo(result[t]);
         }
         return neighbours[m.GetInstanceID()] = result;
+    }
+
+    private static readonly List<Renderer> gone = new();
+
+    private static void Prune()
+    {
+        gone.Clear();
+        foreach (var r in own.Keys) if (r == null) gone.Add(r);
+        foreach (var r in gone) own.Remove(r);
     }
 
     /// <summary>Put a skin renderer back to its whole mesh.</summary>

@@ -103,6 +103,13 @@ public class CustomerPersonality : ScriptableObject
 
     public string Name => string.IsNullOrEmpty(displayName) ? name : displayName;
 
+    [Header("Body and clothes (the Customer Manager's Male / Female Customer models)")]
+    [Tooltip("How many of them are women (0: all men, 1: all women).")]
+    [Range(0f, 1f)] public float femaleChance = 0.5f;
+    [Tooltip("What they wear: each one gets a random piece per slot from this (by Customer Weight). Empty: the " +
+             "Customer Manager's Clothing.")]
+    public ClothingSet clothing;
+
     [Header("Outfit")]
     [Tooltip("The color of their \"Shirt\" (each one a little different, see Outfit Variation). Clear (alpha 0): " +
              "picked from this personality's name, so every personality gets its own.")]
