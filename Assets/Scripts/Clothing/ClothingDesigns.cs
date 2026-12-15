@@ -29,6 +29,14 @@ public class ClothingDesigns : NetworkBehaviour
 {
     public static ClothingDesigns Instance { get; private set; }
 
+    [Header("On / off")]
+    [Tooltip("The Clothing Maker as a whole: the phone app, Design Stations and making or ordering designs. Off " +
+             "for the beta (Caleb: after the beta).")]
+    [SerializeField] private bool clothingMakerOn = false;
+
+    /// <summary>Is the Clothing Maker on? (Off: no phone app, Design Stations do nothing, no designs made or ordered.)</summary>
+    public static bool MakerOn => Instance != null && Instance.clothingMakerOn;
+
     /// <summary>Design ids are First Id + their number (below Sizes.FirstSizedId).</summary>
     public const int FirstId = 900_000;
     /// <summary>A clothing "color" (PlayerBody look) from Dye Base up is a design (Dye Base + its number).</summary>
@@ -420,6 +428,7 @@ public class ClothingDesigns : NetworkBehaviour
     private void UploadRpc(int offset, int total, byte[] chunk, RpcParams p = default)
     {
         ulong sender = p.Receive.SenderClientId;
+        if (!MakerOn) return;
         if (total <= 0 || total > PaintSize * PaintSize + 4096 || chunk == null || offset < 0 || offset + chunk.Length > total) return;
         if (offset == 0 || !uploads.TryGetValue(sender, out var up) || up.data.Length != total) up = (new byte[total], 0);
         Buffer.BlockCopy(chunk, 0, up.data, offset, chunk.Length);
@@ -597,6 +606,7 @@ public class ClothingDesigns : NetworkBehaviour
                          bool limited, bool exclusive, int plotId, bool hasPicture, RpcParams p = default)
     {
         ulong sender = p.Receive.SenderClientId;
+        if (!MakerOn) return;
         var result = ServerMake(sender, template, texture, color, trim, name, priceCents, crates, limited, exclusive, plotId,
                                 hasPicture, out string why);
         AnswerRpc(result, Why(why), RpcTarget.Single(sender, RpcTargetUse.Temp));
@@ -606,6 +616,7 @@ public class ClothingDesigns : NetworkBehaviour
     private void OrderMoreRpc(int designId, int crates, int plotId, RpcParams p = default)
     {
         ulong sender = p.Receive.SenderClientId;
+        if (!MakerOn) return;
         var result = ServerOrderMore(sender, designId, crates, plotId, out string why);
         AnswerRpc(result, Why(why), RpcTarget.Single(sender, RpcTargetUse.Temp));
     }
