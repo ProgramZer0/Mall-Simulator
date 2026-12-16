@@ -30,7 +30,7 @@ MonoBehaviour:
   curiosity: 0.35
   colorTastes:
   - color: White
-    weight: 0
+    weight: 0.2
   - color: Charcoal
     weight: 0
   - color: Red
@@ -40,15 +40,15 @@ MonoBehaviour:
   - color: Yellow
     weight: 0
   - color: Green
-    weight: 0
+    weight: 0.2
   - color: Teal
     weight: 0
   - color: Blue
-    weight: 0
+    weight: 0.2
   - color: Purple
     weight: 0
   - color: Pink
-    weight: 0
+    weight: 0.2
   - color: Brown
     weight: 0
   - color: Beige
@@ -72,3 +72,22 @@ MonoBehaviour:
   cashChance: 0.5
   femaleChance: 0.55
   clothing: {fileID: 11400000, guid: a900dd9eb991461fbe6d7b8ba2754805, type: 2}
+  outfits:
+  - shirt: {r: 0.925, g: 0.922, b: 0.902, a: 1}
+    pants: {r: 0.247, g: 0.373, b: 0.561, a: 1}
+    weight: 1.5
+  - shirt: {r: 0.416, g: 0.604, b: 0.784, a: 1}
+    pants: {r: 0.761, g: 0.690, b: 0.533, a: 1}
+    weight: 1
+  - shirt: {r: 0.847, g: 0.596, b: 0.690, a: 1}
+    pants: {r: 0.247, g: 0.373, b: 0.561, a: 1}
+    weight: 1
+  - shirt: {r: 0.290, g: 0.478, b: 0.290, a: 1}
+    pants: {r: 0.761, g: 0.690, b: 0.533, a: 1}
+    weight: 1
+  - shirt: {r: 0.549, g: 0.549, b: 0.561, a: 1}
+    pants: {r: 0.118, g: 0.118, b: 0.129, a: 1}
+    weight: 1
+  - shirt: {r: 0.627, g: 0.188, b: 0.188, a: 1}
+    pants: {r: 0.247, g: 0.373, b: 0.561, a: 1}
+    weight: 0.8
