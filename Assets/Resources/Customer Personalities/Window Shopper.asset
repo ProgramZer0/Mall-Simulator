@@ -21,7 +21,7 @@ MonoBehaviour:
     weight: 0.6
   - category: shoes
     weight: 0.6
-  - category: Appliance
+  - category: Appliances
     weight: 0.4
   otherThings: 0.4
   priceSensitivity: 1.4

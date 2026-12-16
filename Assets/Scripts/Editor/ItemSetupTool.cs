@@ -69,7 +69,7 @@ public static class ItemSetupTool
     /* ========================= UPDATE ========================= */
 
     /// <summary>Give ids, fill the catalog and the network prefab list. Quiet: only log changes and problems.</summary>
-    public static void UpdateCatalog(bool quiet)
+    public static string UpdateCatalog(bool quiet)
     {
         var report = new StringBuilder();
         allPrefabs = LoadAllPrefabs();
@@ -166,6 +166,7 @@ public static class ItemSetupTool
         if (report.Length > 0) Debug.Log($"[Items] Update Item Catalog ({datas.Count} item prefabs):\n{report}");
         else if (!quiet) Debug.Log($"[Items] Update Item Catalog: {datas.Count} item prefabs, all up to date.");
         Debug.Log(UnlockReport(datas));
+        return report.ToString();
     }
 
     private static List<ItemData> lastSorted;
@@ -715,6 +716,16 @@ public static class ItemSetupTool
     }
 
     // Every prefab with an ItemData on its root, in a stable order (by path).
+    /// <summary>Every item prefab's ItemData (Check Everything).</summary>
+    public static List<ItemData> ItemPrefabs()
+    {
+        allPrefabs = LoadAllPrefabs();
+        return FindItemPrefabs();
+    }
+
+    /// <summary>Every prefab in Assets (loaded for ItemPrefabs).</summary>
+    public static List<(string path, GameObject go)> AllPrefabs() => allPrefabs ??= LoadAllPrefabs();
+
     private static List<ItemData> FindItemPrefabs()
     {
         var found = new List<ItemData>();
