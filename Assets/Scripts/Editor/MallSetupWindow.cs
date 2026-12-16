@@ -1256,6 +1256,18 @@ public class MallSetupWindow : EditorWindow
         EditorGUILayout.EndScrollView();
     }
 
+    /// <summary>The Check tab's results for the open scene, without opening the window (Check Everything).</summary>
+    public static List<(string level, string text, Object target, string store)> CheckResults()
+    {
+        var w = CreateInstance<MallSetupWindow>();
+        try
+        {
+            w.RunCheck();
+            return w.issues.Select(i => (i.level.ToString(), i.text, i.target, i.store != null ? i.store.name : null)).ToList();
+        }
+        finally { DestroyImmediate(w); }
+    }
+
     private void Add(Level level, string text, Object target) =>
         issues.Add(new Issue { level = level, text = text, target = target, store = checkingPlot });
 

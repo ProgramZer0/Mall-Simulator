@@ -79,11 +79,20 @@ public static class SkinCover
             foreach (var r in clothing)
             {
                 var cloth = MeshOf(r);
-                if (cloth == null || !Readable(cloth)) { log?.Append($" {r.name}: not readable;"); continue; }
+                if (cloth == null) continue;
                 bool isInside = inside != null && inside.Contains(r);
                 var key = (whole.GetInstanceID(), cloth.GetInstanceID(), isInside);
                 if (!coverage.TryGetValue(key, out var under))
-                    coverage[key] = under = Work(whole, skinToRoot, cloth, root.worldToLocalMatrix * r.transform.localToWorldMatrix, isInside);
+                {
+                    // Baked in the editor (Bake Skin Cover); else worked out here, once.
+                    if (Baked(key, covered.Length, out under)) log?.Append(" (baked)");
+                    else
+                    {
+                        if (!Readable(cloth)) { log?.Append($" {r.name}: not baked and not readable;"); continue; }
+                        under = Work(whole, skinToRoot, cloth, root.worldToLocalMatrix * r.transform.localToWorldMatrix, isInside);
+                    }
+                    coverage[key] = under;
+                }
                 int n = 0;
                 for (int t = 0; t < covered.Length; t++)
                     if (under[t]) { covered[t] = true; any = true; n++; }
@@ -126,13 +135,65 @@ public static class SkinCover
 
     private static readonly Dictionary<(int, int), float> lowest = new(); // (mesh, renderer) → its lowest point
 
+    /* ---------- baked in the editor (SkinCoverBake) ---------- */
+
+    /// <summary>Use Resources/SkinCoverBake when there is one (off: always work it out at runtime).</summary>
+    public static bool UseBake = true;
+    private static bool bakeLoaded;
+    private static readonly Dictionary<(int, int, bool), SkinCoverBake.Entry> bakedCover = new();
+    private static readonly Dictionary<int, float> bakedHems = new(); // clothing mesh → its lowest point
+
+    private static void LoadBake()
+    {
+        if (bakeLoaded) return;
+        bakeLoaded = true;
+        if (!UseBake) return;
+        var bake = Resources.Load<SkinCoverBake>("SkinCoverBake");
+        if (bake == null) return;
+        foreach (var e in bake.entries)
+            if (e != null && e.skin != null && e.cloth != null)
+                bakedCover[(e.skin.GetInstanceID(), e.cloth.GetInstanceID(), e.inside)] = e;
+        foreach (var h in bake.hems)
+            if (h != null && h.cloth != null) bakedHems[h.cloth.GetInstanceID()] = h.lowest;
+    }
+
+    /// <summary>Forget the loaded bake (the editor, after baking again).</summary>
+    public static void ForgetBake()
+    {
+        bakeLoaded = false;
+        bakedCover.Clear();
+        bakedHems.Clear();
+        coverage.Clear();
+        shown.Clear();
+        lowest.Clear();
+    }
+
+    private static bool Baked((int, int, bool) key, int triangles, out bool[] under)
+    {
+        under = null;
+        LoadBake();
+        if (!bakedCover.TryGetValue(key, out var e) || e.triangles != triangles) return false;
+        under = SkinCoverBake.Unpack(e.bits, triangles);
+        return true;
+    }
+
+    /// <summary>
+    /// Editor (Bake Skin Cover): the triangles of the skin a piece covers, worked out as at runtime. Both meshes
+    /// readable (the baker makes readable copies), in their body model's space through the matrices.
+    /// </summary>
+    public static bool[] Compute(Mesh skin, Matrix4x4 skinToRoot, Mesh cloth, Matrix4x4 clothToRoot, bool inside) =>
+        Work(skin, skinToRoot, cloth, clothToRoot, inside);
+
     /// <summary>The lowest point of a piece of clothing as modeled (its hem), as a height in the model's space.</summary>
     public static float LowestPoint(Renderer r, Transform root)
     {
         var mesh = MeshOf(r);
-        if (mesh == null || root == null || !mesh.isReadable) return float.NegativeInfinity;
+        if (mesh == null || root == null) return float.NegativeInfinity;
         var key = (mesh.GetInstanceID(), r.GetInstanceID());
         if (lowest.TryGetValue(key, out float y)) return y;
+        LoadBake();
+        if (bakedHems.TryGetValue(mesh.GetInstanceID(), out y)) return lowest[key] = y;
+        if (!mesh.isReadable) return float.NegativeInfinity;
         var m = root.worldToLocalMatrix * r.transform.localToWorldMatrix;
         y = float.PositiveInfinity;
         foreach (var v in mesh.vertices) y = Mathf.Min(y, m.MultiplyPoint3x4(v).y);
