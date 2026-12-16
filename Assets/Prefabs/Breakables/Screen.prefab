@@ -148,7 +148,7 @@ MonoBehaviour:
   - {fileID: 5939011696434422213}
   chance: 0.01
   seconds: {x: 1, y: 40}
-  shoppers: 1
+  shoppers: 0
   bystanders: 1
   range: 10
 --- !u!1 &2907893162364579833

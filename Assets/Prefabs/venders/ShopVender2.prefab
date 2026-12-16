@@ -120,7 +120,7 @@ MonoBehaviour:
   - {fileID: 8669979716927438272}
   chance: 0.03
   seconds: {x: 5, y: 12}
-  shoppers: 1
+  shoppers: 0
   bystanders: 1
   range: 18
 --- !u!1 &7184569981423956929
