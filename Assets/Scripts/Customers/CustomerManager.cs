@@ -3274,6 +3274,7 @@ public partial class CustomerManager : NetworkBehaviour
         var extra = new List<CustomerPersonality>(Resources.LoadAll<CustomerPersonality>("Customer Personalities"));
         extra.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
         foreach (var p in extra) Add(p);
+        CustomerView.KnownSets = sets;
         return sets;
     }
 
