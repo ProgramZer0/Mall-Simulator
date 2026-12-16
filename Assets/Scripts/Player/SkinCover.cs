@@ -35,7 +35,10 @@ public static class SkinCover
     /// <summary>Log what's hidden (PlayerBody's Log Skin).</summary>
     public static bool Log;
 
-    private static readonly Dictionary<(int, int, bool), bool[]> coverage = new(); // (skin mesh, clothing mesh, inside) → covered triangles
+    private static readonly Dictionary<(int, int, bool), byte[]> coverage = new(); // (skin mesh, clothing mesh, inside) → each triangle's covered points
+
+    /// <summary>A triangle's middle and its three corners (bits 0-3): all under something worn = hidden.</summary>
+    public const byte AllPoints = 15;
     private static readonly Dictionary<string, Mesh> shown = new();          // outfit → the skin's mesh without them
     private static readonly Dictionary<Renderer, Mesh> own = new();          // a skin renderer's own mesh
     private static readonly HashSet<Mesh> warned = new();
@@ -74,6 +77,7 @@ public static class SkinCover
         var covered = new bool[TriangleCount(whole)];
         var ids = new List<int>();
         bool any = false;
+        var points = new byte[covered.Length]; // each triangle's points under something worn (any piece)
         StringBuilder log = Log ? new StringBuilder() : null;
         if (clothing != null)
             foreach (var r in clothing)
@@ -95,10 +99,17 @@ public static class SkinCover
                 }
                 int n = 0;
                 for (int t = 0; t < covered.Length; t++)
-                    if (under[t]) { covered[t] = true; any = true; n++; }
+                {
+                    points[t] |= under[t];
+                    if (under[t] == AllPoints) n++;
+                }
                 log?.Append($" {r.name}{(isInside ? " (inside)" : "")}: {n};");
                 ids.Add(cloth.GetInstanceID() * (isInside ? -1 : 1));
             }
+        // Hidden where every point of a triangle is under something: a waist half under the shirt and half under
+        // the shorts is hidden, though neither covers it all.
+        for (int t = 0; t < covered.Length; t++)
+            if (points[t] == AllPoints) { covered[t] = true; any = true; }
         if (any && EdgeRings > 0) KeepEdge(whole, covered, EdgeRings);
         if (!float.IsNegativeInfinity(hideBelow))
         {
@@ -168,12 +179,12 @@ public static class SkinCover
         lowest.Clear();
     }
 
-    private static bool Baked((int, int, bool) key, int triangles, out bool[] under)
+    private static bool Baked((int, int, bool) key, int triangles, out byte[] under)
     {
         under = null;
         LoadBake();
         if (!bakedCover.TryGetValue(key, out var e) || e.triangles != triangles) return false;
-        under = SkinCoverBake.Unpack(e.bits, triangles);
+        under = SkinCoverBake.UnpackPoints(e, triangles);
         return true;
     }
 
@@ -181,7 +192,7 @@ public static class SkinCover
     /// Editor (Bake Skin Cover): the triangles of the skin a piece covers, worked out as at runtime. Both meshes
     /// readable (the baker makes readable copies), in their body model's space through the matrices.
     /// </summary>
-    public static bool[] Compute(Mesh skin, Matrix4x4 skinToRoot, Mesh cloth, Matrix4x4 clothToRoot, bool inside) =>
+    public static byte[] Compute(Mesh skin, Matrix4x4 skinToRoot, Mesh cloth, Matrix4x4 clothToRoot, bool inside) =>
         Work(skin, skinToRoot, cloth, clothToRoot, inside);
 
     /// <summary>The lowest point of a piece of clothing as modeled (its hem), as a height in the model's space.</summary>
@@ -274,7 +285,7 @@ public static class SkinCover
 
     /* ---------- working it out ---------- */
 
-    private static bool[] Work(Mesh skin, Matrix4x4 skinToRoot, Mesh cloth, Matrix4x4 clothToRoot, bool inside = false)
+    private static byte[] Work(Mesh skin, Matrix4x4 skinToRoot, Mesh cloth, Matrix4x4 clothToRoot, bool inside = false)
     {
         // The clothing's triangles (in the model's space), sorted into cells.
         var cv = cloth.vertices;
@@ -298,7 +309,7 @@ public static class SkinCover
         var sv = skin.vertices;
         for (int i = 0; i < sv.Length; i++) sv[i] = skinToRoot.MultiplyPoint3x4(sv[i]);
         var st = skin.triangles;
-        var result = new bool[st.Length / 3];
+        var result = new byte[st.Length / 3];
         var tried = new HashSet<int>();
         for (int t = 0; t < st.Length; t += 3)
         {
@@ -307,11 +318,14 @@ public static class SkinCover
             if (n.sqrMagnitude < 1e-12f) continue;
             n.Normalize();
             Vector3 mid = (a + b + c) / 3f;
-            // Its middle and near each corner: all of them under the clothing.
-            result[t / 3] = Under(mid, n, inside, cv, ct, grid, tried)
-                         && Under(Vector3.Lerp(mid, a, 0.8f), n, inside, cv, ct, grid, tried)
-                         && Under(Vector3.Lerp(mid, b, 0.8f), n, inside, cv, ct, grid, tried)
-                         && Under(Vector3.Lerp(mid, c, 0.8f), n, inside, cv, ct, grid, tried);
+            // Its middle and near each corner: which of them are under the clothing (all of them, with what else is
+            // worn: hidden).
+            byte under = 0;
+            if (Under(mid, n, inside, cv, ct, grid, tried)) under |= 1;
+            if (Under(Vector3.Lerp(mid, a, 0.8f), n, inside, cv, ct, grid, tried)) under |= 2;
+            if (Under(Vector3.Lerp(mid, b, 0.8f), n, inside, cv, ct, grid, tried)) under |= 4;
+            if (Under(Vector3.Lerp(mid, c, 0.8f), n, inside, cv, ct, grid, tried)) under |= 8;
+            result[t / 3] = under;
         }
         FillEnclosed(skin, sv, st, result, cv, ct, grid, tried);
         return result;
@@ -328,12 +342,12 @@ public static class SkinCover
     // Skin the short rays miss but that's still inside the clothing all round (the crotch between the legs of
     // pants, facing the other leg): a small patch the piece rings on every side, with each spot of it closed in.
     // A hand out of a sleeve or a foot out of a trouser leg is open on one side, so it stays.
-    private static void FillEnclosed(Mesh skin, Vector3[] sv, int[] st, bool[] under, Vector3[] cv, int[] ct,
+    private static void FillEnclosed(Mesh skin, Vector3[] sv, int[] st, byte[] under, Vector3[] cv, int[] ct,
                                      Dictionary<Vector3Int, List<int>> grid, HashSet<int> tried)
     {
         if (MaxHole <= 0) return;
         bool anyCovered = false;
-        foreach (bool u in under) if (u) { anyCovered = true; break; }
+        foreach (byte u in under) if (u == AllPoints) { anyCovered = true; break; }
         if (!anyCovered) return;
         if (directions == null)
         {
@@ -349,14 +363,14 @@ public static class SkinCover
         var island = new List<int>();
         for (int start = 0; start < under.Length; start++)
         {
-            if (under[start] || seen[start]) continue;
+            if (under[start] == AllPoints || seen[start]) continue;
             island.Clear();
             island.Add(start);
             seen[start] = true;
             bool small = true;
             for (int i = 0; i < island.Count; i++)
                 foreach (int o in near[island[i]])
-                    if (!under[o] && !seen[o])
+                    if (under[o] != AllPoints && !seen[o])
                     {
                         seen[o] = true;
                         island.Add(o);
@@ -375,7 +389,7 @@ public static class SkinCover
                 }
                 if (hits < EnclosedDirections) { closed = false; break; }
             }
-            if (closed) foreach (int t in island) under[t] = true;
+            if (closed) foreach (int t in island) under[t] = AllPoints;
         }
     }
 

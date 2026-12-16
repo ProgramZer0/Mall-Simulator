@@ -148,7 +148,7 @@ public static class SkinCoverBaker
                                 bake.entries.Add(new SkinCoverBake.Entry
                                 {
                                     skin = skinMesh, cloth = clothMesh, inside = pass == 1,
-                                    triangles = triangles, bits = SkinCoverBake.Pack(covered)
+                                    triangles = triangles, points = 4, bits = SkinCoverBake.PackPoints(covered)
                                 });
                                 pairs++;
                             }
@@ -199,6 +199,9 @@ public static class SkinCoverBaker
             if (models.Count > 0) problems.Add("No Skin Cover bake yet: Tools → Mall Sim → Characters → Bake Skin Cover (skin is worked out at runtime until then).");
             return problems;
         }
+        if (bake.entries.Exists(e => e != null && e.points != 4))
+            problems.Add("The Skin Cover bake is in the older format (whole triangles only, so a waist half under a shirt and half " +
+                         "under shorts stays): bake again.");
         foreach (var src in bake.sources)
         {
             if (src.path == SetsSource)

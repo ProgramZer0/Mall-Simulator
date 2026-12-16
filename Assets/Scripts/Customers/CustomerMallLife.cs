@@ -14,6 +14,9 @@ public partial class CustomerManager
     [Header("Mall life")]
     [Tooltip("The chance a group (2 or more) stops in the hallway to chat, each time its leader picks where to go next.")]
     [SerializeField, Range(0f, 1f)] private float groupChatChance = 0.05f;
+    [Tooltip("Groups only stop to chat at least this far from any store's entrance (meters), so they don't stand " +
+             "in front of a store.")]
+    [SerializeField, Min(0f)] private float chatAwayFromStores = 10f;
     [SerializeField] private Vector2 groupChatSeconds = new(10f, 25f);
     [Tooltip("A family with a child pushing a stroller: this rarely (0.04 = 1 in 25). Needs Stroller Prefab.")]
     [SerializeField, Range(0f, 1f)] private float strollerChance = 0.04f;
@@ -75,7 +78,7 @@ public partial class CustomerManager
             c.spotsPassed ??= new List<MallSpot>(4);
             if (c.spotsPassed.Contains(s)) continue;
             c.spotsPassed.Add(s);
-            if (s.SpotKind == MallSpot.Kind.Seat && strollers.Contains(c.id)) continue; // pushing a stroller: no sitting
+            if (s.SpotKind == MallSpot.Kind.Seat && (strollers.Contains(c.id) || WithKids(c))) continue; // a stroller or children with them: no sitting
             if (Random.value >= s.Chance) continue;
             if (s.SpotKind == MallSpot.Kind.Seat && c.group != null && c.group.members.Count > 1)
             {
@@ -192,7 +195,8 @@ public partial class CustomerManager
     private bool TryMallLife(Customer c, bool bystander)
     {
         if (c.child || c.thief || c.courier || c.follow != null) return false;
-        if (c.group != null && c.group.members.Count >= 2 && Random.value < groupChatChance) { StartChat(c); return true; }
+        if (c.group != null && c.group.members.Count >= 2 && Random.value < groupChatChance && !NearStoreFront(c.pos, chatAwayFromStores))
+        { StartChat(c); return true; }
         if (MallSpot.All.Count == 0) return false;
         MallSpot best = null;
         float bestD = float.MaxValue;
@@ -202,7 +206,7 @@ public partial class CustomerManager
             float dist = s.Nearest(c.pos, out float dy);
             if (Mathf.Abs(dy) > 2f) continue;
             if (dist > s.Range || dist >= bestD) continue;
-            if (s.SpotKind == MallSpot.Kind.Seat && (c.group != null || strollers.Contains(c.id))) continue; // groups sit while passing
+            if (s.SpotKind == MallSpot.Kind.Seat && (c.group != null || strollers.Contains(c.id) || WithKids(c))) continue; // groups sit while passing
             best = s;
             bestD = dist;
         }
@@ -437,6 +441,40 @@ public partial class CustomerManager
         c.regroup = false;
         c.mode = Mode.Wander;
         PickGoal(c);
+    }
+
+    // Children with them (a family): they never sit.
+    private static bool WithKids(Customer c)
+    {
+        if (c.group == null) return false;
+        foreach (var m in c.group.members) if (m != null && m.child) return true;
+        return false;
+    }
+
+    // A stroller in their group: they keep off escalators (paths without the escalator links).
+    private bool NoEscalators(Customer c)
+    {
+        if (strollers.Count == 0) return false;
+        if (strollers.Contains(c.id)) return true;
+        if (c.group == null) return false;
+        foreach (var m in c.group.members) if (m != null && strollers.Contains(m.id)) return true;
+        return false;
+    }
+
+    // Within this far of a store's entrance (outside it, on the same floor).
+    private bool NearStoreFront(Vector3 pos, float distance)
+    {
+        if (distance <= 0f) return false;
+        float d2 = distance * distance;
+        foreach (var list in entrances.Values)
+            foreach (var e in list)
+            {
+                if (Mathf.Abs(e.outside.y - pos.y) > 2f) continue;
+                Vector3 d = e.outside - pos;
+                d.y = 0f;
+                if (d.sqrMagnitude < d2) return true;
+            }
+        return false;
     }
 
     // A group stops where it is and chats: the others gather round (they settle by the leader).
