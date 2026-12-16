@@ -252,7 +252,70 @@ public static class SkinCover
                          && Under(Vector3.Lerp(mid, b, 0.8f), n, inside, cv, ct, grid, tried)
                          && Under(Vector3.Lerp(mid, c, 0.8f), n, inside, cv, ct, grid, tried);
         }
+        FillEnclosed(skin, sv, st, result, cv, ct, grid, tried);
         return result;
+    }
+
+    /// <summary>Small patches of skin missed above but closed in by this piece on every side: hidden too.</summary>
+    public static int MaxHole = 64;
+    /// <summary>A spot is closed in when rays this long (meters) in at least Enclosed Directions of 26 meet the piece.</summary>
+    public static float EnclosedReach = 0.35f;
+    public static int EnclosedDirections = 22;
+
+    private static Vector3[] directions;
+
+    // Skin the short rays miss but that's still inside the clothing all round (the crotch between the legs of
+    // pants, facing the other leg): a small patch the piece rings on every side, with each spot of it closed in.
+    // A hand out of a sleeve or a foot out of a trouser leg is open on one side, so it stays.
+    private static void FillEnclosed(Mesh skin, Vector3[] sv, int[] st, bool[] under, Vector3[] cv, int[] ct,
+                                     Dictionary<Vector3Int, List<int>> grid, HashSet<int> tried)
+    {
+        if (MaxHole <= 0) return;
+        bool anyCovered = false;
+        foreach (bool u in under) if (u) { anyCovered = true; break; }
+        if (!anyCovered) return;
+        if (directions == null)
+        {
+            var list = new List<Vector3>();
+            for (int x = -1; x <= 1; x++)
+                for (int y = -1; y <= 1; y++)
+                    for (int z = -1; z <= 1; z++)
+                        if (x != 0 || y != 0 || z != 0) list.Add(new Vector3(x, y, z).normalized);
+            directions = list.ToArray();
+        }
+        var near = Neighbours(skin);
+        var seen = new bool[under.Length];
+        var island = new List<int>();
+        for (int start = 0; start < under.Length; start++)
+        {
+            if (under[start] || seen[start]) continue;
+            island.Clear();
+            island.Add(start);
+            seen[start] = true;
+            bool small = true;
+            for (int i = 0; i < island.Count; i++)
+                foreach (int o in near[island[i]])
+                    if (!under[o] && !seen[o])
+                    {
+                        seen[o] = true;
+                        island.Add(o);
+                    }
+            if (island.Count > MaxHole) small = false;
+            if (!small) continue;
+            bool closed = true;
+            foreach (int t in island)
+            {
+                Vector3 mid = (sv[st[t * 3]] + sv[st[t * 3 + 1]] + sv[st[t * 3 + 2]]) / 3f;
+                int hits = 0, misses = 0;
+                foreach (var d in directions)
+                {
+                    if (Hits(mid, d, EnclosedReach, cv, ct, grid, tried)) hits++;
+                    else if (++misses > directions.Length - EnclosedDirections) break;
+                }
+                if (hits < EnclosedDirections) { closed = false; break; }
+            }
+            if (closed) foreach (int t in island) under[t] = true;
+        }
     }
 
     // Is this spot of skin under the clothing: a short ray out from it meets it, or (a dress) a ray straight out
