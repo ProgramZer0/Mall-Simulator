@@ -34,25 +34,39 @@ MonoBehaviour:
   curiosity: 0.3
   colorTastes:
   - color: White
+    weight: 0
   - color: Charcoal
+    weight: 0
   - color: Red
+    weight: 0.2
   - color: Orange
+    weight: 0
   - color: Yellow
     weight: 0.3
   - color: Green
+    weight: 0
   - color: Teal
+    weight: 0
   - color: Blue
+    weight: 0
   - color: Purple
+    weight: 0.3
   - color: Pink
+    weight: 0.3
   - color: Brown
+    weight: -0.3
   - color: Beige
     weight: -0.3
   - color: Magenta
     weight: 0.4
   - color: Lavender
+    weight: 0
   - color: Gold
+    weight: 0
   - color: Silver
+    weight: 0
   - color: DeepBlue
+    weight: 0
   - color: Turqours
     weight: 0.5
   knowsTheMall: 0.3
@@ -65,3 +79,22 @@ MonoBehaviour:
   outfitVariation: 0.06
   femaleChance: 0.5
   clothing: {fileID: 11400000, guid: 5571ee1c85be4f05bbc31da4b47364cd, type: 2}
+  outfits:
+  - shirt: {r: 0.118, g: 0.118, b: 0.129, a: 1}
+    pants: {r: 0.247, g: 0.373, b: 0.561, a: 1}
+    weight: 1.5
+  - shirt: {r: 0.925, g: 0.922, b: 0.902, a: 1}
+    pants: {r: 0.247, g: 0.373, b: 0.561, a: 1}
+    weight: 1.5
+  - shirt: {r: 0.541, g: 0.376, b: 0.753, a: 1}
+    pants: {r: 0.118, g: 0.118, b: 0.129, a: 1}
+    weight: 1
+  - shirt: {r: 0.125, g: 0.690, b: 0.722, a: 1}
+    pants: {r: 0.925, g: 0.922, b: 0.902, a: 1}
+    weight: 1
+  - shirt: {r: 0.878, g: 0.251, b: 0.502, a: 1}
+    pants: {r: 0.247, g: 0.373, b: 0.561, a: 1}
+    weight: 1
+  - shirt: {r: 0.941, g: 0.816, b: 0.251, a: 1}
+    pants: {r: 0.118, g: 0.118, b: 0.129, a: 1}
+    weight: 0.7

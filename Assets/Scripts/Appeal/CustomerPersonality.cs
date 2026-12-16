@@ -110,7 +110,21 @@ public class CustomerPersonality : ScriptableObject
              "Customer Manager's Clothing.")]
     public ClothingSet clothing;
 
+    [Serializable]
+    public class Outfit
+    {
+        [Tooltip("Their top's color (a dress too).")]
+        public Color shirt = Color.white;
+        [Tooltip("Their bottom's color.")]
+        public Color pants = new(0.25f, 0.35f, 0.55f);
+        [Tooltip("How often this one is picked compared with the others (2 = twice as often).")]
+        [Min(0f)] public float weight = 1f;
+    }
+
     [Header("Outfit")]
+    [Tooltip("Color combinations they wear: each customer picks one (by Weight), then varies it a little (Outfit " +
+             "Variation). Empty: the Shirt / Pants Color below.")]
+    public List<Outfit> outfits = new();
     [Tooltip("The color of their \"Shirt\" (each one a little different, see Outfit Variation). Clear (alpha 0): " +
              "picked from this personality's name, so every personality gets its own.")]
     public Color shirtColor = Color.clear;
@@ -122,6 +136,21 @@ public class CustomerPersonality : ScriptableObject
     /// <summary>A shirt and pants color for one customer (host side; sent to everyone packed).</summary>
     public (Color shirt, Color pants) PickOutfit()
     {
+        if (outfits != null && outfits.Count > 0)
+        {
+            float total = 0f;
+            foreach (var o in outfits) if (o != null) total += Mathf.Max(0f, o.weight);
+            if (total > 0f)
+            {
+                float roll = UnityEngine.Random.value * total;
+                foreach (var o in outfits)
+                {
+                    if (o == null || o.weight <= 0f) continue;
+                    roll -= o.weight;
+                    if (roll <= 0f) return (Vary(o.shirt), Vary(o.pants));
+                }
+            }
+        }
         uint hash = 2166136261u; // the same every run (string.GetHashCode isn't always)
         foreach (char ch in Name) hash = unchecked((hash ^ ch) * 16777619u);
         float hue = (hash % 1000u) / 1000f;
