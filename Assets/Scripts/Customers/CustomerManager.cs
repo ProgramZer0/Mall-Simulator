@@ -655,6 +655,14 @@ public partial class CustomerManager : NetworkBehaviour
     /// <summary>Customers in the mall (host: thinking ones; others: drawn ones).</summary>
     public int Count => IsServer ? customers.Count : views.Count;
 
+    /// <summary>Host: is any customer standing inside this box (their feet)?</summary>
+    public bool AnyoneIn(Bounds b)
+    {
+        if (!IsServer) return false;
+        foreach (var c in customers) if (b.Contains(c.pos)) return true;
+        return false;
+    }
+
     /* ========================= LIFECYCLE ========================= */
 
     private void Awake()

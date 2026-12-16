@@ -73,6 +73,9 @@ public static class ProjectCheck
             Step("Clothing Sets", 0.7f);
             CheckClothing(personalities);
 
+            Step("Event decorations", 0.75f);
+            CheckDecorations();
+
             Step("Every ScriptableObject and prefab", 0.8f);
             CheckAssets(categories, palette);
         }
@@ -282,6 +285,38 @@ public static class ProjectCheck
 
     private static HashSet<string> Names(GameObject go) =>
         new(go.GetComponentsInChildren<Renderer>(true).Select(r => r.gameObject.name), StringComparer.OrdinalIgnoreCase);
+
+    /* ========================= EVENT DECORATIONS ========================= */
+
+    private static void CheckDecorations()
+    {
+        var decorations = Object.FindObjectsByType<EventDecoration>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        if (decorations.Length == 0) return;
+        var manager = Object.FindFirstObjectByType<MallEventManager>(FindObjectsInactive.Include);
+        var known = new HashSet<MallEventDef>();
+        if (manager != null)
+        {
+            var so = new SerializedObject(manager);
+            foreach (var name in new[] { "events", "seasons" })
+            {
+                var list = so.FindProperty(name);
+                for (int i = 0; list != null && i < list.arraySize; i++)
+                    if (list.GetArrayElementAtIndex(i).objectReferenceValue is MallEventDef e) known.Add(e);
+            }
+        }
+        else Add(Level.Warning, "There are event decorations but no MallEventManager in the open scene: they never show.");
+        foreach (var d in decorations)
+        {
+            if (d.events == null || !d.events.Any(e => e != null))
+                Add(Level.Warning, $"Event decoration '{d.name}' has no events: it never shows.", d);
+            else if (manager != null)
+                foreach (var e in d.events.Where(e => e != null && !known.Contains(e)))
+                    Add(Level.Warning, $"Event decoration '{d.name}' is for '{e.displayName}', which isn't in the MallEventManager's " +
+                                       "Events or Seasons: it never runs.", d);
+            if (d.GetComponentInParent<Unity.Netcode.NetworkObject>(true) != null)
+                Add(Level.Warning, $"Event decoration '{d.name}' is on (or under) a NetworkObject: keep decorations plain scene objects.", d);
+        }
+    }
 
     /* ========================= EVERY ASSET ========================= */
 

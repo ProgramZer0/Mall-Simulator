@@ -19,7 +19,7 @@ using UnityEngine;
 /// value (e.g. Order Cost -75 to +300 = never under a quarter or over 4x the catalog price). Stats with no
 /// entry aren't capped.
 /// </summary>
-public class MallEventManager : NetworkBehaviour
+public partial class MallEventManager : NetworkBehaviour
 {
     public struct ActiveEvent : INetworkSerializeByMemcpy, IEquatable<ActiveEvent>
     {
@@ -129,6 +129,7 @@ public class MallEventManager : NetworkBehaviour
         seasons.RemoveAll(x => x == null);
         foreach (var s in seasons)
             if (!events.Contains(s)) events.Add(s);
+        InitDecorations();
     }
 
     private void OnValidate() => MarketModifiers.Invalidate();
@@ -140,6 +141,7 @@ public class MallEventManager : NetworkBehaviour
         active.OnListChanged += OnActiveChanged;
         currentSeason.OnValueChanged += OnSeasonChanged;
         MarketModifiers.Invalidate();
+        DecorationsSpawned();
 
         if (IsServer)
         {
@@ -170,6 +172,7 @@ public class MallEventManager : NetworkBehaviour
     {
         active.OnListChanged -= OnActiveChanged;
         currentSeason.OnValueChanged -= OnSeasonChanged;
+        DecorationsDespawned();
         if (Instance == this) Instance = null;
         MarketModifiers.Invalidate();
         Changed?.Invoke();
@@ -389,6 +392,8 @@ public class MallEventManager : NetworkBehaviour
                     break;
             }
         }
+
+        ServerTickDecorations(now);
     }
 
     /* ========================= DEBUG ========================= */
