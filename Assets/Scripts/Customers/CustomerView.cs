@@ -211,6 +211,11 @@ public class CustomerView : MonoBehaviour
             list.Add((r, role));
         }
         if (have.Count == 0) return false;
+        // Clothing on the model that this set doesn't list (another personality's pieces): off too, or they'd
+        // be worn on top of what was picked.
+        var others = new System.Collections.Generic.List<GameObject>();
+        foreach (var r in renderers)
+            if (set.IndexOfMesh(r.gameObject.name) < 0 && IsAnyClothing(r.gameObject.name)) others.Add(r.gameObject);
 
         BodyPart covered = BodyPart.None;
         var worn = new System.Collections.Generic.HashSet<int>();
@@ -279,6 +284,7 @@ public class CustomerView : MonoBehaviour
             if (set.IndexOfMesh(r.gameObject.name) < 0 && r.gameObject.name.StartsWith("Shoe")) Tint(r, shoes);
 
         // The pieces not worn: gone (a model with every piece of clothing would carry them all for nothing).
+        foreach (var go in others) { go.SetActive(false); unused.Add(go); }
         foreach (var go in unused) if (go != null) Destroy(go);
 
         // Skin: one whole Body mesh (a male / female customer model): what's under the clothes worked out from the
@@ -314,6 +320,20 @@ public class CustomerView : MonoBehaviour
             foreach (var r in renderers)
                 if (r != null && set.IndexOfMesh(r.gameObject.name) < 0 && LooksLikeSkin(r.gameObject.name)) Tint(r, skin);
         return true;
+    }
+
+    /// <summary>Every clothing set customers can wear (set by CustomerManager): a mesh in any of them is clothing.</summary>
+    public static System.Collections.Generic.IReadOnlyList<ClothingSet> KnownSets;
+    private static readonly System.Collections.Generic.Dictionary<string, bool> clothingNames = new();
+
+    private static bool IsAnyClothing(string meshName)
+    {
+        if (KnownSets == null || string.IsNullOrEmpty(meshName)) return false;
+        if (clothingNames.TryGetValue(meshName, out bool known)) return known;
+        bool found = false;
+        foreach (var s in KnownSets) if (s != null && s.IndexOfMesh(meshName) >= 0) { found = true; break; }
+        clothingNames[meshName] = found;
+        return found;
     }
 
     private static bool LooksLikeSkin(string n) =>
