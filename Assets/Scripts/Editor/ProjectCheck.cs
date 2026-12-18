@@ -113,7 +113,9 @@ public static class ProjectCheck
                 set.Add(k);
             }
             if (def.showInShop && def.price <= 0) Add(Level.Warning, $"'{d.name}' is in the shop with a price of {def.price}.", d);
-            if (def.showInShop && def.worldNetworkPrefab == null) Add(Level.Warning, $"'{d.name}' is in the shop but has no World Network Prefab.", d);
+            // (World Network Prefab is filled in from the prefab's own NetworkObject when the catalog loads.)
+            if (def.showInShop && d.GetComponent<Unity.Netcode.NetworkObject>() == null)
+                Add(Level.Warning, $"'{d.name}' is in the shop but its prefab has no NetworkObject on its root: it can't be placed in the world.", d);
             if (palette != null && def.colors != null)
                 foreach (var c in def.colors)
                     if (!string.IsNullOrWhiteSpace(c) && !palette.Contains(c.Trim()))
