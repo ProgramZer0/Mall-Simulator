@@ -39,13 +39,15 @@ public static class SkinCoverBaker
             .Select(g => AssetDatabase.LoadAssetAtPath<ClothingSet>(AssetDatabase.GUIDToAssetPath(g)))
             .Where(s => s != null).OrderBy(s => AssetDatabase.GetAssetPath(s)).ToList();
 
-    /// <summary>Models with a whole Body mesh and at least one piece of clothing from a set on them.</summary>
+    /// <summary>Models (not .blend files) with a whole Body mesh and at least one piece of clothing from a set on them.</summary>
     public static List<string> BodyModels(List<ClothingSet> sets)
     {
         var result = new List<string>();
         foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { "Assets" }))
         {
             string path = AssetDatabase.GUIDToAssetPath(guid);
+            // .blend files are working copies (the exported FBX is what the game uses).
+            if (path.EndsWith(".blend", StringComparison.OrdinalIgnoreCase)) continue;
             var go = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (go == null) continue;
             var rs = go.GetComponentsInChildren<Renderer>(true);
@@ -265,7 +267,7 @@ public class SkinCoverBakeWatcher : AssetPostprocessor
         foreach (var p in imported)
         {
             string ext = Path.GetExtension(p).ToLowerInvariant();
-            if (ext == ".fbx" || ext == ".blend" || ext == ".obj") { model = true; break; }
+            if (ext == ".fbx" || ext == ".obj") { model = true; break; }
         }
         if (!model) return;
         var bake = AssetDatabase.LoadAssetAtPath<SkinCoverBake>(SkinCoverBaker.AssetPath);
