@@ -18,7 +18,7 @@ GameObject:
   - component: {fileID: -190182061647852500}
   - component: {fileID: -8789052739559315659}
   m_Layer: 3
-  m_Name: TV
+  m_Name: Flatscreen_Small_TV
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -110,7 +110,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   item:
     id: 97
-    displayName: TV
+    displayName: Flatscreen Small TV
     handVisualPrefab: {fileID: 0}
     worldNetworkPrefab: {fileID: 0}
     sizeClass: 2
@@ -139,7 +139,7 @@ MonoBehaviour:
     pickupClip: {fileID: 0}
     placeClip: {fileID: 0}
   keepName: 0
-  autoName: TV
+  autoName: Flatscreen Small TV
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
 --- !u!114 &3567242305842531188

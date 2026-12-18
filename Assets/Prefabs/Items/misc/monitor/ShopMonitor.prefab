@@ -261,7 +261,7 @@ MonoBehaviour:
     categories:
     - ShopItem
     - StaffItem
-    - TV
+    - TVs
     category: 
     price: 10
     sizes: 0
@@ -298,7 +298,7 @@ MonoBehaviour:
   mounting: 1
   editModeOnly: 1
   modelRotation: {x: 180, y: 180, z: 0}
-  startsOnWall: 0
+  startsOnWall: 1
   isStockCrate: 0
   shelfPrefabs: []
   hangPrefabs: []

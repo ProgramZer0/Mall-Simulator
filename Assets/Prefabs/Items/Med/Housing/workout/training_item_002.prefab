@@ -123,7 +123,7 @@ MonoBehaviour:
     - furniture
     - Workout
     - Sports
-    - DumbBells
+    - dumbBells
     category: 
     price: 180
     sizes: 0

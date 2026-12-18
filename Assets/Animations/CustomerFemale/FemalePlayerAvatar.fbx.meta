@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: ffca91104ae243440a3e5285697beaa6
+guid: 73b0c441e2d5bef409066e41607bf5af
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
@@ -229,41 +229,41 @@ ModelImporter:
         length: 0
         modified: 0
     skeleton:
-    - name: FemaleCustomerAvatar(Clone)
+    - name: FemalePlayerAvatar(Clone)
       parentName: 
       position: {x: 0, y: 0, z: 0}
       rotation: {x: 0, y: 0, z: 0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: Armature
-      parentName: FemaleCustomerAvatar(Clone)
-      position: {x: -0, y: 0, z: 0}
-      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
+      parentName: FemalePlayerAvatar(Clone)
+      position: {x: 0.08228095, y: -0.031073608, z: 0.04808021}
+      rotation: {x: -0.7120947, y: -0.045607086, z: 0.02679697, w: 0.7000879}
       scale: {x: 100, y: 100, z: 100}
     - name: Main
       parentName: Armature
-      position: {x: 0.00006150258, y: 0.00019393928, z: 0.009352113}
-      rotation: {x: 0.7071068, y: -0, z: -0, w: 0.7071068}
-      scale: {x: 1, y: 0.9999998, z: 0.9999998}
+      position: {x: 0.00018713041, y: 0.00019740521, z: 0.0093392255}
+      rotation: {x: 0.71209466, y: 0.045607086, z: -0.026796961, w: 0.70008796}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
     - name: LowerSpine
       parentName: Main
       position: {x: -0, y: 0.0018419933, z: 0}
-      rotation: {x: -0.10039532, y: 0.00019955332, z: 0.0058094114, w: 0.99493074}
-      scale: {x: 0.99999815, y: 1.0000001, z: 1}
+      rotation: {x: -0.10039532, y: 0.0001995489, z: 0.005809404, w: 0.9949307}
+      scale: {x: 0.9999982, y: 0.99999994, z: 1.0000062}
     - name: UpperSpine
       parentName: LowerSpine
       position: {x: 2.3574103e-11, y: 0.0028749679, z: -5.4037625e-11}
-      rotation: {x: 0.20715187, y: -0.00059069745, z: -0.02367855, w: 0.9780221}
-      scale: {x: 0.9999999, y: 1, z: 1}
+      rotation: {x: 0.20715192, y: -0.0005906897, z: -0.02367855, w: 0.978022}
+      scale: {x: 1.0000005, y: 0.99999875, z: 0.9999948}
     - name: Neck
       parentName: UpperSpine
       position: {x: -6.5665515e-11, y: 0.0009483666, z: -3.0191585e-10}
-      rotation: {x: -0.076588064, y: 0.0021272446, z: 0.017800715, w: 0.99690163}
-      scale: {x: 1.0000027, y: 0.99999803, z: 0.9999976}
+      rotation: {x: -0.07658808, y: 0.0021272425, z: 0.017800717, w: 0.99690163}
+      scale: {x: 1.0000026, y: 1.0000088, z: 0.9999918}
     - name: head
       parentName: Neck
       position: {x: -3.5023627e-12, y: 0.0012053973, z: -1.4790986e-11}
-      rotation: {x: 0.09522848, y: 0.0000000046566124, z: -0.000000022555465, w: 0.9954555}
-      scale: {x: 0.9999988, y: 0.9999992, z: 1.0000006}
+      rotation: {x: 0.09522834, y: -4.6566134e-10, z: -0.00000002331217, w: 0.99545544}
+      scale: {x: 0.9999979, y: 0.99998987, z: 1.0000056}
     - name: head_end
       parentName: head
       position: {x: -0, y: 0.0020719958, z: 0}
@@ -272,23 +272,23 @@ ModelImporter:
     - name: Sholder.l
       parentName: LowerSpine
       position: {x: -0.00091556157, y: 0.0024926635, z: 0.00071980787}
-      rotation: {x: -0.13834423, y: -0.03541581, z: 0.6217212, w: 0.77010995}
-      scale: {x: 1.0000005, y: 1.0000007, z: 1.0000002}
+      rotation: {x: -0.13834323, y: -0.035414796, z: 0.621722, w: 0.7701096}
+      scale: {x: 1.0000005, y: 1.0000023, z: 0.99999756}
     - name: Bicep.l
       parentName: Sholder.l
       position: {x: 4.2840836e-10, y: 0.001537017, z: -3.72529e-10}
-      rotation: {x: 0.1307609, y: -0.105018884, z: 0.12934946, w: 0.9773133}
-      scale: {x: 1.0000025, y: 1.0000179, z: 0.99999917}
+      rotation: {x: 0.13076004, y: -0.10501916, z: 0.12934892, w: 0.97731346}
+      scale: {x: 1.0000097, y: 1.0000275, z: 0.9999733}
     - name: Forearm.l
       parentName: Bicep.l
       position: {x: -0.0000000010803342, y: 0.0029624018, z: 1.4901161e-10}
-      rotation: {x: -0.005674301, y: -0.0011851562, z: 0.0024080933, w: 0.99998033}
-      scale: {x: 1.0000093, y: 1.0000098, z: 0.9999977}
+      rotation: {x: -0.0056744725, y: -0.0011853797, z: 0.002408477, w: 0.99998033}
+      scale: {x: 1.0000105, y: 1.000014, z: 0.9999995}
     - name: Hand.l
       parentName: Forearm.l
       position: {x: -7.0780515e-10, y: 0.0024748007, z: 1.4901161e-10}
-      rotation: {x: -0.080580436, y: 0.0030165312, z: 0.0694944, w: 0.994318}
-      scale: {x: 1.0000051, y: 1.0000236, z: 1.000002}
+      rotation: {x: -0.08058076, y: 0.0030164944, z: 0.069496244, w: 0.99431777}
+      scale: {x: 0.99998164, y: 1.0000082, z: 1.0000101}
     - name: Hand.l_end
       parentName: Hand.l
       position: {x: -0, y: 0.0005958078, z: 0}
@@ -297,23 +297,23 @@ ModelImporter:
     - name: Sholder.r
       parentName: LowerSpine
       position: {x: 0.00085125054, y: 0.0024721671, z: 0.00071844854}
-      rotation: {x: -0.1384026, y: 0.03761099, z: -0.630506, w: 0.76281875}
-      scale: {x: 1.0000015, y: 1.0000007, z: 1.0000014}
+      rotation: {x: -0.138402, y: 0.037610155, z: -0.6305062, w: 0.7628186}
+      scale: {x: 1.0000006, y: 1.0000029, z: 0.9999997}
     - name: Bicep.r
       parentName: Sholder.r
       position: {x: -2.7939676e-10, y: 0.0015370172, z: 4.4703483e-10}
-      rotation: {x: 0.13076131, y: 0.105018765, z: -0.12934954, w: 0.9773132}
-      scale: {x: 0.99999636, y: 1.0000117, z: 0.9999951}
+      rotation: {x: 0.13076065, y: 0.10501899, z: -0.12935011, w: 0.9773133}
+      scale: {x: 1.0000025, y: 1.0000193, z: 0.9999717}
     - name: Forearm.r
       parentName: Bicep.r
       position: {x: -0.0000000013783574, y: 0.0029624025, z: -1.4901161e-10}
-      rotation: {x: -0.005674636, y: 0.0011851783, z: -0.0024076784, w: 0.99998033}
-      scale: {x: 1.0000135, y: 1.0000069, z: 0.9999975}
+      rotation: {x: -0.005674549, y: 0.0011853875, z: -0.0024079515, w: 0.99998033}
+      scale: {x: 1.0000033, y: 1.0000104, z: 1.0000005}
     - name: Hand.r
       parentName: Forearm.r
       position: {x: 3.9115547e-10, y: 0.0024748016, z: -1.4901161e-10}
-      rotation: {x: 0.080580324, y: 0.003016601, z: 0.06949437, w: -0.99431795}
-      scale: {x: 0.999992, y: 1.0000097, z: 1.0000048}
+      rotation: {x: 0.08058058, y: 0.003016542, z: 0.069495365, w: -0.99431795}
+      scale: {x: 0.99998915, y: 1.0000159, z: 1.000008}
     - name: Hand.r_end
       parentName: Hand.r
       position: {x: -0, y: 0.0005958078, z: 0}
@@ -322,18 +322,18 @@ ModelImporter:
     - name: Femar.l
       parentName: Main
       position: {x: -0.0011060297, y: -0.000011872053, z: -0.000114826296}
-      rotation: {x: 0.72733486, y: -0.0929253, z: -0.679858, w: 0.0119186025}
-      scale: {x: 1.0000004, y: 1.0000141, z: 1.0000044}
+      rotation: {x: 0.7273348, y: -0.09292529, z: -0.679858, w: 0.011918539}
+      scale: {x: 1.0000027, y: 1.0000092, z: 1.0000008}
     - name: Tibia.l
       parentName: Femar.l
       position: {x: 3.7252902e-11, y: 0.0036245398, z: 9.6624715e-11}
-      rotation: {x: -0.015015816, y: -0.0046677245, z: -0.17703454, w: 0.984079}
-      scale: {x: 1.0000097, y: 1.0000114, z: 1.0000049}
+      rotation: {x: -0.015015829, y: -0.004667667, z: -0.17703442, w: 0.984079}
+      scale: {x: 0.9999958, y: 0.99999505, z: 0.9999971}
     - name: Foot.l
       parentName: Tibia.l
       position: {x: 3.7252902e-11, y: 0.00545347, z: -3.0267983e-11}
-      rotation: {x: -0.015477824, y: 0.032947175, z: -0.6799186, w: -0.73238355}
-      scale: {x: 1.0000049, y: 0.9999917, z: 0.99999845}
+      rotation: {x: -0.0154777765, y: 0.032947093, z: -0.6799186, w: -0.7323836}
+      scale: {x: 1.0000162, y: 1.0000073, z: 1.0000106}
     - name: Foot.l_end
       parentName: Foot.l
       position: {x: -0, y: 0.0016190769, z: 0}
@@ -342,140 +342,140 @@ ModelImporter:
     - name: Femar.r
       parentName: Main
       position: {x: 0.0009830245, y: -0.000011872053, z: -0.000114826296}
-      rotation: {x: 0.72733486, y: 0.0929253, z: 0.679858, w: 0.0119186025}
-      scale: {x: 1.0000004, y: 1.0000141, z: 1.0000044}
+      rotation: {x: 0.7273348, y: 0.09292529, z: 0.679858, w: 0.011918547}
+      scale: {x: 1.0000032, y: 1.0000095, z: 1.0000012}
     - name: Tibia.r
       parentName: Femar.r
       position: {x: -3.7252902e-11, y: 0.0036245398, z: 9.6624715e-11}
-      rotation: {x: -0.015015816, y: 0.0046677245, z: 0.17703454, w: 0.984079}
-      scale: {x: 1.0000097, y: 1.0000114, z: 1.0000049}
+      rotation: {x: -0.0150157865, y: 0.0046677603, z: 0.17703448, w: 0.984079}
+      scale: {x: 1.0000004, y: 0.9999986, z: 0.9999996}
     - name: Foot.r
       parentName: Tibia.r
       position: {x: -3.7252902e-11, y: 0.00545347, z: -3.0267983e-11}
-      rotation: {x: 0.015477824, y: 0.032947175, z: -0.6799186, w: 0.73238355}
-      scale: {x: 1.0000049, y: 0.9999917, z: 0.99999845}
+      rotation: {x: 0.01547784, y: 0.032946922, z: -0.6799187, w: 0.7323835}
+      scale: {x: 1.0000042, y: 0.99999523, z: 0.99999815}
     - name: Foot.r_end
       parentName: Foot.r
       position: {x: -0, y: 0.0016190769, z: 0}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: Body
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: ButtonDownShirt
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: CropTop
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: DressPuffSleeve
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: DressTemplate
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: FancyShirt
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: Hoodie
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: Jacket
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: LongShorts
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: LongSleeveShirt
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: LongSleeveShirtButtonDown
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: Pants
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: Shirt
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: Shoes
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: ShortShorts
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: SleevelessDressBacklessShort
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: SleevelessDressLong
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: SleevelessDressLongBackless
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: SleevelessDressShort
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: SleevelessShirt
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: SuperShorts
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: Tanktop
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: TankvNeck
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: VNeck
-      parentName: FemaleCustomerAvatar(Clone)
+      parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
