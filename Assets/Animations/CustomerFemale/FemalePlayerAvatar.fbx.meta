@@ -248,22 +248,22 @@ ModelImporter:
       parentName: Main
       position: {x: -0, y: 0.0018419933, z: 0}
       rotation: {x: -0.10039532, y: 0.0001995489, z: 0.005809404, w: 0.9949307}
-      scale: {x: 0.9999982, y: 0.99999994, z: 1.0000062}
+      scale: {x: 0.99999833, y: 0.99999994, z: 1.0000058}
     - name: UpperSpine
       parentName: LowerSpine
       position: {x: 2.3574103e-11, y: 0.0028749679, z: -5.4037625e-11}
       rotation: {x: 0.20715192, y: -0.0005906897, z: -0.02367855, w: 0.978022}
-      scale: {x: 1.0000005, y: 0.99999875, z: 0.9999948}
+      scale: {x: 1.0000005, y: 0.99999875, z: 0.9999951}
     - name: Neck
       parentName: UpperSpine
       position: {x: -6.5665515e-11, y: 0.0009483666, z: -3.0191585e-10}
       rotation: {x: -0.07658808, y: 0.0021272425, z: 0.017800717, w: 0.99690163}
-      scale: {x: 1.0000026, y: 1.0000088, z: 0.9999918}
+      scale: {x: 1.0000024, y: 1.0000081, z: 0.9999923}
     - name: head
       parentName: Neck
       position: {x: -3.5023627e-12, y: 0.0012053973, z: -1.4790986e-11}
       rotation: {x: 0.09522834, y: -4.6566134e-10, z: -0.00000002331217, w: 0.99545544}
-      scale: {x: 0.9999979, y: 0.99998987, z: 1.0000056}
+      scale: {x: 0.99999815, y: 0.9999907, z: 1.0000051}
     - name: head_end
       parentName: head
       position: {x: -0, y: 0.0020719958, z: 0}
@@ -272,23 +272,23 @@ ModelImporter:
     - name: Sholder.l
       parentName: LowerSpine
       position: {x: -0.00091556157, y: 0.0024926635, z: 0.00071980787}
-      rotation: {x: -0.13834323, y: -0.035414796, z: 0.621722, w: 0.7701096}
-      scale: {x: 1.0000005, y: 1.0000023, z: 0.99999756}
+      rotation: {x: -0.13834347, y: -0.035415012, z: 0.6217216, w: 0.7701098}
+      scale: {x: 1.0000005, y: 1.0000023, z: 0.9999975}
     - name: Bicep.l
       parentName: Sholder.l
       position: {x: 4.2840836e-10, y: 0.001537017, z: -3.72529e-10}
-      rotation: {x: 0.13076004, y: -0.10501916, z: 0.12934892, w: 0.97731346}
-      scale: {x: 1.0000097, y: 1.0000275, z: 0.9999733}
+      rotation: {x: 0.13076042, y: -0.105019085, z: 0.12934925, w: 0.9773134}
+      scale: {x: 1.0000092, y: 1.0000255, z: 0.9999755}
     - name: Forearm.l
       parentName: Bicep.l
       position: {x: -0.0000000010803342, y: 0.0029624018, z: 1.4901161e-10}
-      rotation: {x: -0.0056744725, y: -0.0011853797, z: 0.002408477, w: 0.99998033}
-      scale: {x: 1.0000105, y: 1.000014, z: 0.9999995}
+      rotation: {x: -0.005674578, y: -0.0011853351, z: 0.0024078886, w: 0.9999804}
+      scale: {x: 1.0000099, y: 1.0000135, z: 0.9999995}
     - name: Hand.l
       parentName: Forearm.l
       position: {x: -7.0780515e-10, y: 0.0024748007, z: 1.4901161e-10}
-      rotation: {x: -0.08058076, y: 0.0030164944, z: 0.069496244, w: 0.99431777}
-      scale: {x: 0.99998164, y: 1.0000082, z: 1.0000101}
+      rotation: {x: -0.0805808, y: 0.0030166022, z: 0.06949662, w: 0.9943178}
+      scale: {x: 0.99998343, y: 1.000007, z: 1.0000094}
     - name: Hand.l_end
       parentName: Hand.l
       position: {x: -0, y: 0.0005958078, z: 0}
@@ -297,23 +297,23 @@ ModelImporter:
     - name: Sholder.r
       parentName: LowerSpine
       position: {x: 0.00085125054, y: 0.0024721671, z: 0.00071844854}
-      rotation: {x: -0.138402, y: 0.037610155, z: -0.6305062, w: 0.7628186}
-      scale: {x: 1.0000006, y: 1.0000029, z: 0.9999997}
+      rotation: {x: -0.13840222, y: 0.0376103, z: -0.630506, w: 0.76281875}
+      scale: {x: 1.0000006, y: 1.0000027, z: 0.9999998}
     - name: Bicep.r
       parentName: Sholder.r
       position: {x: -2.7939676e-10, y: 0.0015370172, z: 4.4703483e-10}
-      rotation: {x: 0.13076065, y: 0.10501899, z: -0.12935011, w: 0.9773133}
-      scale: {x: 1.0000025, y: 1.0000193, z: 0.9999717}
+      rotation: {x: 0.1307608, y: 0.10501897, z: -0.1293507, w: 0.9773132}
+      scale: {x: 1.0000023, y: 1.0000175, z: 0.99997395}
     - name: Forearm.r
       parentName: Bicep.r
       position: {x: -0.0000000013783574, y: 0.0029624025, z: -1.4901161e-10}
-      rotation: {x: -0.005674549, y: 0.0011853875, z: -0.0024079515, w: 0.99998033}
-      scale: {x: 1.0000033, y: 1.0000104, z: 1.0000005}
+      rotation: {x: -0.0056745852, y: 0.0011853798, z: -0.0024076633, w: 0.99998033}
+      scale: {x: 1.0000035, y: 1.0000099, z: 1.0000004}
     - name: Hand.r
       parentName: Forearm.r
       position: {x: 3.9115547e-10, y: 0.0024748016, z: -1.4901161e-10}
-      rotation: {x: 0.08058058, y: 0.003016542, z: 0.069495365, w: -0.99431795}
-      scale: {x: 0.99998915, y: 1.0000159, z: 1.000008}
+      rotation: {x: 0.080580495, y: 0.0030166511, z: 0.06949505, w: -0.99431795}
+      scale: {x: 0.9999906, y: 1.0000143, z: 1.0000072}
     - name: Hand.r_end
       parentName: Hand.r
       position: {x: -0, y: 0.0005958078, z: 0}
@@ -323,17 +323,17 @@ ModelImporter:
       parentName: Main
       position: {x: -0.0011060297, y: -0.000011872053, z: -0.000114826296}
       rotation: {x: 0.7273348, y: -0.09292529, z: -0.679858, w: 0.011918539}
-      scale: {x: 1.0000027, y: 1.0000092, z: 1.0000008}
+      scale: {x: 1.0000026, y: 1.0000087, z: 1.0000008}
     - name: Tibia.l
       parentName: Femar.l
       position: {x: 3.7252902e-11, y: 0.0036245398, z: 9.6624715e-11}
       rotation: {x: -0.015015829, y: -0.004667667, z: -0.17703442, w: 0.984079}
-      scale: {x: 0.9999958, y: 0.99999505, z: 0.9999971}
+      scale: {x: 0.9999962, y: 0.99999547, z: 0.99999714}
     - name: Foot.l
       parentName: Tibia.l
       position: {x: 3.7252902e-11, y: 0.00545347, z: -3.0267983e-11}
       rotation: {x: -0.0154777765, y: 0.032947093, z: -0.6799186, w: -0.7323836}
-      scale: {x: 1.0000162, y: 1.0000073, z: 1.0000106}
+      scale: {x: 1.0000153, y: 1.0000069, z: 1.0000101}
     - name: Foot.l_end
       parentName: Foot.l
       position: {x: -0, y: 0.0016190769, z: 0}
@@ -343,17 +343,17 @@ ModelImporter:
       parentName: Main
       position: {x: 0.0009830245, y: -0.000011872053, z: -0.000114826296}
       rotation: {x: 0.7273348, y: 0.09292529, z: 0.679858, w: 0.011918547}
-      scale: {x: 1.0000032, y: 1.0000095, z: 1.0000012}
+      scale: {x: 1.0000031, y: 1.0000093, z: 1.0000011}
     - name: Tibia.r
       parentName: Femar.r
       position: {x: -3.7252902e-11, y: 0.0036245398, z: 9.6624715e-11}
       rotation: {x: -0.0150157865, y: 0.0046677603, z: 0.17703448, w: 0.984079}
-      scale: {x: 1.0000004, y: 0.9999986, z: 0.9999996}
+      scale: {x: 1.0000004, y: 0.99999857, z: 0.99999976}
     - name: Foot.r
       parentName: Tibia.r
       position: {x: -3.7252902e-11, y: 0.00545347, z: -3.0267983e-11}
       rotation: {x: 0.01547784, y: 0.032946922, z: -0.6799187, w: 0.7323835}
-      scale: {x: 1.0000042, y: 0.99999523, z: 0.99999815}
+      scale: {x: 1.0000038, y: 0.9999954, z: 0.9999981}
     - name: Foot.r_end
       parentName: Foot.r
       position: {x: -0, y: 0.0016190769, z: 0}
@@ -375,11 +375,6 @@ ModelImporter:
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 100, y: 100, z: 100}
     - name: DressPuffSleeve
-      parentName: FemalePlayerAvatar(Clone)
-      position: {x: -0, y: 0, z: 0}
-      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-      scale: {x: 100, y: 100, z: 100}
-    - name: DressTemplate
       parentName: FemalePlayerAvatar(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
