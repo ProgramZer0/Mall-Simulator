@@ -172,7 +172,7 @@ MonoBehaviour:
     nameHas: []
     startsOwned: 0
     covers: 0
-    customerWeight: 0.8
+    customerWeight: 0.05
     useItemMaterial: 1
     trimMeshes: []
     extraMeshes: []
@@ -189,7 +189,7 @@ MonoBehaviour:
     nameHas: []
     startsOwned: 0
     covers: 0
-    customerWeight: 0.8
+    customerWeight: 0.05
     useItemMaterial: 1
     trimMeshes: []
     extraMeshes: []

@@ -200,6 +200,56 @@ public class CustomerView : MonoBehaviour
     // The look's clothing from the Clothing Set: one piece per slot (of the ones this look has, by Customer
     // Weight), the rest off; colored by personality; the skin under it hidden (BodySkin). False: the look has
     // none of the set's meshes (dressed the old way).
+    /// <summary>
+    /// Which pieces of a set a customer wears (by piece number), from their pick (from their id: the same on every
+    /// machine). Have: the pieces on their model. One per slot by Customer Weight (hats by Customer Hat Chance); a
+    /// dress takes over the slots it covers.
+    /// </summary>
+    public static System.Collections.Generic.HashSet<int> PickWorn(ClothingSet set, uint pick, System.Collections.Generic.IEnumerable<int> have)
+    {
+        var keys = new System.Collections.Generic.List<int>(have);
+        var worn = new System.Collections.Generic.HashSet<int>();
+        int slots = System.Enum.GetValues(typeof(PlayerBody.Slot)).Length;
+        for (int slot = 0; slot < slots; slot++)
+        {
+            uint h = unchecked(pick * (uint)(slot * 2 + 1) + 0x9E3779B9u * (uint)slot);
+            h ^= h >> 15;
+            if ((PlayerBody.Slot)slot == PlayerBody.Slot.Hat && (h % 1000u) / 1000f >= set.customerHatChance) continue;
+            float total = 0f;
+            foreach (var g in keys)
+                if ((int)set.garments[g].slot == slot) total += Mathf.Max(0f, set.garments[g].customerWeight);
+            if (total <= 0f) continue;
+            float roll = ((h >> 10) % 10000u) / 10000f * total;
+            foreach (var g in keys)
+            {
+                var piece = set.garments[g];
+                if ((int)piece.slot != slot || piece.customerWeight <= 0f) continue;
+                roll -= piece.customerWeight;
+                if (roll > 0f) continue;
+                worn.Add(g);
+                break;
+            }
+        }
+        // A dress takes over its slots (Bottom, maybe Shoes): what was picked for them comes off.
+        foreach (int g in new System.Collections.Generic.List<int>(worn))
+            if (set.garments[g].takesSlots != null && set.garments[g].takesSlots.Length > 0)
+                worn.RemoveWhere(o => o != g && set.garments[g].Takes(set.garments[o].slot));
+        return worn;
+    }
+
+    /// <summary>The pieces of a set on a model (piece numbers), in the model's order, as DressFrom sees them.</summary>
+    public static System.Collections.Generic.List<int> PiecesOn(ClothingSet set, GameObject model)
+    {
+        var list = new System.Collections.Generic.List<int>();
+        if (set == null || model == null) return list;
+        foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+        {
+            int g = set.IndexOfMesh(r.gameObject.name, out _);
+            if (g >= 0 && !list.Contains(g)) list.Add(g);
+        }
+        return list;
+    }
+
     private bool DressFrom(ClothingSet set, uint pick, Renderer[] renderers, Color skin, bool clothes, Color shirt, Color pants, Color shoes)
     {
         var have = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<(Renderer r, PlayerBody.MeshRole role)>>();
@@ -217,34 +267,9 @@ public class CustomerView : MonoBehaviour
         foreach (var r in renderers)
             if (set.IndexOfMesh(r.gameObject.name) < 0 && IsAnyClothing(r.gameObject.name)) others.Add(r.gameObject);
 
-        BodyPart covered = BodyPart.None;
-        var worn = new System.Collections.Generic.HashSet<int>();
-        int slots = System.Enum.GetValues(typeof(PlayerBody.Slot)).Length;
-        for (int slot = 0; slot < slots; slot++)
-        {
-            uint h = unchecked(pick * (uint)(slot * 2 + 1) + 0x9E3779B9u * (uint)slot);
-            h ^= h >> 15;
-            if ((PlayerBody.Slot)slot == PlayerBody.Slot.Hat && (h % 1000u) / 1000f >= set.customerHatChance) continue;
-            float total = 0f;
-            foreach (var g in have.Keys)
-                if ((int)set.garments[g].slot == slot) total += Mathf.Max(0f, set.garments[g].customerWeight);
-            if (total <= 0f) continue;
-            float roll = ((h >> 10) % 10000u) / 10000f * total;
-            foreach (var g in have.Keys)
-            {
-                var piece = set.garments[g];
-                if ((int)piece.slot != slot || piece.customerWeight <= 0f) continue;
-                roll -= piece.customerWeight;
-                if (roll > 0f) continue;
-                worn.Add(g);
-                covered |= piece.covers;
-                break;
-            }
-        }
-        // A dress takes over its slots (Bottom, maybe Shoes): what was picked for them comes off.
-        foreach (int g in new System.Collections.Generic.List<int>(worn))
-            if (set.garments[g].takesSlots != null && set.garments[g].takesSlots.Length > 0)
-                worn.RemoveWhere(o => o != g && set.garments[g].Takes(set.garments[o].slot));
+        var worn = PickWorn(set, pick, have.Keys);
+        BodyPart covered = BodyPart.None; // (for an older look's skin parts)
+        foreach (int g in worn) covered |= set.garments[g].covers;
         var wornRenderers = new System.Collections.Generic.List<Renderer>();
         var inside = new System.Collections.Generic.HashSet<Renderer>();
         var unused = new System.Collections.Generic.List<GameObject>();

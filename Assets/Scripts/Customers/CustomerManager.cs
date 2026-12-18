@@ -323,7 +323,8 @@ public partial class CustomerManager : NetworkBehaviour
     [SerializeField] private bool drawPaths = true;
     [Tooltip("Scene view: a label over each customer (number, what they're doing, where they're going, path trouble).")]
     [SerializeField] private bool drawLabels = true;
-    [Tooltip("Host: spawns a customer at the entrance nearest the player.")]
+    [Tooltip("Host: spawns a customer at the entrance nearest the player. With Shift: a woman in a long dress (for testing " +
+             "how it looks).")]
     [SerializeField] private KeyCode spawnKey = KeyCode.F3;
 
     /* ========================= REACTIONS ========================= */
@@ -749,6 +750,7 @@ public partial class CustomerManager : NetworkBehaviour
     {
         TickViews();
         bool spawnPressed = (spawnKey != KeyCode.None) && Input.GetKeyDown(spawnKey);
+        bool longDressPressed = spawnPressed && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
         if (spawnPressed && UIState.IsMenuOpen)
         {
             Debug.Log($"[Customers] {spawnKey} ignored: a menu counts as open ({UIState.Describe()}).", this);
@@ -761,7 +763,7 @@ public partial class CustomerManager : NetworkBehaviour
         if (spawnPressed && IsSpawned && !IsServer)
         {
             var me = NetworkManager.LocalClient?.PlayerObject;
-            TestCustomerRpc(me != null ? me.transform.position : transform.position);
+            TestCustomerRpc(me != null ? me.transform.position : transform.position, longDressPressed);
         }
         if (!IsSpawned || !IsServer) return;
         var nav = CustomerNavMesh.Instance;
@@ -775,8 +777,9 @@ public partial class CustomerManager : NetworkBehaviour
         if (spawnPressed || testRequested)
         {
             testRequested = false;
-            SpawnTestCustomer(testAt ?? LocalPlayerPosition());
+            SpawnTestCustomer(testAt ?? LocalPlayerPosition(), longDressPressed || testLongDress);
             testAt = null;
+            testLongDress = false;
         }
         using (ArrivalsMarker.Auto()) UpdateArrivals();
 
@@ -964,7 +967,7 @@ public partial class CustomerManager : NetworkBehaviour
         return null;
     }
 
-    private bool testRequested;
+    private bool testRequested, testLongDress;
     private Vector3? testAt;
 
     private Vector3 LocalPlayerPosition()
@@ -981,16 +984,69 @@ public partial class CustomerManager : NetworkBehaviour
         if (!IsServer) Debug.LogWarning("[Customers] Only the host runs customers: use this on the host.", this);
     }
 
+    /// <summary>Test from the Inspector: a woman in a long dress (to check how it looks), at the nearest entrance.</summary>
+    [ContextMenu("Test: Spawn A Long Dress Customer")]
+    private void SpawnLongDressFromMenu()
+    {
+        testRequested = true;
+        testLongDress = true;
+        if (!IsServer) Debug.LogWarning("[Customers] Only the host runs customers: use this on the host.", this);
+    }
+
     [Rpc(SendTo.Server)]
-    private void TestCustomerRpc(Vector3 playerPosition)
+    private void TestCustomerRpc(Vector3 playerPosition, bool longDress)
     {
         testRequested = true;
         testAt = playerPosition;
+        testLongDress |= longDress;
+    }
+
+    // Test: a personality whose set has a long dress, and a customer number whose clothes (picked from it, the same
+    // on every machine) come out as one, on the female model. False and why if there's none.
+    private bool FindLongDress(out CustomerPersonality personality, out ushort id, out string why)
+    {
+        personality = null;
+        id = 0;
+        why = null;
+        if (femaleCustomer == null) { why = "no Female Customer model"; return false; }
+        var candidates = new List<CustomerPersonality>();
+        var settings = StoreAppealSettings.Instance;
+        if (settings != null) candidates.AddRange(settings.personalities);
+        candidates.AddRange(Resources.LoadAll<CustomerPersonality>("Customer Personalities"));
+        candidates.RemoveAll(p => p == null || p.clothing == null || p.bystander ||
+                                  !p.clothing.garments.Exists(g => g != null && g.customerWeight > 0f && IsLongDress(g.mesh)));
+        if (candidates.Count == 0) { why = "no personality's Clothing Set has a long dress (a piece with \"DressLong\" in its mesh name and a Customer Weight)"; return false; }
+        var p0 = candidates[Random.Range(0, candidates.Count)];
+        var pieces = CustomerView.PiecesOn(p0.clothing, femaleCustomer);
+        ushort tryId = nextId;
+        for (int n = 0; n < 60000; n++, tryId++)
+        {
+            if (tryId == 0 || byId.ContainsKey(tryId)) continue;
+            foreach (int g in CustomerView.PickWorn(p0.clothing, PickOf(tryId), pieces))
+                if (IsLongDress(p0.clothing.garments[g].mesh))
+                {
+                    personality = p0;
+                    id = tryId;
+                    return true;
+                }
+        }
+        why = $"'{p0.clothing.name}' never comes out as a long dress on the female model (is the dress mesh on it?)";
+        return false;
+    }
+
+    private static bool IsLongDress(string mesh) => mesh != null && mesh.IndexOf("DressLong", System.StringComparison.OrdinalIgnoreCase) >= 0;
+
+    // Which clothes a customer wears (from their number: the same on every machine).
+    private static uint PickOf(ushort id)
+    {
+        uint pick = unchecked((uint)id * 2246822519u + 374761393u);
+        pick ^= pick >> 16;
+        return pick;
     }
 
     // Test: a customer comes in at the entrance nearest a player. Standing in an open store, they head
     // straight for it and always go in. Says what happened either way.
-    private void SpawnTestCustomer(Vector3 at)
+    private void SpawnTestCustomer(Vector3 at, bool longDress = false)
     {
         RefreshEntrances(); // up to date for the message
         CustomerSpawnPoint best = null;
@@ -1008,7 +1064,19 @@ public partial class CustomerManager : NetworkBehaviour
         }
 
         var store = MallManager.Instance != null ? MallManager.Instance.GetPlotAt(at) : null;
-        var c = Spawn(best.transform.position, out string why, store);
+        Customer c;
+        string why;
+        if (longDress)
+        {
+            if (!UsesBodies || !FindLongDress(out var dressed, out ushort dressId, out why))
+            {
+                Debug.LogWarning($"[Customers] No long dress customer: {(UsesBodies ? why : "customers aren't dressed from Clothing Sets (no Male / Female Customer)")}.", this);
+                return;
+            }
+            c = Spawn(best.transform.position, out why, store, dressed, lookOverride: (byte)((SetNumber(dressed.clothing) << 1) | 1),
+                      idOverride: dressId);
+        }
+        else c = Spawn(best.transform.position, out why, store);
         if (c == null)
         {
             Debug.LogWarning($"[Customers] Test customer not spawned at '{best.name}': {why}", best);
@@ -1028,7 +1096,7 @@ public partial class CustomerManager : NetworkBehaviour
     // A new customer near a point (null and why if not). Visit: a store they head straight for and go into.
     private Customer Spawn(Vector3 near, out string why, StorePlot visit = null,
                            CustomerPersonality personality = null, bool pickGoal = true, bool child = false,
-                           byte? lookOverride = null)
+                           byte? lookOverride = null, ushort idOverride = 0)
     {
         why = null;
         var settings = StoreAppealSettings.Instance;
@@ -1047,10 +1115,15 @@ public partial class CustomerManager : NetworkBehaviour
             return null;
         }
 
-        while (byId.ContainsKey(nextId) || nextId == 0) nextId++;
+        ushort newId = idOverride;
+        if (newId == 0 || byId.ContainsKey(newId))
+        {
+            while (byId.ContainsKey(nextId) || nextId == 0) nextId++;
+            newId = nextId++;
+        }
         var c = new Customer
         {
-            id = nextId++,
+            id = newId,
             personality = personality,
             look = lookOverride ?? NewLook(personality), // (0x40 up: the delivery guy's)
             pos = hit.position,
@@ -3352,8 +3425,7 @@ public partial class CustomerManager : NetworkBehaviour
             uint s = unchecked((uint)id * 40503u + 0x9E3779B9u);
             s ^= s >> 15;
             Color shoes = shoeColors != null && shoeColors.Length > 0 ? shoeColors[s % (uint)shoeColors.Length] : Color.gray;
-            uint pick = unchecked((uint)id * 2246822519u + 374761393u); // which clothes (the same on every machine)
-            pick ^= pick >> 16;
+            uint pick = PickOf(id); // which clothes (the same on every machine)
             views[id].SetOutfit(skin, clothes, Unpack565(outfit >> 16), Unpack565(outfit & 0xFFFF), shoes, skinParts, wears, pick);
         }
         StrollerForNewView(id);
