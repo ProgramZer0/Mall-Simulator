@@ -1065,7 +1065,7 @@ public partial class CustomerManager : NetworkBehaviour
 
         var store = MallManager.Instance != null ? MallManager.Instance.GetPlotAt(at) : null;
         Customer c;
-        string why;
+        string why = null;
         if (longDress)
         {
             if (!UsesBodies || !FindLongDress(out var dressed, out ushort dressId, out why))
