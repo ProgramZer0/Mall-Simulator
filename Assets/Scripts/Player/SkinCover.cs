@@ -161,6 +161,13 @@ public static class SkinCover
         if (!UseBake) return;
         var bake = Resources.Load<SkinCoverBake>("SkinCoverBake");
         if (bake == null) return;
+        if (bake.version < SkinCoverBake.CurrentVersion)
+        {
+            // Made the older way (each piece from its own object): worked out here instead until it's baked again.
+            Debug.LogWarning("[SkinCover] The Skin Cover bake is out of date (made before clothing was worked out in the Body's " +
+                             "frame): not used. Tools → Mall Sim → Characters → Bake Skin Cover.", bake);
+            return;
+        }
         foreach (var e in bake.entries)
             if (e != null && e.skin != null && e.cloth != null)
                 bakedCover[(e.skin.GetInstanceID(), e.cloth.GetInstanceID(), e.inside)] = e;
