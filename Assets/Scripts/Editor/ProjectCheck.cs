@@ -64,6 +64,9 @@ public static class ProjectCheck
             var categories = CheckItems(items);
             var palette = PaletteNames();
 
+            Step("Licenses and franchises", 0.55f);
+            CheckLicenses(items, categories);
+
             Step("Personalities and groups", 0.6f);
             var personalities = LoadAll<CustomerPersonality>();
             var groups = LoadAll<CustomerGroupDef>();
@@ -142,6 +145,59 @@ public static class ProjectCheck
             }
         return cats;
     }
+
+    /* ========================= LICENSES AND FRANCHISES ========================= */
+
+    private static void CheckLicenses(List<ItemData> items, Dictionary<string, int> categories)
+    {
+        var defs = items.Where(d => d.item != null).ToList();
+        var licenses = LoadAll<LicenseDef>();
+        var franchises = LoadAll<FranchiseDef>();
+        var all = licenses.Select(l => (obj: (Object)l, kind: "License", name: l.displayName, id: l.id, cats: l.AllCategories.ToList(),
+                                        covers: (Func<ItemDef, bool>)l.Covers))
+            .Concat(franchises.Select(f => (obj: (Object)f, kind: "Franchise", name: f.displayName, id: f.id, cats: f.AllCategories.ToList(),
+                                            covers: (Func<ItemDef, bool>)f.Covers)))
+            .ToList();
+
+        foreach (var (obj, kind, name, _, cats, covers) in all)
+        {
+            if (cats.Count == 0) { Add(Level.Warning, $"{kind} '{name}' has no categories: it covers nothing.", obj); continue; }
+            var covered = defs.Where(d => covers(d.item)).ToList();
+            var inShop = covered.Where(d => d.item.showInShop).ToList();
+            if (covered.Count == 0) Add(Level.Warning, $"{kind} '{name}' ({string.Join(", ", cats)}) covers no items.", obj);
+            else if (inShop.Count == 0) Add(Level.Warning, $"{kind} '{name}' only covers items that aren't in the shop: {List(covered)}.", obj);
+            else Add(Level.Note, $"{kind} '{name}' ({string.Join(", ", cats)}) covers {inShop.Count} shop item(s): {List(inShop)}.", obj);
+
+            // A category spelled like another one that more items have ("HighTop" vs "High Tops").
+            foreach (var c in cats.Where(c => !string.IsNullOrWhiteSpace(c)))
+            {
+                categories.TryGetValue(c.Trim(), out int mine);
+                foreach (var other in categories.Keys)
+                {
+                    if (string.Equals(other, c.Trim(), StringComparison.OrdinalIgnoreCase) || !Similar(c, other)) continue;
+                    int theirs = categories[other];
+                    var whose = defs.Where(d => d.item.Categories.Any(x => string.Equals(x?.Trim(), c.Trim(), StringComparison.OrdinalIgnoreCase))).ToList();
+                    Add(Level.Warning, $"{kind} '{name}' has category '{c}', which {mine} item(s) have" +
+                                       (whose.Count > 0 ? $" ({List(whose)})" : "") + $", but '{other}' is on {theirs} item(s): is that the one you meant?", obj);
+                }
+            }
+        }
+
+        if (franchises.Count > 0)
+            foreach (var f in franchises)
+                foreach (var c in f.needsCategories.Where(c => !string.IsNullOrWhiteSpace(c)))
+                    if (!defs.Any(d => d.item.showInShop && d.item.HasCategory(c)))
+                        Add(Level.Warning, $"Franchise '{f.displayName}' needs '{c}' but no shop item has it: nobody can ever qualify.", f);
+
+        foreach (var g in licenses.GroupBy(l => l.id).Where(g => g.Count() > 1))
+            Add(Level.Error, $"{g.Count()} licenses share id {g.Key}: {string.Join(", ", g.Select(l => l.name))} (ids must be unique).", g.First());
+        foreach (var g in franchises.GroupBy(f => f.id).Where(g => g.Count() > 1))
+            Add(Level.Error, $"{g.Count()} franchises share id {g.Key}: {string.Join(", ", g.Select(f => f.name))} (ids must be unique).", g.First());
+    }
+
+    private static string List(List<ItemData> items) =>
+        string.Join(", ", items.Take(6).Select(d => string.IsNullOrWhiteSpace(d.item.displayName) ? d.name : d.item.displayName)) +
+        (items.Count > 6 ? $" and {items.Count - 6} more" : "");
 
     /* ========================= PERSONALITIES AND GROUPS ========================= */
 
