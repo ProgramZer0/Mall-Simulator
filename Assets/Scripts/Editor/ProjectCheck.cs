@@ -206,6 +206,8 @@ public static class ProjectCheck
         var settings = Object.FindFirstObjectByType<StoreAppealSettings>(FindObjectsInactive.Include);
         var inGroups = new HashSet<CustomerPersonality>(groups.SelectMany(g =>
             (g.personalities ?? new List<CustomerPersonality>()).Concat(g.childPersonalities ?? new List<CustomerPersonality>())).Where(p => p != null));
+        // Children (a group's Child Personalities) come with their parents: no money of their own is right.
+        var children = new HashSet<CustomerPersonality>(groups.SelectMany(g => g.childPersonalities ?? new List<CustomerPersonality>()).Where(p => p != null));
         if (settings == null) Add(Level.Note, "No StoreAppealSettings in the open scene: couldn't check which personalities come to the mall.");
         var byName = new Dictionary<string, List<CustomerPersonality>>(StringComparer.OrdinalIgnoreCase);
 
@@ -228,9 +230,9 @@ public static class ProjectCheck
             else if (p.outfits != null && p.outfits.Count > 0 && p.outfits.All(o => o == null || o.weight <= 0f))
                 Add(Level.Warning, $"Personality '{p.Name}': every Outfit has weight 0 (none is ever picked).", p);
             if (p.budgetDollars.x > p.budgetDollars.y) Add(Level.Warning, $"Personality '{p.Name}': Budget Dollars min is more than max.", p);
-            if (p.budgetDollars.y <= 0f && !p.bystander) Add(Level.Warning, $"Personality '{p.Name}' brings no money but isn't a bystander.", p);
+            if (p.budgetDollars.y <= 0f && !p.bystander && !children.Contains(p)) Add(Level.Warning, $"Personality '{p.Name}' brings no money but isn't a bystander.", p);
             if (p.wantItems.x > p.wantItems.y) Add(Level.Warning, $"Personality '{p.Name}': Want Items min is more than max.", p);
-            if ((p.likes == null || p.likes.Count == 0) && !p.bystander) Add(Level.Note, $"Personality '{p.Name}' likes nothing in particular.", p);
+            if ((p.likes == null || p.likes.Count == 0) && !p.bystander && !children.Contains(p)) Add(Level.Note, $"Personality '{p.Name}' likes nothing in particular.", p);
             if (p.colorTastes != null)
                 foreach (var g in p.colorTastes.Where(t => t != null && !string.IsNullOrEmpty(t.color))
                              .GroupBy(t => t.color, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
@@ -308,7 +310,7 @@ public static class ProjectCheck
             var names = new HashSet<string>(go.GetComponentsInChildren<Renderer>(true).Select(r => r.gameObject.name), StringComparer.OrdinalIgnoreCase);
             meshesOn[path] = names;
             foreach (var n in names)
-                if (!PlayerBody.IsSkinName(n) && !sets.Any(s => s.IndexOfMesh(n) >= 0))
+                if (!PlayerBody.IsSkinName(n) && !IgnoredModelMesh(n) && !sets.Any(s => s.IndexOfMesh(n) >= 0))
                     Add(Level.Warning, $"'{Path.GetFileName(path)}' has a mesh '{n}' that's in no Clothing Set: it's never switched off " +
                                        "(worn all the time, over everything). Add it to a set, or name it like Body/Head if it's skin.", go);
         }
@@ -340,6 +342,9 @@ public static class ProjectCheck
                 }
         }
     }
+
+    // Meshes on the body models that are only there for modeling (going away later): not flagged as worn by everyone.
+    private static bool IgnoredModelMesh(string name) => name.IndexOf("Template", StringComparison.OrdinalIgnoreCase) >= 0;
 
     private static HashSet<string> Names(GameObject go) =>
         new(go.GetComponentsInChildren<Renderer>(true).Select(r => r.gameObject.name), StringComparer.OrdinalIgnoreCase);
