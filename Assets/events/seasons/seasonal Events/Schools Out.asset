@@ -31,7 +31,13 @@ MonoBehaviour:
       everything: 0
       match: 1
       itemIds: 
-      categories: []
+      categories:
+      - Toys
+      - Kids
+      - Sports Shorts
+      - Tank Tops
+      - Flip-Flops
+      - Sodas
       nameContains:
       - School
       usePriceRange: 0
@@ -41,4 +47,10 @@ MonoBehaviour:
       useDeliveryRange: 0
       minDeliverySeconds: 0
       maxDeliverySeconds: 0
-    effects: []
+    effects:
+    - stat: 4
+      mode: 0
+      amount: 20
+    - stat: 5
+      mode: 0
+      amount: 20

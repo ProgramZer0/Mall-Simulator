@@ -28,6 +28,12 @@ MonoBehaviour:
       itemIds: 
       categories:
       - Fall
+      - Hoodies
+      - Jackets
+      - Long Sleeves
+      - Long Sleeve Button Downs
+      - Jeans
+      - High Tops
       nameContains:
       - Pumpkin
       - boots
@@ -53,6 +59,12 @@ MonoBehaviour:
       categories:
       - Summer
       - Swimwear
+      - Tank Tops
+      - Short Dresses
+      - Cargo Shorts
+      - Sports Shorts
+      - Flip-Flops
+      - Sandles
       nameContains:
       - Swim
       - Flipflops
