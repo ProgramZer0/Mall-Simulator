@@ -17,7 +17,7 @@ MonoBehaviour:
   description: Sell shoes.
   icon: {fileID: 0}
   categories: []
-  category: HighTop
+  category: High Tops
   price: 1200
   perMall: 2
   minLevel: 8
