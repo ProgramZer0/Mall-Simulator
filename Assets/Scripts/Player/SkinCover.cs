@@ -73,7 +73,7 @@ public static class SkinCover
         }
         if (!Readable(whole)) { SetMesh(skin, whole); return false; }
 
-        Matrix4x4 skinToRoot = root.worldToLocalMatrix * skin.transform.localToWorldMatrix;
+        Matrix4x4 skinToRoot = FrameOf(skin, root);
         var covered = new bool[TriangleCount(whole)];
         var ids = new List<int>();
         bool any = false;
@@ -213,7 +213,7 @@ public static class SkinCover
         if (bakedHems.TryGetValue(mesh.GetInstanceID(), out y)) return lowest[key] = y;
         if (!mesh.isReadable) return float.NegativeInfinity;
         var skin = SkinOn(root);
-        var m = ClothFrame(r, root, skin != null ? root.worldToLocalMatrix * skin.transform.localToWorldMatrix : root.worldToLocalMatrix * r.transform.localToWorldMatrix);
+        var m = ClothFrame(r, root, skin != null ? FrameOf(skin, root) : FrameOf(r, root));
         y = float.PositiveInfinity;
         foreach (var v in mesh.vertices) y = Mathf.Min(y, m.MultiplyPoint3x4(v).y);
         if (float.IsPositiveInfinity(y)) y = float.NegativeInfinity;
@@ -230,7 +230,49 @@ public static class SkinCover
     public static bool ClothInBodyFrame = true;
 
     private static Matrix4x4 ClothFrame(Renderer cloth, Transform root, Matrix4x4 skinToRoot) =>
-        ClothInBodyFrame || cloth == null ? skinToRoot : root.worldToLocalMatrix * cloth.transform.localToWorldMatrix;
+        ClothInBodyFrame || cloth == null ? skinToRoot : FrameOf(cloth, root);
+
+    // Each renderer's place on its model as it was made (before animating), by renderer.
+    private static readonly Dictionary<int, Matrix4x4> rest = new();
+
+    /// <summary>
+    /// Remember where each renderer on a model sits before it animates (call right after it's made). With Optimize Game
+    /// Objects, Unity moves each skinned mesh's object with its root bone once it animates, losing the model's own
+    /// turn (Blender's -90°): skin worked out from that read the body lying down, so a dress's inside and hem missed.
+    /// </summary>
+    public static void RememberRest(GameObject model)
+    {
+        if (model == null) return;
+        if (rest.Count > 4096) PruneRest();
+        foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+        {
+            var root = DesignWrap.BodyRootOf(r);
+            if (root != null) rest[r.GetInstanceID()] = root.worldToLocalMatrix * r.transform.localToWorldMatrix;
+        }
+    }
+
+    // Where a renderer sits on its model: as remembered before animating, else as it is now.
+    private static Matrix4x4 FrameOf(Renderer r, Transform root) =>
+        r != null && rest.TryGetValue(r.GetInstanceID(), out var m) ? m : root.worldToLocalMatrix * r.transform.localToWorldMatrix;
+
+    private static void PruneRest()
+    {
+        var alive = new HashSet<int>();
+        foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)) alive.Add(r.GetInstanceID());
+        var gone = new List<int>();
+        foreach (var id in rest.Keys) if (!alive.Contains(id)) gone.Add(id);
+        foreach (var id in gone) rest.Remove(id);
+    }
+
+    // Play mode without a domain reload keeps statics: start clean each time.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        ForgetBake();
+        rest.Clear();
+        skinOn.Clear();
+        own.Clear();
+    }
 
     // The Body (skin) renderer on a model, for its frame.
     private static readonly Dictionary<int, Renderer> skinOn = new();
