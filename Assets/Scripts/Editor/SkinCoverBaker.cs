@@ -136,14 +136,14 @@ public static class SkinCoverBaker
                         var skinMesh = MeshOf(skin);
                         var readSkin = Readable(skinMesh, copies);
                         var root = DesignWrap.BodyRootOf(skin);
-                        var skinToRoot = root.worldToLocalMatrix * skin.transform.localToWorldMatrix;
+                        var skinToRoot = SkinCover.RestFrame(skin, root); // (as modeled: the same as at runtime)
                         int triangles = TriangleCount(skinMesh);
                         foreach (var (cloth, inside) in cloths)
                         {
                             var clothMesh = MeshOf(cloth);
                             var readCloth = Readable(clothMesh, copies);
                             // In the Body's frame (as SkinCover does at runtime: clothing is modeled where the Body is).
-                            var clothToRoot = SkinCover.ClothInBodyFrame ? skinToRoot : root.worldToLocalMatrix * cloth.transform.localToWorldMatrix;
+                            var clothToRoot = SkinCover.ClothInBodyFrame ? skinToRoot : SkinCover.RestFrame(cloth, root);
                             for (int pass = 0; pass < (inside ? 2 : 1); pass++)
                             {
                                 var covered = SkinCover.Compute(readSkin, skinToRoot, readCloth, clothToRoot, pass == 1);
@@ -164,8 +164,7 @@ public static class SkinCoverBaker
                         var clothMesh = MeshOf(cloth);
                         if (bake.hems.Any(h => h.cloth == clothMesh)) continue;
                         var root = DesignWrap.BodyRootOf(cloth);
-                        var frame = SkinCover.ClothInBodyFrame && bodySkin != null ? bodySkin.transform : cloth.transform;
-                        var mtx = root.worldToLocalMatrix * frame.localToWorldMatrix;
+                        var mtx = SkinCover.RestFrame(SkinCover.ClothInBodyFrame && bodySkin != null ? bodySkin : cloth, root);
                         float y = float.PositiveInfinity;
                         foreach (var v in Readable(clothMesh, copies).vertices) y = Mathf.Min(y, mtx.MultiplyPoint3x4(v).y);
                         if (!float.IsPositiveInfinity(y)) bake.hems.Add(new SkinCoverBake.Hem { cloth = clothMesh, lowest = y });
@@ -207,8 +206,7 @@ public static class SkinCoverBaker
             return problems;
         }
         if (bake.version < SkinCoverBake.CurrentVersion)
-            problems.Add("The Skin Cover bake was made the older way (each piece from its own object, which can sit apart from the Body " +
-                         "with Optimize Game Objects: long dresses missed the legs): bake again.");
+            problems.Add("The Skin Cover bake was made an older way (before skin was worked out from each model as modeled, from its Avatar): bake again.");
         else if (bake.entries.Exists(e => e != null && e.points != 4))
             problems.Add("The Skin Cover bake is in the older format (whole triangles only, so a waist half under a shirt and half " +
                          "under shorts stays): bake again.");
