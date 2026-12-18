@@ -20,7 +20,9 @@ public class SkinCoverBake : ScriptableObject
         public bool inside;
         [Tooltip("The skin mesh's triangle count when baked (a different count: the model changed, not used).")]
         public int triangles;
-        [Tooltip("Covered triangles, 32 to an int.")]
+        [Tooltip("Points per triangle in Bits: 4 (its middle and corners, 8 triangles to an int); 0 or 1: an older " +
+                 "bake, one bit a triangle (32 to an int).")]
+        public int points;
         public int[] bits;
     }
 
@@ -52,6 +54,29 @@ public class SkinCoverBake : ScriptableObject
         for (int t = 0; t < count && (t >> 5) < bits.Length; t++)
             result[t] = (bits[t >> 5] & (1 << (t & 31))) != 0;
         return result;
+    }
+
+    /// <summary>Each triangle's covered points (bits 0-3, SkinCover.AllPoints = all of them).</summary>
+    public static byte[] UnpackPoints(Entry e, int count)
+    {
+        var result = new byte[count];
+        if (e.bits == null) return result;
+        if (e.points == 4)
+        {
+            for (int t = 0; t < count && (t >> 3) < e.bits.Length; t++)
+                result[t] = (byte)((e.bits[t >> 3] >> ((t & 7) * 4)) & 15);
+            return result;
+        }
+        var old = Unpack(e.bits, count);
+        for (int t = 0; t < count; t++) result[t] = old[t] ? SkinCover.AllPoints : (byte)0;
+        return result;
+    }
+
+    public static int[] PackPoints(byte[] points)
+    {
+        var bits = new int[(points.Length + 7) >> 3];
+        for (int t = 0; t < points.Length; t++) bits[t >> 3] |= (points[t] & 15) << ((t & 7) * 4);
+        return bits;
     }
 
     public static int[] Pack(bool[] covered)

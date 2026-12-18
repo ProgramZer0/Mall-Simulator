@@ -98,7 +98,7 @@ public class Escalator : MonoBehaviour
             width = width,
             bidirectional = false, // one way only
             costModifier = -1f,
-            area = 0,
+            area = CustomerNavMesh.EscalatorArea, // (its own area: a stroller's path leaves it out)
             agentTypeID = NavMesh.GetSettingsByID(0).agentTypeID,
         });
     }

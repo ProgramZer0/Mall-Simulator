@@ -137,6 +137,11 @@ public partial class CustomerManager : NetworkBehaviour
              "(seconds, random between) before walking on.")]
     [SerializeField] private Vector2 lingerSeconds = new(5f, 25f);
 
+    [Header("Escalators")]
+    [Tooltip("Customers get on an escalator only once the one ahead of them is this far up it (meters), so riders " +
+             "are spaced out. Customers pushing a stroller (and their group) never ride escalators.")]
+    [SerializeField, Min(0f)] private float escalatorGap = 1.2f;
+
     [Header("Shopping")]
     [Tooltip("How many things for sale a customer looks over when deciding what to go and see next.")]
     [SerializeField] private int browseSamples = 60;
@@ -1150,7 +1155,7 @@ public partial class CustomerManager : NetworkBehaviour
             to = steps.LinkEnd;
         if (!NavMesh.SamplePosition(to, out var hit, 2f, CustomerNavMesh.CustomerMask))
             problem = $"no walkable floor within 2 m of {to:F1}";
-        else if (!NavMesh.CalculatePath(from, hit.position, CustomerNavMesh.CustomerMask, path) ||
+        else if (!NavMesh.CalculatePath(from, hit.position, NoEscalators(c) ? CustomerNavMesh.NoEscalatorMask : CustomerNavMesh.CustomerMask, path) ||
                  path.status == NavMeshPathStatus.PathInvalid || path.corners.Length == 0)
             problem = $"no path from {from:F1} to {hit.position:F1}";
         // Partial: the place can't be reached (behind a wall or a shut door); the path only gets as near
@@ -1160,6 +1165,15 @@ public partial class CustomerManager : NetworkBehaviour
             problem = $"{hit.position:F1} can't be reached from {from:F1} (gets within " +
                       $"{FlatDistance(path.corners[path.corners.Length - 1], hit.position):0.0} m)";
 
+        if (problem != null && NoEscalators(c))
+        {
+            // Pushing a stroller, the place is on another floor: not a failure (they don't ride escalators), just
+            // somewhere else to go.
+            c.pathProblem = problem;
+            c.arrived = true;
+            Log(c, $"can't get there without an escalator (stroller): {problem}");
+            return false;
+        }
         if (problem != null)
         {
             c.pathProblem = problem;
@@ -1195,6 +1209,15 @@ public partial class CustomerManager : NetworkBehaviour
         // Getting on an escalator (this stretch of the path is its one-way link): stand and ride it.
         if (c.corner > 0 && Escalator.TryRide(c.corners[c.corner - 1], c.corners[c.corner], out var escalator))
         {
+            // The one ahead not far enough up yet: wait at the foot.
+            if (escalator != null && lastRider.TryGetValue(escalator, out var ahead) && ahead != c && ahead.rideOn == escalator &&
+                byId.TryGetValue(ahead.id, out var still) && still == ahead &&
+                FlatDistance(ahead.pos, c.corners[c.corner - 1]) < escalatorGap)
+            {
+                c.stuckSince = Time.time; // (waiting their turn isn't being stuck)
+                return;
+            }
+            if (escalator != null) lastRider[escalator] = c;
             c.rideOn = escalator;
             c.rideStart = c.corners[c.corner - 1];
             c.rideEnd = c.corners[c.corner];
@@ -1322,6 +1345,8 @@ public partial class CustomerManager : NetworkBehaviour
             else c.stuckRepaths = tries; // (PathTo resets the timer, not the count)
         }
     }
+
+    private readonly Dictionary<Escalator, Customer> lastRider = new(); // each escalator: the last to get on
 
     // Standing on an escalator, carried from its start to its end.
     private void Ride(Customer c, float dt)

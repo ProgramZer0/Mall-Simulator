@@ -49,12 +49,21 @@ public class CustomerNavMesh : MonoBehaviour
     [Tooltip("The same for locked doors (and the doors of stores nobody owns). Find My Dock only goes through " +
              "these when your team can unlock them. 3 or higher, not either of the others.")]
     [Range(3, 31)] [SerializeField] private int lockedArea = 5;
+    [Tooltip("The navigation area escalator links are in (so customers pushing a stroller can find a way without " +
+             "them). 3 or higher, not any of the others.")]
+    [Range(3, 31)] [SerializeField] private int escalatorArea = 6;
 
     /// <summary>The navigation area staff-only doorways are marked with.</summary>
     public static int StaffArea { get; private set; } = 4;
 
     /// <summary>The navigation area locked doorways are marked with.</summary>
     public static int LockedArea { get; private set; } = 5;
+
+    /// <summary>The navigation area escalator links are in.</summary>
+    public static int EscalatorArea { get; private set; } = 6;
+
+    /// <summary>Where a customer may walk without riding an escalator (pushing a stroller).</summary>
+    public static int NoEscalatorMask => CustomerMask & ~(1 << EscalatorArea);
 
     /// <summary>Everywhere a customer may walk (not through staff-only or locked doorways).</summary>
     public static int CustomerMask => NavMesh.AllAreas & ~(1 << StaffArea) & ~(1 << LockedArea);
@@ -166,6 +175,9 @@ public class CustomerNavMesh : MonoBehaviour
         // (Three different areas, even if they were set the same.)
         StaffArea = Unused(staffArea, avoidArea, -1);
         LockedArea = Unused(lockedArea, avoidArea, StaffArea);
+        EscalatorArea = escalatorArea;
+        for (int i = 0; i < 29 && (EscalatorArea == avoidArea || EscalatorArea == StaffArea || EscalatorArea == LockedArea); i++)
+            EscalatorArea = 3 + (escalatorArea - 3 + i + 1) % 29;
         NavMesh.SetAreaCost(avoidArea, avoidCost);
         settings = NavMesh.GetSettingsByID(0);
         settings.agentRadius = agentRadius;
