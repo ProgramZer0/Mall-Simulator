@@ -310,7 +310,7 @@ public static class ProjectCheck
             var names = new HashSet<string>(go.GetComponentsInChildren<Renderer>(true).Select(r => r.gameObject.name), StringComparer.OrdinalIgnoreCase);
             meshesOn[path] = names;
             foreach (var n in names)
-                if (!PlayerBody.IsSkinName(n) && !sets.Any(s => s.IndexOfMesh(n) >= 0))
+                if (!PlayerBody.IsSkinName(n) && !IgnoredModelMesh(n) && !sets.Any(s => s.IndexOfMesh(n) >= 0))
                     Add(Level.Warning, $"'{Path.GetFileName(path)}' has a mesh '{n}' that's in no Clothing Set: it's never switched off " +
                                        "(worn all the time, over everything). Add it to a set, or name it like Body/Head if it's skin.", go);
         }
@@ -342,6 +342,9 @@ public static class ProjectCheck
                 }
         }
     }
+
+    // Meshes on the body models that are only there for modeling (going away later): not flagged as worn by everyone.
+    private static bool IgnoredModelMesh(string name) => name.IndexOf("Template", StringComparison.OrdinalIgnoreCase) >= 0;
 
     private static HashSet<string> Names(GameObject go) =>
         new(go.GetComponentsInChildren<Renderer>(true).Select(r => r.gameObject.name), StringComparer.OrdinalIgnoreCase);
