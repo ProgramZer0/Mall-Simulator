@@ -142,7 +142,8 @@ public static class SkinCoverBaker
                         {
                             var clothMesh = MeshOf(cloth);
                             var readCloth = Readable(clothMesh, copies);
-                            var clothToRoot = root.worldToLocalMatrix * cloth.transform.localToWorldMatrix;
+                            // In the Body's frame (as SkinCover does at runtime: clothing is modeled where the Body is).
+                            var clothToRoot = SkinCover.ClothInBodyFrame ? skinToRoot : root.worldToLocalMatrix * cloth.transform.localToWorldMatrix;
                             for (int pass = 0; pass < (inside ? 2 : 1); pass++)
                             {
                                 var covered = SkinCover.Compute(readSkin, skinToRoot, readCloth, clothToRoot, pass == 1);
@@ -156,12 +157,15 @@ public static class SkinCoverBaker
                             }
                         }
                     }
+                    var bodySkin = skins.FirstOrDefault(r => r.gameObject.name.IndexOf("Body", StringComparison.OrdinalIgnoreCase) >= 0) ??
+                                   skins.FirstOrDefault();
                     foreach (var (cloth, _) in cloths)
                     {
                         var clothMesh = MeshOf(cloth);
                         if (bake.hems.Any(h => h.cloth == clothMesh)) continue;
                         var root = DesignWrap.BodyRootOf(cloth);
-                        var mtx = root.worldToLocalMatrix * cloth.transform.localToWorldMatrix;
+                        var frame = SkinCover.ClothInBodyFrame && bodySkin != null ? bodySkin.transform : cloth.transform;
+                        var mtx = root.worldToLocalMatrix * frame.localToWorldMatrix;
                         float y = float.PositiveInfinity;
                         foreach (var v in Readable(clothMesh, copies).vertices) y = Mathf.Min(y, mtx.MultiplyPoint3x4(v).y);
                         if (!float.IsPositiveInfinity(y)) bake.hems.Add(new SkinCoverBake.Hem { cloth = clothMesh, lowest = y });
@@ -173,6 +177,7 @@ public static class SkinCoverBaker
             }
             bake.sources.Add(new SkinCoverBake.Source { path = SetsSource, hash = SetsHash(sets) });
             bake.bakedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+            bake.version = SkinCoverBake.CurrentVersion;
         }
         finally
         {
@@ -201,7 +206,10 @@ public static class SkinCoverBaker
             if (models.Count > 0) problems.Add("No Skin Cover bake yet: Tools → Mall Sim → Characters → Bake Skin Cover (skin is worked out at runtime until then).");
             return problems;
         }
-        if (bake.entries.Exists(e => e != null && e.points != 4))
+        if (bake.version < SkinCoverBake.CurrentVersion)
+            problems.Add("The Skin Cover bake was made the older way (each piece from its own object, which can sit apart from the Body " +
+                         "with Optimize Game Objects: long dresses missed the legs): bake again.");
+        else if (bake.entries.Exists(e => e != null && e.points != 4))
             problems.Add("The Skin Cover bake is in the older format (whole triangles only, so a waist half under a shirt and half " +
                          "under shorts stays): bake again.");
         foreach (var src in bake.sources)

@@ -93,7 +93,7 @@ public static class SkinCover
                     else
                     {
                         if (!Readable(cloth)) { log?.Append($" {r.name}: not baked and not readable;"); continue; }
-                        under = Work(whole, skinToRoot, cloth, root.worldToLocalMatrix * r.transform.localToWorldMatrix, isInside);
+                        under = Work(whole, skinToRoot, cloth, ClothFrame(r, root, skinToRoot), isInside);
                     }
                     coverage[key] = under;
                 }
@@ -205,11 +205,43 @@ public static class SkinCover
         LoadBake();
         if (bakedHems.TryGetValue(mesh.GetInstanceID(), out y)) return lowest[key] = y;
         if (!mesh.isReadable) return float.NegativeInfinity;
-        var m = root.worldToLocalMatrix * r.transform.localToWorldMatrix;
+        var skin = SkinOn(root);
+        var m = ClothFrame(r, root, skin != null ? root.worldToLocalMatrix * skin.transform.localToWorldMatrix : root.worldToLocalMatrix * r.transform.localToWorldMatrix);
         y = float.PositiveInfinity;
         foreach (var v in mesh.vertices) y = Mathf.Min(y, m.MultiplyPoint3x4(v).y);
         if (float.IsPositiveInfinity(y)) y = float.NegativeInfinity;
         return lowest[key] = y;
+    }
+
+    /// <summary>
+    /// Clothing on a body model is modeled in the same place as its Body (one FBX, every mesh with the same transform),
+    /// so it's worked out in the Body's frame, not from where each piece's object is right now. (With Optimize Game
+    /// Objects, Unity moves each skinned mesh's object with its root bone while animating, so their transforms drift
+    /// apart from the Body's: a long dress worked out from its own transform missed the legs.) Off: each piece's own
+    /// transform, as before.
+    /// </summary>
+    public static bool ClothInBodyFrame = true;
+
+    private static Matrix4x4 ClothFrame(Renderer cloth, Transform root, Matrix4x4 skinToRoot) =>
+        ClothInBodyFrame || cloth == null ? skinToRoot : root.worldToLocalMatrix * cloth.transform.localToWorldMatrix;
+
+    // The Body (skin) renderer on a model, for its frame.
+    private static readonly Dictionary<int, Renderer> skinOn = new();
+    private static Renderer SkinOn(Transform root)
+    {
+        if (root == null) return null;
+        int id = root.GetInstanceID();
+        if (skinOn.TryGetValue(id, out var found) && found != null) return found;
+        if (skinOn.Count > 256) skinOn.Clear();
+        Renderer any = null;
+        foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+        {
+            if (!PlayerBody.IsSkinName(r.gameObject.name)) continue;
+            if (r.gameObject.name.IndexOf("Body", System.StringComparison.OrdinalIgnoreCase) >= 0) { any = r; break; }
+            any ??= r;
+        }
+        skinOn[id] = any;
+        return any;
     }
 
     private static readonly Dictionary<int, int[][]> neighbours = new(); // skin mesh → each triangle's neighbours (by corner)
