@@ -164,8 +164,8 @@ public static class SkinCover
         if (bake.version < SkinCoverBake.CurrentVersion)
         {
             // Made the older way (each piece from its own object): worked out here instead until it's baked again.
-            Debug.LogWarning("[SkinCover] The Skin Cover bake is out of date (made before clothing was worked out in the Body's " +
-                             "frame): not used. Tools → Mall Sim → Characters → Bake Skin Cover.", bake);
+            Debug.LogWarning("[SkinCover] The Skin Cover bake is out of date (made an older way): not used. Tools → Mall Sim → " +
+                             "Characters → Bake Skin Cover.", bake);
             return;
         }
         foreach (var e in bake.entries)
@@ -236,9 +236,11 @@ public static class SkinCover
     private static readonly Dictionary<int, Matrix4x4> rest = new();
 
     /// <summary>
-    /// Remember where each renderer on a model sits before it animates (call right after it's made). With Optimize Game
-    /// Objects, Unity moves each skinned mesh's object with its root bone once it animates, losing the model's own
-    /// turn (Blender's -90°): skin worked out from that read the body lying down, so a dress's inside and hem missed.
+    /// Remember where each renderer sits on its model as modeled (call right after the model is made). With Optimize
+    /// Game Objects, Unity puts each skinned mesh's object at its root bone (the hips), losing the model's own turn
+    /// (Blender's -90° and ×100), and moves it as it animates: skin worked out from that read the body lying down, so
+    /// a dress's inside and hem missed. The humanoid Avatar keeps every object's place as imported, so it's taken from
+    /// there; without one, from where the object is now.
     /// </summary>
     public static void RememberRest(GameObject model)
     {
@@ -247,13 +249,43 @@ public static class SkinCover
         foreach (var r in model.GetComponentsInChildren<Renderer>(true))
         {
             var root = DesignWrap.BodyRootOf(r);
-            if (root != null) rest[r.GetInstanceID()] = root.worldToLocalMatrix * r.transform.localToWorldMatrix;
+            if (root != null) rest[r.GetInstanceID()] = AsImported(r.transform, root);
         }
     }
 
-    // Where a renderer sits on its model: as remembered before animating, else as it is now.
-    private static Matrix4x4 FrameOf(Renderer r, Transform root) =>
-        r != null && rest.TryGetValue(r.GetInstanceID(), out var m) ? m : root.worldToLocalMatrix * r.transform.localToWorldMatrix;
+    /// <summary>Where a renderer sits on its model (its model's space), as modeled: for the editor bake too.</summary>
+    public static Matrix4x4 RestFrame(Renderer r, Transform root) =>
+        r != null && rest.TryGetValue(r.GetInstanceID(), out var m) ? m : AsImported(r.transform, root);
+
+    // Avatar → (object name → its place as imported).
+    private static readonly Dictionary<int, Dictionary<string, SkeletonBone>> imported = new();
+
+    // An object's place in its model's space as imported (from the root's humanoid Avatar), else as it is now.
+    private static Matrix4x4 AsImported(Transform t, Transform root)
+    {
+        var now = root.worldToLocalMatrix * t.localToWorldMatrix;
+        var animator = root.GetComponent<Animator>();
+        var avatar = animator != null ? animator.avatar : null;
+        if (avatar == null || !avatar.isValid || !avatar.isHuman) return now;
+        if (!imported.TryGetValue(avatar.GetInstanceID(), out var bones))
+        {
+            bones = new Dictionary<string, SkeletonBone>();
+            foreach (var b in avatar.humanDescription.skeleton)
+                if (!string.IsNullOrEmpty(b.name)) bones[b.name] = b;
+            imported[avatar.GetInstanceID()] = bones;
+        }
+        // Compose from it up to the root (the root's own entry is the model itself: left out).
+        var m = Matrix4x4.identity;
+        for (var x = t; x != null && x != root; x = x.parent)
+        {
+            if (!bones.TryGetValue(x.name, out var b)) return now; // not in the Avatar (added later): as it is
+            m = Matrix4x4.TRS(b.position, b.rotation, b.scale) * m;
+        }
+        return m;
+    }
+
+    // Where a renderer sits on its model: as remembered (as modeled), else as modeled from the Avatar, else as it is.
+    private static Matrix4x4 FrameOf(Renderer r, Transform root) => RestFrame(r, root);
 
     private static void PruneRest()
     {
@@ -270,6 +302,7 @@ public static class SkinCover
     {
         ForgetBake();
         rest.Clear();
+        imported.Clear();
         skinOn.Clear();
         own.Clear();
     }
