@@ -32,7 +32,12 @@ MonoBehaviour:
       match: 1
       itemIds: 
       categories:
-      - test
+      - Sodas
+      - Tank Tops
+      - Sports Shorts
+      - Flip-Flops
+      - Sandles
+      - Short Dresses
       nameContains:
       - Ice
       usePriceRange: 0

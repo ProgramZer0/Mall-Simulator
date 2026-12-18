@@ -31,7 +31,10 @@ MonoBehaviour:
       everything: 0
       match: 1
       itemIds: 
-      categories: []
+      categories:
+      - Makeups
+      - LipSticks
+      - Snacks
       nameContains:
       - costume
       usePriceRange: 0

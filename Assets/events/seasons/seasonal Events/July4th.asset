@@ -31,7 +31,11 @@ MonoBehaviour:
       everything: 0
       match: 1
       itemIds: 
-      categories: []
+      categories:
+      - Sodas
+      - Snacks
+      - Food Drinks
+      - Tank Tops
       nameContains:
       - Patriot
       usePriceRange: 0

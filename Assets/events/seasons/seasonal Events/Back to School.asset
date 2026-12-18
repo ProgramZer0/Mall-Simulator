@@ -32,7 +32,13 @@ MonoBehaviour:
       everything: 0
       match: 1
       itemIds: 
-      categories: []
+      categories:
+      - Bags
+      - books
+      - Jeans
+      - T-Shirts
+      - Hoodies
+      - High Tops
       nameContains:
       - Backpack
       usePriceRange: 0

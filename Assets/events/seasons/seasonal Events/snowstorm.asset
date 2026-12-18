@@ -31,7 +31,12 @@ MonoBehaviour:
       everything: 0
       match: 1
       itemIds: 
-      categories: []
+      categories:
+      - Jackets
+      - Hoodies
+      - Long Sleeves
+      - Snacks
+      - Food Drinks
       nameContains:
       - coats
       usePriceRange: 0

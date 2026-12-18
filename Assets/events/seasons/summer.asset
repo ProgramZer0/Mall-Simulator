@@ -29,6 +29,13 @@ MonoBehaviour:
       categories:
       - Summer
       - Swimwear
+      - Tank Tops
+      - Short Dresses
+      - Cargo Shorts
+      - Sports Shorts
+      - Flip-Flops
+      - Sandles
+      - Sodas
       nameContains:
       - Swim
       - Flipflops
@@ -55,6 +62,9 @@ MonoBehaviour:
       itemIds: 
       categories:
       - Winter
+      - Hoodies
+      - Jackets
+      - Long Sleeves
       nameContains:
       - Coat
       - gloves

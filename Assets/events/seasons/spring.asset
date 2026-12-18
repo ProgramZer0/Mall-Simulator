@@ -30,6 +30,10 @@ MonoBehaviour:
       - Farm
       - Gardening
       - spring
+      - T-Shirts
+      - Button Downs
+      - Low Cuts
+      - Perfume
       nameContains:
       - Flowers
       usePriceRange: 0
@@ -53,6 +57,9 @@ MonoBehaviour:
       itemIds: 
       categories:
       - Winter
+      - Hoodies
+      - Jackets
+      - Long Sleeves
       nameContains:
       - Coat
       - Winter

@@ -31,7 +31,9 @@ MonoBehaviour:
       everything: 0
       match: 1
       itemIds: 
-      categories: []
+      categories:
+      - Toys
+      - Kids
       nameContains:
       - toy
       usePriceRange: 0
