@@ -28,6 +28,7 @@ public class CustomerView : MonoBehaviour
         if (look != null)
         {
             go = Instantiate(look, position, Quaternion.Euler(0f, yaw, 0f), parent);
+            SkinCover.RememberRest(go); // (before it animates: where its meshes sit on it, for hiding the skin under clothes)
             if (!Mathf.Approximately(scale, 1f)) go.transform.localScale *= scale; // a child
         }
         else
