@@ -46,6 +46,11 @@ public class SkinCoverBake : ScriptableObject
     [Tooltip("The models and Clothing Sets baked from, and their import hashes then (to tell when it's out of date).")]
     public List<Source> sources = new();
     public string bakedAt;
+    [Tooltip("How it was baked (2: clothing in the Body's frame). Older: bake again.")]
+    public int version;
+
+    /// <summary>The way bakes are made now.</summary>
+    public const int CurrentVersion = 2;
 
     public static bool[] Unpack(int[] bits, int count)
     {
