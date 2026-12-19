@@ -671,7 +671,7 @@ MonoBehaviour:
     m_ColorSpace: -1
     m_NumColorKeys: 6
     m_NumAlphaKeys: 2
-  logSkin: 0
+  logSkin: 1
   skinEdgeRings: 1
 --- !u!1 &7920827406789152242
 GameObject:

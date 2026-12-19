@@ -247,7 +247,7 @@ GameObject:
   - component: {fileID: 5569744157652878400}
   - component: {fileID: 7647760434473780207}
   m_Layer: 9
-  m_Name: Cart+
+  m_Name: MediumCart
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -283,7 +283,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 2017679217
+  GlobalObjectIdHash: 190942468
   InScenePlacedSourceGlobalObjectIdHash: 3760913404
   DeferredDespawnTick: 0
   Ownership: 1
@@ -390,12 +390,15 @@ MonoBehaviour:
   pushDistance: 1.1
   followStrength: 50
   turnStrength: 30
-  maxSpeed: 60
+  maxSpeed: 20
   maxTurnSpeed: 360
   extraGravity: 15
   playerSlack: 0.3
   breakDistance: 1.5
   grabRange: 1.6
+  towAfterSeconds: 180
+  towFine: 100
+  homeRadius: 3
 --- !u!114 &5569744157652878400
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -442,6 +445,9 @@ MonoBehaviour:
   - renderer: {fileID: 8518497194740763206}
     materialIndex: 0
   zoneName: 
+  coverTexture: 0
+  useOriginalColor: 0
+  originalColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!1 &6550152973711632455
 GameObject:
   m_ObjectHideFlags: 0
