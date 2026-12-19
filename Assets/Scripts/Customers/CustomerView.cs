@@ -53,6 +53,12 @@ public class CustomerView : MonoBehaviour
         view.targetYaw = yaw;
         view.shown = position + Vector3.up * lift;
         view.animator = go.GetComponentInChildren<Animator>();
+        if (view.animator != null && view.animator.isHuman)
+        {
+            // Hands on the stroller's handle while pushing one (IK, on the Animator's own object).
+            var hands = view.animator.gameObject.AddComponent<HandsOnHandle>();
+            hands.Source = view.StrollerGrips;
+        }
         if (view.animator != null)
         {
             view.animator.cullingMode = AnimatorCullingMode.CullCompletely;
@@ -151,6 +157,23 @@ public class CustomerView : MonoBehaviour
     }
 
     private GameObject pushed;
+    private Transform pushHandle, pushLeft, pushRight;
+    private static readonly System.Collections.Generic.HashSet<string> warnedNoHandle = new();
+
+    /// <summary>How far apart a customer's hands hold a stroller's Handle (meters; set by CustomerMallLife).</summary>
+    public static float StrollerGripSpread = 0.35f;
+
+    /// <summary>Where the hands go on the stroller being pushed (null: none, or no Handle on it).</summary>
+    public HandsOnHandle.Grip? StrollerGrips()
+    {
+        if (pushed == null) return null;
+        if (pushHandle == null && (pushLeft == null || pushRight == null)) return null;
+        var g = pushHandle != null ? HandsOnHandle.Grip.Around(pushHandle, StrollerGripSpread)
+                                   : new HandsOnHandle.Grip { forward = transform.forward, up = Vector3.up };
+        if (pushLeft != null) g.left = pushLeft.position;
+        if (pushRight != null) g.right = pushRight.position;
+        return g;
+    }
     private bool plain; // a stand-in capsule (no look): keeps its own color
 
     private static MaterialPropertyBlock tint;
@@ -382,7 +405,15 @@ public class CustomerView : MonoBehaviour
     {
         if (pushed != null) Destroy(pushed);
         pushed = model;
+        pushHandle = pushLeft = pushRight = null;
         if (model == null) return;
+        pushHandle = FindChild(model.transform, "Handle");
+        pushLeft = FindChild(model.transform, "LeftGrip");
+        pushRight = FindChild(model.transform, "RightGrip");
+        if (pushHandle == null && (pushLeft == null || pushRight == null) && warnedNoHandle.Add(model.name))
+            Debug.LogWarning($"[CustomerView] The stroller '{model.name}' has no child called \"Handle\" (an empty at the middle " +
+                             "of its handlebar, blue arrow pointing into the stroller, red arrow to the right): hands aren't put on " +
+                             "it. Or add \"LeftGrip\" and \"RightGrip\".", model);
         SetLayer(model);
         foreach (var c in model.GetComponentsInChildren<Collider>(true)) Destroy(c);
         foreach (var b in model.GetComponentsInChildren<Rigidbody>(true)) Destroy(b);

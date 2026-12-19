@@ -26,6 +26,9 @@ public partial class CustomerManager
     [Tooltip("Turns the stroller (degrees) if it comes out the wrong way round: it's kept level and facing the way " +
              "the parent faces, then turned by this. E.g. (0, 180, 0), or (0, 90, 0).")]
     [SerializeField] private Vector3 strollerTurn = Vector3.zero;
+    [Tooltip("How far apart a customer's hands hold the stroller's handle (meters), either side of a child called " +
+             "\"Handle\" on the Stroller Prefab (or put \"LeftGrip\" / \"RightGrip\" children on it).")]
+    [SerializeField, Min(0f)] private float strollerGripSpread = 0.35f;
 
 
     [Tooltip("A group at a bench without a seat for each of them: those who can't sit go off for this long " +
@@ -525,6 +528,7 @@ public partial class CustomerManager
     {
         if (on) strollers.Add(id); else strollers.Remove(id);
         if (!views.TryGetValue(id, out var v) || v == null) return;
+        CustomerView.StrollerGripSpread = strollerGripSpread;
         v.SetPush(on && strollerPrefab != null ? Instantiate(strollerPrefab) : null, strollerTurn);
     }
 

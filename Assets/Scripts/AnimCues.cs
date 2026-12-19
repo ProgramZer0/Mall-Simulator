@@ -120,6 +120,17 @@ public class AnimCues : MonoBehaviour
             animator.gameObject.AddComponent<HeadLookIK>().Set(this);
         if (bodyTurn && controller != null && animator != null && !animator.TryGetComponent<BodyTurn>(out _))
             animator.gameObject.AddComponent<BodyTurn>().Set(this);
+        // Hands on the cart's handle while pushing one (IK, on the Animator's own object).
+        if (inventory != null && animator != null && animator.isHuman && !animator.TryGetComponent<HandsOnHandle>(out _))
+        {
+            var hands = animator.gameObject.AddComponent<HandsOnHandle>();
+            hands.Source = () =>
+            {
+                if (inventory == null || !inventory.IsSpawned) return null;
+                var cart = CartNet.GetPushedBy(inventory.OwnerClientId);
+                return cart != null && cart.TryGrips(out var g) ? g : null;
+            };
+        }
         states = new bool[Enum.GetValues(typeof(AnimCue)).Length];
         Map();
         lastPos = transform.position;
