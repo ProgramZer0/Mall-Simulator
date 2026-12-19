@@ -322,7 +322,7 @@ public class CustomerView : MonoBehaviour
             {
                 int g = set.IndexOfMesh(r.gameObject.name, out var role);
                 if (g >= 0 && role == PlayerBody.MeshRole.Main && set.garments[g].hidesSkinBelow)
-                    hem = Mathf.Max(hem, SkinCover.LowestPoint(r, DesignWrap.BodyRootOf(r)));
+                    hem = Mathf.Max(hem, PlayerBody.HemOf(set.garments[g], SkinCover.LowestPoint(r, DesignWrap.BodyRootOf(r))));
             }
             foreach (var r in renderers)
             {

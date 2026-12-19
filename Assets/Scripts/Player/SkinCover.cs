@@ -229,6 +229,12 @@ public static class SkinCover
     /// </summary>
     public static bool ClothInBodyFrame = true;
 
+    /// <summary>
+    /// Under a piece that hides the skin below it and takes the Shoes slot (a floor-length dress), skin up to this
+    /// height (meters, from the model's feet) is hidden too: the feet stay under the dress when walking.
+    /// </summary>
+    public static float FeetHeight = 0.15f;
+
     private static Matrix4x4 ClothFrame(Renderer cloth, Transform root, Matrix4x4 skinToRoot) =>
         ClothInBodyFrame || cloth == null ? skinToRoot : FrameOf(cloth, root);
 

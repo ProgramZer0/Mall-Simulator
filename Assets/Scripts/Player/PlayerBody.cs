@@ -853,10 +853,17 @@ public class PlayerBody : NetworkBehaviour
         {
             int p = PieceOfRenderer(list, r, root, out var role);
             if (p < 0 || role != MeshRole.Main || !list[p].hidesSkinBelow) continue;
-            hem = Mathf.Max(hem, SkinCover.LowestPoint(r, root));
+            hem = Mathf.Max(hem, HemOf(list[p], SkinCover.LowestPoint(r, root)));
         }
         return hem;
     }
+
+    /// <summary>
+    /// How high skin is hidden under a piece that hides the skin below it: its lowest point; at least the feet
+    /// (SkinCover.FeetHeight) when it takes the Shoes slot too (a floor-length dress: the feet are under it).
+    /// </summary>
+    public static float HemOf(Piece piece, float lowest) =>
+        piece != null && piece.Takes(Slot.Shoes) ? Mathf.Max(lowest, SkinCover.FeetHeight) : lowest;
 
     private static readonly List<Renderer> wornScratch = new();
     private static readonly HashSet<Renderer> insideScratch = new();
