@@ -39,6 +39,12 @@ public class CartNet : NetworkBehaviour
              "(the way you push). Grabbing puts you there, facing that way, and you must be within Grab Range of it. " +
              "Empty = grab from wherever you stand (the cart keeps the angle it was grabbed at).")]
     [SerializeField] private Transform handle;
+    [Tooltip("With a Handle: how far apart the hands hold it (meters), either side of the Handle's middle along its red " +
+             "arrow. Or set Left Grip / Right Grip.")]
+    [SerializeField, Min(0f)] private float gripSpread = 0.45f;
+    [Tooltip("Optional: exactly where each hand goes (empty children on the handle bar). Empty: Grip Spread either side of " +
+             "the Handle.")]
+    [SerializeField] private Transform leftGrip, rightGrip;
     [Tooltip("With a Handle: how far in front of the player's middle the handle is, in meters.")]
     [SerializeField] private float handleReach = 0.45f;
     [Tooltip("Without a Handle: how far in front of the pusher the cart's middle sits, in meters.")]
@@ -341,6 +347,17 @@ public class CartNet : NetworkBehaviour
     }
 
     /// <summary>The cart this player is pushing, or null.</summary>
+    /// <summary>Where a pusher's hands go on the handle (false: no Handle to hold).</summary>
+    public bool TryGrips(out HandsOnHandle.Grip grip)
+    {
+        grip = default;
+        if (handle == null) return false;
+        grip = HandsOnHandle.Grip.Around(handle, gripSpread);
+        if (leftGrip != null) grip.left = leftGrip.position;
+        if (rightGrip != null) grip.right = rightGrip.position;
+        return true;
+    }
+
     public static CartNet GetPushedBy(ulong clientId)
     {
         foreach (var cart in All)

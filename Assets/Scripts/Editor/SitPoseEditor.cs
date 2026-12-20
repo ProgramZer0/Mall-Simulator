@@ -6,7 +6,7 @@ using UnityEditor.Animations;
 using UnityEngine;
 
 /// <summary>
-/// Tools → Mall Sim → Animations → Sit Pose Editor.
+/// Tools → Mall Sim → Animations → Pose Editor (sit, push).
 /// Fixes a humanoid sit clip (thighs not level, leaning back, sinking into the seat) without leaving Unity:
 /// pick the clip and a customer in the scene, move the sliders while it previews, then Save. The fix is baked
 /// into a copy (Assets/Animations/Edited/&lt;folder&gt; &lt;clip&gt; Fixed.anim), so it costs nothing at runtime.
@@ -46,6 +46,17 @@ public class SitPoseEditor : EditorWindow
             "RootT.y"),
         new("Seat Forward / Back", 0.3f, "RootT.z. Moves the whole body forward or back on the seat (meters, roughly).",
             "RootT.z"),
+        // Upper body (pushing, holding): with hand IK on a handle, these mostly change the arms' shape on the way there.
+        new("Arms Up / Down", 0.6f, "Arm Down-Up. Raises or lowers both upper arms at the shoulder.",
+            "Left Arm Down-Up", "Right Arm Down-Up"),
+        new("Arms Forward / Back", 0.6f, "Arm Front-Back. Swings both upper arms forward or back.",
+            "Left Arm Front-Back", "Right Arm Front-Back"),
+        new("Elbows Bend", 0.6f, "Forearm Stretch. Bends or straightens both elbows.",
+            "Left Forearm Stretch", "Right Forearm Stretch"),
+        new("Shoulders Up / Down", 0.6f, "Shoulder Down-Up. Shrugs or drops both shoulders.",
+            "Left Shoulder Down-Up", "Right Shoulder Down-Up"),
+        new("Head Down / Up", 0.6f, "Head Nod Down-Up (and Neck). Tips the head and neck.",
+            "Head Nod Down-Up", "Neck Nod Down-Up"),
     };
 
     [SerializeField] private AnimationClip source;
@@ -59,16 +70,17 @@ public class SitPoseEditor : EditorWindow
     private readonly Dictionary<string, Vector2> ranges = new(); // clip's min/max of each muscle row
     private Vector2 scroll;
 
-    [MenuItem("Tools/Mall Sim/Animations/Sit Pose Editor", priority = 0)]
-    private static void Open() => GetWindow<SitPoseEditor>("Sit Pose").minSize = new Vector2(360, 420);
+    [MenuItem("Tools/Mall Sim/Animations/Pose Editor (sit, push)", priority = 0)]
+    private static void Open() => GetWindow<SitPoseEditor>("Pose Editor").minSize = new Vector2(360, 520);
 
     private void OnDisable() => StopPreview();
 
     private void OnGUI()
     {
         scroll = EditorGUILayout.BeginScrollView(scroll);
-        EditorGUILayout.HelpBox("Pick the ORIGINAL sit clip (the one in the FBX) and a customer in the scene, then Preview " +
-            "and move the sliders. Save bakes it into a Fixed copy.", MessageType.None);
+        EditorGUILayout.HelpBox("Pick the ORIGINAL clip (the one in the FBX: a sit, the push...) and a character in the scene, " +
+            "then Preview and move the sliders. Save bakes it into a Fixed copy. (Pushing: the hands go onto the handle by " +
+            "themselves; fix the lean, shoulders and head here.)", MessageType.None);
 
         EditorGUI.BeginChangeCheck();
         var newSource = (AnimationClip)EditorGUILayout.ObjectField("Clip", source, typeof(AnimationClip), false);
