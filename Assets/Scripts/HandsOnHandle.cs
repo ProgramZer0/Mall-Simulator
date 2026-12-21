@@ -38,13 +38,41 @@ public class HandsOnHandle : MonoBehaviour
     private Grip last;
     private bool warned;
 
+    private int pushLayer = -2;
+    private int[] pushBools;
+    private float layerWeight;
+
     private void Awake() => animator = GetComponent<Animator>();
+
+    // The "Push" layer (arms only: Tools → Mall Sim → Animations → Push With Arms Only), faded in while any Push… bool
+    // is on, out when none is (weight 0 otherwise, so it can't touch the arms when not pushing).
+    private void LateUpdateLayer()
+    {
+        if (animator == null || animator.runtimeAnimatorController == null) return;
+        if (pushLayer == -2)
+        {
+            pushLayer = animator.GetLayerIndex("Push");
+            var list = new System.Collections.Generic.List<int>();
+            foreach (var p in animator.parameters)
+                if (p.type == AnimatorControllerParameterType.Bool && p.name.IndexOf("Push", StringComparison.OrdinalIgnoreCase) >= 0)
+                    list.Add(p.nameHash);
+            pushBools = list.ToArray();
+        }
+        if (pushLayer < 0) return;
+        bool pushing = false;
+        foreach (int h in pushBools) if (animator.GetBool(h)) { pushing = true; break; }
+        float target = pushing ? 1f : 0f;
+        if (Mathf.Approximately(layerWeight, target) && Mathf.Approximately(animator.GetLayerWeight(pushLayer), target)) return;
+        layerWeight = Mathf.MoveTowards(layerWeight, target, Time.deltaTime * blendSpeed);
+        animator.SetLayerWeight(pushLayer, layerWeight);
+    }
 
     private float pushingSince = -1f;
     private bool ikSeen;
 
     private void Update()
     {
+        LateUpdateLayer();
         // Pushing a while with no IK callback ever: IK Pass isn't ticked on the layer. Say so once.
         if (warned || ikSeen || Source == null) return;
         if (!Source().HasValue) { pushingSince = -1f; return; }
