@@ -386,6 +386,9 @@ MonoBehaviour:
   homeSpot: {fileID: 0}
   loadArea: {fileID: 6710828330772945556}
   handle: {fileID: 4559673929791244499}
+  gripSpread: 0.45
+  leftGrip: {fileID: 0}
+  rightGrip: {fileID: 0}
   handleReach: 0.27
   pushDistance: 1.1
   followStrength: 50
@@ -473,7 +476,7 @@ Transform:
   m_GameObject: {fileID: 6550152973711632455}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.83, y: 1.841, z: -2.962}
+  m_LocalPosition: {x: 0, y: 1.527, z: -1.607}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
