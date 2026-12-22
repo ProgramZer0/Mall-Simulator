@@ -120,17 +120,7 @@ public class AnimCues : MonoBehaviour
             animator.gameObject.AddComponent<HeadLookIK>().Set(this);
         if (bodyTurn && controller != null && animator != null && !animator.TryGetComponent<BodyTurn>(out _))
             animator.gameObject.AddComponent<BodyTurn>().Set(this);
-        // Hands on the cart's handle while pushing one (IK, on the Animator's own object).
-        if (inventory != null && animator != null && animator.isHuman && !animator.TryGetComponent<HandsOnHandle>(out _))
-        {
-            var hands = animator.gameObject.AddComponent<HandsOnHandle>();
-            hands.Source = () =>
-            {
-                if (inventory == null || !inventory.IsSpawned) return null;
-                var cart = CartNet.GetPushedBy(inventory.OwnerClientId);
-                return cart != null && cart.TryGrips(out var g) ? g : null;
-            };
-        }
+        AddHands();
         states = new bool[Enum.GetValues(typeof(AnimCue)).Length];
         Map();
         lastPos = transform.position;
@@ -182,6 +172,19 @@ public class AnimCues : MonoBehaviour
     /// Drive another Animator (the player switched body): its parameters mapped, head look and body turn added to
     /// it, and every state that's on (Bools) set on it too.
     /// </summary>
+    // Hands on the cart's handle while pushing one (IK, on the Animator's own object): on every body's Animator.
+    private void AddHands()
+    {
+        if (inventory == null || animator == null || !animator.isHuman || animator.TryGetComponent<HandsOnHandle>(out _)) return;
+        var hands = animator.gameObject.AddComponent<HandsOnHandle>();
+        hands.Source = () =>
+        {
+            if (inventory == null || !inventory.IsSpawned) return null;
+            var cart = CartNet.GetPushedBy(inventory.OwnerClientId);
+            return cart != null && cart.TryGrips(out var g) ? g : null;
+        };
+    }
+
     public void UseAnimator(Animator a)
     {
         if (a == null || a == animator) return;
@@ -190,6 +193,7 @@ public class AnimCues : MonoBehaviour
             animator.gameObject.AddComponent<HeadLookIK>().Set(this);
         if (bodyTurn && controller != null && !animator.TryGetComponent<BodyTurn>(out _))
             animator.gameObject.AddComponent<BodyTurn>().Set(this);
+        AddHands();
         Map();
         lastYaw = animator.transform.eulerAngles.y;
         if (states == null) return;
