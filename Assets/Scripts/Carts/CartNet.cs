@@ -35,18 +35,28 @@ public class CartNet : NetworkBehaviour
     [SerializeField] private BoxCollider loadArea;
 
     [Header("Pushing")]
-    [Tooltip("Where the player holds the cart: an empty child at the handle, its blue arrow pointing INTO the cart " +
+    [Tooltip("Optional with Left Grip + Right Grip (their middle is the handle then). Where the player holds the cart: an " +
+             "empty child at the handle, its blue arrow pointing INTO the cart " +
              "(the way you push). Grabbing puts you there, facing that way, and you must be within Grab Range of it. " +
              "Empty = grab from wherever you stand (the cart keeps the angle it was grabbed at).")]
     [SerializeField] private Transform handle;
     [Tooltip("With a Handle: how far apart the hands hold it (meters), either side of the Handle's middle along its red " +
              "arrow. Or set Left Grip / Right Grip.")]
     [SerializeField, Min(0f)] private float gripSpread = 0.45f;
-    [Tooltip("Optional: exactly where each hand goes (empty children on the handle bar). Empty: Grip Spread either side of " +
-             "the Handle.")]
+    [Tooltip("Where each hand goes: empty children on the handle bar, where the hands should hold it. With both set, " +
+             "they're the handle: no Handle needed (its middle is between them; you push square to the bar, into the cart). " +
+             "Empty: Grip Spread either side of the Handle.")]
     [SerializeField] private Transform leftGrip, rightGrip;
-    [Tooltip("With a Handle: how far in front of the player's middle the handle is, in meters.")]
+    [Tooltip("Stand where your arms reach the handle: worked out from the pusher's own arm length and shoulder height " +
+             "(each body) and the handle's height, when you grab. Off: Handle Reach.")]
+    [SerializeField] private bool reachFromArms = true;
+    [Tooltip("With Reach From Arms: how straight the arms are when holding (1: locked straight, 0.85: a relaxed bend).")]
+    [SerializeField, Range(0.5f, 1f)] private float armStraightness = 0.85f;
+    [Tooltip("How far in front of the player's middle the handle is, in meters (without Reach From Arms, or when the " +
+             "pusher's arms can't be measured).")]
     [SerializeField] private float handleReach = 0.45f;
+    [Tooltip("Log the reach worked out for each grab.")]
+    [SerializeField] private bool logReach;
     [Tooltip("Without a Handle: how far in front of the pusher the cart's middle sits, in meters.")]
     [SerializeField] private float pushDistance = 1.1f;
     [Tooltip("How hard the cart chases the spot in front of your hands (higher = tighter, lower = floatier).")]
@@ -246,7 +256,26 @@ public class CartNet : NetworkBehaviour
     public float Yaw => FlatYaw(transform.forward);
 
     /// <summary>Where a player has to be near to grab the cart: the Handle, or the body's middle.</summary>
-    public Vector3 GrabPoint => handle != null ? handle.position : BodyCenter;
+    public Vector3 GrabPoint => HasHandle ? HandleWorld : BodyCenter;
+
+    // The handle: Left + Right Grip (their middle, pushed square to the bar into the cart), else the Handle.
+    private bool GripsSet => leftGrip != null && rightGrip != null;
+    private bool HasHandle => handle != null || GripsSet;
+    private Vector3 HandleWorld => GripsSet ? (leftGrip.position + rightGrip.position) * 0.5f : handle.position;
+    private Vector3 HandleForward
+    {
+        get
+        {
+            if (!GripsSet) return handle.forward;
+            Vector3 across = rightGrip.position - leftGrip.position;
+            across.y = 0f;
+            if (across.sqrMagnitude < 1e-6f) return handle != null ? handle.forward : transform.forward;
+            Vector3 fwd = Vector3.Cross(across.normalized, Vector3.up); // (right × up = forward)
+            Vector3 toCart = BodyCenter - HandleWorld;
+            toCart.y = 0f;
+            return Vector3.Dot(fwd, toCart) < 0f ? -fwd : fwd; // into the cart, whichever grip is which
+        }
+    }
 
     /// <summary>Is this position close enough to grab the cart?</summary>
     public bool InGrabRange(Vector3 playerPosition)
@@ -295,11 +324,11 @@ public class CartNet : NetworkBehaviour
 
         if (loadArea != null) loadArea.enabled = false; // only its shape is used
 
-        if (handle != null)
+        if (HasHandle)
         {
             // The handle's spot and the cart's turn relative to the handle's facing, in the cart's own terms.
-            handleOffset = Quaternion.Inverse(transform.rotation) * (handle.position - transform.position);
-            handleRelative = Quaternion.Inverse(Quaternion.Euler(0f, FlatYaw(handle.forward), 0f)) * transform.rotation;
+            handleOffset = Quaternion.Inverse(transform.rotation) * (HandleWorld - transform.position);
+            handleRelative = Quaternion.Inverse(Quaternion.Euler(0f, FlatYaw(HandleForward), 0f)) * transform.rotation;
         }
 
         float offset = Vector3.Scale(bodyBounds.center, transform.localScale).magnitude;
@@ -351,10 +380,12 @@ public class CartNet : NetworkBehaviour
     public bool TryGrips(out HandsOnHandle.Grip grip)
     {
         grip = default;
-        if (handle == null) return false;
-        grip = HandsOnHandle.Grip.Around(handle, gripSpread);
+        if (!HasHandle) return false;
+        if (handle != null) grip = HandsOnHandle.Grip.Around(handle, gripSpread);
+        else grip = new HandsOnHandle.Grip { forward = HandleForward, up = Vector3.up };
         if (leftGrip != null) grip.left = leftGrip.position;
         if (rightGrip != null) grip.right = rightGrip.position;
+        if (GripsSet) grip.forward = HandleForward;
         return true;
     }
 
@@ -439,13 +470,14 @@ public class CartNet : NetworkBehaviour
             var player = NetworkManager.LocalClient?.PlayerObject;
             if (player != null)
             {
-                if (handle != null)
+                if (HasHandle)
                 {
-                    // Step up to the handle, facing the way it pushes.
-                    Vector3 fwd = Quaternion.Euler(0f, FlatYaw(handle.forward), 0f) * Vector3.forward;
+                    // Step up to the handle, facing the way it pushes, at arm's length (this player's arms).
+                    reachNow = reachFromArms ? ArmReach(player.gameObject, HandleWorld) : handleReach;
+                    Vector3 fwd = Quaternion.Euler(0f, FlatYaw(HandleForward), 0f) * Vector3.forward;
                     var controller = player.GetComponent<PlayerController3D>();
                     if (controller != null)
-                        controller.Teleport(handle.position - fwd * handleReach, Quaternion.LookRotation(fwd, Vector3.up));
+                        controller.Teleport(HandleWorld - fwd * reachNow, Quaternion.LookRotation(fwd, Vector3.up));
                     pushRelative = handleRelative;
                 }
                 else
@@ -469,8 +501,35 @@ public class CartNet : NetworkBehaviour
     }
 
     // The point the pusher holds (handle, or the body's middle) and how far in front of them it is.
-    private Vector3 AnchorLocal => handle != null ? handleOffset : Vector3.Scale(bodyBounds.center, transform.localScale);
-    private float Reach => handle != null ? handleReach : pushDistance;
+    private Vector3 AnchorLocal => HasHandle ? handleOffset : Vector3.Scale(bodyBounds.center, transform.localScale);
+    private float Reach => HasHandle ? (reachNow > 0f ? reachNow : handleReach) : pushDistance;
+    private float reachNow; // this pusher's reach (from their arms), set when they grab
+
+    // How far in front of a player's middle the handle sits when their arms reach it: shoulder forward plus the arm
+    // (Arm Straightness of its length) across the drop from shoulder height to the handle's. From their humanoid
+    // bones (the body they're in now); Handle Reach if they can't be measured.
+    private float ArmReach(GameObject player, Vector3 handleAt)
+    {
+        Animator anim = null;
+        foreach (var a in player.GetComponentsInChildren<Animator>())
+            if (a.isActiveAndEnabled && a.isHuman) { anim = a; break; }
+        if (anim == null) return handleReach;
+        var upL = anim.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+        var loL = anim.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+        var hL = anim.GetBoneTransform(HumanBodyBones.LeftHand);
+        var upR = anim.GetBoneTransform(HumanBodyBones.RightUpperArm);
+        if (upL == null || loL == null || hL == null) return handleReach;
+        float arm = Vector3.Distance(upL.position, loL.position) + Vector3.Distance(loL.position, hL.position);
+        var root = player.transform;
+        Vector3 shoulder = root.InverseTransformPoint(upR != null ? (upL.position + upR.position) * 0.5f : upL.position);
+        float drop = (root.position.y + shoulder.y * root.lossyScale.y) - handleAt.y;
+        float holding = arm * armStraightness;
+        float across = Mathf.Sqrt(Mathf.Max(0f, holding * holding - drop * drop));
+        float reach = Mathf.Clamp(shoulder.z * root.lossyScale.z + across, 0.15f, 1.2f);
+        if (logReach)
+            Debug.Log($"[CartNet] '{name}': {player.name} reaches {reach:0.00} m (arm {arm:0.00} m, shoulder {drop:0.00} m above the handle).", this);
+        return reach;
+    }
 
     /* ========================= LOADING (SERVER) ========================= */
 
@@ -694,13 +753,23 @@ public class CartNet : NetworkBehaviour
 
     private void OnDrawGizmosSelected()
     {
-        if (handle != null)
+        if (HasHandle)
         {
+            Vector3 at = HandleWorld, fwd = HandleForward;
             Gizmos.color = new Color(1f, 0.8f, 0.2f, 0.9f);
-            Gizmos.DrawWireSphere(handle.position, 0.08f);
-            Gizmos.DrawLine(handle.position, handle.position + handle.forward * 0.5f); // push direction
+            Gizmos.DrawWireSphere(at, 0.08f);
+            Gizmos.DrawLine(at, at + fwd * 0.5f); // push direction
+            if (GripsSet)
+            {
+                Gizmos.DrawWireSphere(leftGrip.position, 0.04f);
+                Gizmos.DrawWireSphere(rightGrip.position, 0.04f);
+                Gizmos.DrawLine(leftGrip.position, rightGrip.position);
+            }
+            // Roughly where a player stands (Handle Reach; with Reach From Arms each player's own arms decide).
+            Vector3 flat = new Vector3(fwd.x, 0f, fwd.z).normalized;
+            Gizmos.DrawWireCube(new Vector3(at.x, transform.position.y, at.z) - flat * handleReach + Vector3.up * 0.9f, new Vector3(0.4f, 1.8f, 0.25f));
             Gizmos.color = new Color(1f, 0.8f, 0.2f, 0.25f);
-            Gizmos.DrawWireSphere(handle.position, grabRange);
+            Gizmos.DrawWireSphere(at, grabRange);
         }
         if (loadArea == null) return;
         Gizmos.color = new Color(0.4f, 1f, 0.4f, 0.8f);
