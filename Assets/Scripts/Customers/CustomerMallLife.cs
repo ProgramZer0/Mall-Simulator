@@ -29,6 +29,9 @@ public partial class CustomerManager
     [Tooltip("How far apart a customer's hands hold the stroller's handle (meters), either side of a child called " +
              "\"Handle\" on the Stroller Prefab (or put \"LeftGrip\" / \"RightGrip\" children on it).")]
     [SerializeField, Min(0f)] private float strollerGripSpread = 0.35f;
+    [Tooltip("Turn customers' hands to the stroller's LeftGrip / RightGrip (or Handle) rotations too (0: only placed): " +
+             "rotate those empties on the Stroller Prefab to set the wrists.")]
+    [SerializeField, Range(0f, 1f)] private float strollerTurnHands;
 
 
     [Tooltip("A group at a bench without a seat for each of them: those who can't sit go off for this long " +
@@ -529,6 +532,7 @@ public partial class CustomerManager
         if (on) strollers.Add(id); else strollers.Remove(id);
         if (!views.TryGetValue(id, out var v) || v == null) return;
         CustomerView.StrollerGripSpread = strollerGripSpread;
+        CustomerView.StrollerTurnHands = strollerTurnHands;
         v.SetPush(on && strollerPrefab != null ? Instantiate(strollerPrefab) : null, strollerTurn);
     }
 
