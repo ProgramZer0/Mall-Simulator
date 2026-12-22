@@ -13,12 +13,16 @@ public class HandsOnHandle : MonoBehaviour
     public struct Grip
     {
         public Vector3 left, right, forward, up;
+        /// <summary>How much the hands turn to Left / Right Turn (0: only placed), and those rotations.</summary>
+        public float turn;
+        public Quaternion leftTurn, rightTurn;
 
         /// <summary>Grips either side of a handle's middle, Spread apart (handle's right = its local X).</summary>
         public static Grip Around(Transform handle, float spread)
         {
             Vector3 side = handle.right * (spread * 0.5f);
-            return new Grip { left = handle.position - side, right = handle.position + side, forward = handle.forward, up = handle.up };
+            return new Grip { left = handle.position - side, right = handle.position + side, forward = handle.forward, up = handle.up,
+                              leftTurn = handle.rotation, rightTurn = handle.rotation };
         }
     }
 
@@ -29,9 +33,9 @@ public class HandsOnHandle : MonoBehaviour
     public float blendSpeed = 5f;
     [Tooltip("How much the elbows are pulled out to the sides and back (0: as the IK puts them).")]
     [Range(0f, 1f)] public float elbowHint = 0.5f;
-    [Tooltip("Turn the hands to grip the handle too (palms down, fingers forward), not just put them there. Depends on the " +
-             "rig's hand bones: try it, and leave it at 0 if the wrists twist.")]
-    [Range(0f, 1f)] public float turnHands;
+    [Tooltip("Smooths where the hands go (per second; higher = tighter, 0 = none), so a cart's little jiggles don't shake " +
+             "the arms.")]
+    public float smoothing = 18f;
 
     private Animator animator;
     private float weight;
@@ -88,7 +92,24 @@ public class HandsOnHandle : MonoBehaviour
         ikSeen = true;
         if (animator == null || !animator.isHuman) return;
         var grip = Source != null ? Source() : null;
-        if (grip.HasValue) last = grip.Value;
+        if (grip.HasValue)
+        {
+            // Eased toward the grips (once a frame), snapped there when first grabbing.
+            var g = grip.Value;
+            if (weight <= 0f || smoothing <= 0f) last = g;
+            else if (Time.frameCount != smoothedFrame)
+            {
+                float k = 1f - Mathf.Exp(-smoothing * Time.deltaTime);
+                last.left = Vector3.Lerp(last.left, g.left, k);
+                last.right = Vector3.Lerp(last.right, g.right, k);
+                last.forward = g.forward;
+                last.up = g.up;
+                last.turn = g.turn;
+                last.leftTurn = Quaternion.Slerp(last.leftTurn, g.leftTurn, k);
+                last.rightTurn = Quaternion.Slerp(last.rightTurn, g.rightTurn, k);
+            }
+            smoothedFrame = Time.frameCount;
+        }
         // (Called once per IK layer each frame: blend once a frame.)
         if (Time.frameCount != lastFrame)
         {
@@ -107,13 +128,12 @@ public class HandsOnHandle : MonoBehaviour
         Vector3 back = -last.forward * 0.35f - last.up * 0.15f;
         Goal(AvatarIKGoal.LeftHand, AvatarIKHint.LeftElbow, last.left, last.left + back - side * 0.25f, weight);
         Goal(AvatarIKGoal.RightHand, AvatarIKHint.RightElbow, last.right, last.right + back + side * 0.25f, weight);
-        if (turnHands > 0f)
+        if (last.turn > 0f)
         {
-            Quaternion palmsDown = Quaternion.LookRotation(last.forward, last.up);
-            animator.SetIKRotationWeight(AvatarIKGoal.LeftHand, weight * turnHands);
-            animator.SetIKRotationWeight(AvatarIKGoal.RightHand, weight * turnHands);
-            animator.SetIKRotation(AvatarIKGoal.LeftHand, palmsDown);
-            animator.SetIKRotation(AvatarIKGoal.RightHand, palmsDown);
+            animator.SetIKRotationWeight(AvatarIKGoal.LeftHand, weight * last.turn);
+            animator.SetIKRotationWeight(AvatarIKGoal.RightHand, weight * last.turn);
+            animator.SetIKRotation(AvatarIKGoal.LeftHand, last.leftTurn);
+            animator.SetIKRotation(AvatarIKGoal.RightHand, last.rightTurn);
         }
         else
         {
@@ -122,7 +142,7 @@ public class HandsOnHandle : MonoBehaviour
         }
     }
 
-    private int lastFrame = -1;
+    private int lastFrame = -1, smoothedFrame = -1;
 
     private void Goal(AvatarIKGoal hand, AvatarIKHint elbow, Vector3 at, Vector3 hint, float w)
     {

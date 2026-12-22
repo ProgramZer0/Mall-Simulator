@@ -47,6 +47,9 @@ public class CartNet : NetworkBehaviour
              "they're the handle: no Handle needed (its middle is between them; you push square to the bar, into the cart). " +
              "Empty: Grip Spread either side of the Handle.")]
     [SerializeField] private Transform leftGrip, rightGrip;
+    [Tooltip("Turn the hands to the grips too (0: only put them there). Each hand takes its grip empty's rotation " +
+             "(Left / Right Grip; the Handle's without them): rotate those empties to set the wrists, even while playing.")]
+    [SerializeField, Range(0f, 1f)] private float turnHands;
     [Tooltip("Stand where your arms reach the handle: worked out from the pusher's own arm length and shoulder height " +
              "(each body) and the handle's height, when you grab. Off: Handle Reach.")]
     [SerializeField] private bool reachFromArms = true;
@@ -386,6 +389,10 @@ public class CartNet : NetworkBehaviour
         if (leftGrip != null) grip.left = leftGrip.position;
         if (rightGrip != null) grip.right = rightGrip.position;
         if (GripsSet) grip.forward = HandleForward;
+        grip.turn = turnHands;
+        Quaternion bar = handle != null ? handle.rotation : Quaternion.LookRotation(HandleForward, Vector3.up);
+        grip.leftTurn = leftGrip != null ? leftGrip.rotation : bar;
+        grip.rightTurn = rightGrip != null ? rightGrip.rotation : bar;
         return true;
     }
 
@@ -656,12 +663,13 @@ public class CartNet : NetworkBehaviour
 
         float cartYaw = FlatYaw(rb.rotation * Quaternion.Inverse(pushRelative) * Vector3.forward);
         float yawError = Mathf.DeltaAngle(cartYaw, FlatYaw(fwd));
-        float turn = Mathf.Clamp(yawError * turnStrength, -maxTurnSpeed, maxTurnSpeed) * Mathf.Deg2Rad;
-        rb.angularVelocity = new Vector3(0f, turn, 0f);
+        float turn = Mathf.Clamp(yawError * turnStrength, -maxTurnSpeed, maxTurnSpeed);
 
-        // Stay flat: keep only the cart's turn (yaw), whatever a bump or the model's own axes tried to
-        // tilt, and press it onto the floor. Its own lean as built (pushRelative) is kept.
-        rb.rotation = Quaternion.Euler(0f, cartYaw, 0f) * pushRelative;
+        // Turn toward the player's facing and stay flat (only the yaw; its own lean as built, pushRelative, kept).
+        // MoveRotation, not setting rotation: setting it every step teleported the cart, which broke its
+        // interpolation and fought the floor contacts (it vibrated).
+        rb.angularVelocity = Vector3.zero;
+        rb.MoveRotation(Quaternion.Euler(0f, cartYaw + turn * Time.fixedDeltaTime, 0f) * pushRelative);
         KeepWheelsOnFloor(player.transform);
     }
 
@@ -688,11 +696,12 @@ public class CartNet : NetworkBehaviour
         rb.useGravity = !grounded;
         if (grounded)
         {
-            Vector3 p = rb.position;
-            p.y = floor - wheelBottom;
-            rb.position = p;
+            // Eased onto the floor through its speed (not teleported there each step, which made it vibrate):
+            // half the gap per step, up or down, and no bouncing off the floor.
+            float gap = (floor - wheelBottom) - rb.position.y;
+            float vy = Mathf.Abs(gap) < 0.002f ? 0f : Mathf.Clamp(gap * 0.5f / Time.fixedDeltaTime, -3f, 3f);
             Vector3 v = rb.linearVelocity;
-            if (v.y < 0f) rb.linearVelocity = new Vector3(v.x, 0f, v.z);
+            rb.linearVelocity = new Vector3(v.x, vy, v.z);
         }
         else rb.AddForce(Vector3.down * extraGravity, ForceMode.Acceleration);
     }

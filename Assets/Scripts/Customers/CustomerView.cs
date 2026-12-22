@@ -163,6 +163,9 @@ public class CustomerView : MonoBehaviour
     /// <summary>How far apart a customer's hands hold a stroller's Handle (meters; set by CustomerMallLife).</summary>
     public static float StrollerGripSpread = 0.35f;
 
+    /// <summary>How much customers' hands turn to the stroller's grips (0: only placed; set by CustomerMallLife).</summary>
+    public static float StrollerTurnHands;
+
     /// <summary>Where the hands go on the stroller being pushed (null: none, or no Handle on it).</summary>
     public HandsOnHandle.Grip? StrollerGrips()
     {
@@ -172,6 +175,10 @@ public class CustomerView : MonoBehaviour
                                    : new HandsOnHandle.Grip { forward = transform.forward, up = Vector3.up };
         if (pushLeft != null) g.left = pushLeft.position;
         if (pushRight != null) g.right = pushRight.position;
+        g.turn = StrollerTurnHands;
+        Quaternion bar = pushHandle != null ? pushHandle.rotation : transform.rotation;
+        g.leftTurn = pushLeft != null ? pushLeft.rotation : bar;
+        g.rightTurn = pushRight != null ? pushRight.rotation : bar;
         return g;
     }
     private bool plain; // a stand-in capsule (no look): keeps its own color
