@@ -504,6 +504,8 @@ public class MallConnection : MonoBehaviour
     /// <summary>Leave the mall (a client), or end it for everyone (the host). Back to the menu.</summary>
     public void Leave()
     {
+        // The host saves the mall first, while it's all still there.
+        if (nm != null && nm.IsListening && nm.IsServer && SaveSystem.Instance != null) SaveSystem.Instance.SaveBeforeLeaving();
         if (nm == null || !nm.IsListening) { BackToMenu(null); return; }
         if (nm.IsServer) StartCoroutine(EndForEveryone());
         else

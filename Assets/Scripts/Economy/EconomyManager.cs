@@ -25,7 +25,7 @@ using UnityEngine;
 ///   EconomyManager.Instance.GetOrderLines(orderId)             what's in one
 ///   EconomyManager.Instance.SecondsUntil(order) / IsBlocked(order)
 /// </summary>
-public class EconomyManager : NetworkBehaviour
+public partial class EconomyManager : NetworkBehaviour, ISaveable
 {
     public static EconomyManager Instance { get; private set; }
 

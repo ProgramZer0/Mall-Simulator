@@ -58,7 +58,9 @@ public class LobbyAction : MonoBehaviour, IPlayerUsable
                 if (action == Kind.StartGame && mode != MallConnection.Mode.Hosting && mode != MallConnection.Mode.Client) return null;
                 if (mode == MallConnection.Mode.Client) return action == Kind.StartGame ? "Waiting for the host to start the mall" : null;
                 if (!host) return null;
-                string what = action == Kind.LoadSave ? $"Load save {saveSlot}" : action == Kind.NewMall ? "Open a new mall" : "Start the mall";
+                if (action == Kind.LoadSave) SecurityMonitor.Preview(saveSlot); // the monitors show this save's cameras
+                if (action == Kind.LoadSave && !SaveFiles.Exists(saveSlot)) return $"Save {saveSlot}: empty";
+                string what = action == Kind.LoadSave ? $"Load save {saveSlot} ({SaveFiles.Describe(saveSlot)})" : action == Kind.NewMall ? "Open a new mall" : "Start the mall";
                 return mode == MallConnection.Mode.Solo ? $"F: {what}" : $"F: {what} for everyone ({PlayerCount()} players)";
             case Kind.Host:
                 return mode == MallConnection.Mode.Solo && c.InLobby ? "F: Host a mall for friends" : null;

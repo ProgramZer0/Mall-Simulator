@@ -96,6 +96,8 @@ public class MallManager : NetworkBehaviour
             return;
         }
         Instance = this;
+        // Saving and loading the mall (host): one on this object unless it's set up somewhere already.
+        if (FindFirstObjectByType<SaveSystem>() == null) gameObject.AddComponent<SaveSystem>();
     }
 
     // NetworkLists must be created before the object spawns, and only once.
@@ -132,6 +134,8 @@ public class MallManager : NetworkBehaviour
         if (!StoresSpawned())
             Debug.LogWarning("[MallManager] Some stores still weren't spawned after 10 s; giving out stores anyway.", this);
         foreach (var plot in FindObjectsByType<StorePlot>(FindObjectsSortMode.None)) Register(plot);
+        // A save picked in the lobby: loaded now, before anyone's given a store (returning players get theirs back).
+        if (SaveSystem.Instance != null) yield return SaveSystem.Instance.LoadPending();
         waitingForStores = false;
         foreach (ulong id in new List<ulong>(NetworkManager.ConnectedClientsIds))
             OnClientConnected(id);
@@ -472,7 +476,9 @@ public class MallManager : NetworkBehaviour
     private void OnClientConnected(ulong clientId)
     {
         if (waitingForStores) return;
-        // Everyone starts as a team of one.
+        // Back in a loaded mall: their saved team (and its stores). Else everyone starts as a team of one.
+        if (!ContainsMember(clientId) && SaveSystem.Instance != null && SaveSystem.Instance.TryClaimTeam(clientId, out ulong savedTeam))
+            ServerSetTeam(clientId, savedTeam);
         if (!ContainsMember(clientId)) ServerSetTeam(clientId, clientId);
 
         ulong team = GetTeamOf(clientId);
@@ -499,6 +505,7 @@ public class MallManager : NetworkBehaviour
         {
             if (!plot.HasOwner || plot.OwnerTeamId == team || !seen.Add(plot.OwnerTeamId)) continue;
             int count = GetTeamMembers(plot.OwnerTeamId).Count;
+            if (count == 0 && SaveSystem.Instance != null && SaveSystem.Instance.KeepAbsentTeams) continue; // (a team that's away keeps its store)
             if (count >= fewest) continue;
             fewest = count;
             best = plot.OwnerTeamId;
@@ -533,8 +540,10 @@ public class MallManager : NetworkBehaviour
         ulong team = GetTeamOf(clientId);
         ServerRemoveFromTeams(clientId);
 
-        // A team keeps its stores while any teammate is still connected.
-        if (releaseOnDisconnect && GetTeamMembers(team).Count == 0)
+        // A team keeps its stores while any teammate is still connected (and, with saving on, while they're
+        // away: theirs again when one comes back).
+        bool keep = SaveSystem.Instance != null && SaveSystem.Instance.KeepAbsentTeams;
+        if (releaseOnDisconnect && !keep && GetTeamMembers(team).Count == 0)
             ServerReleaseTeam(team);
     }
 

@@ -19,7 +19,7 @@ using UnityEngine;
 /// Ownership and purchased segments are synced; the walls themselves are plain scene objects
 /// that every client shows/hides from the synced state.
 /// </summary>
-public class StorePlot : NetworkBehaviour
+public partial class StorePlot : NetworkBehaviour, ISaveable
 {
     public const ulong NoOwner = ulong.MaxValue;
 
