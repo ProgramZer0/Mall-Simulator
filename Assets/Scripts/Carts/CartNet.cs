@@ -455,10 +455,15 @@ public class CartNet : NetworkBehaviour
     public void ServerRecall()
     {
         if (!IsServer) return;
-        ServerRelease();
         var home = HomePose;
-        Vector3 pos = home.position;
-        Quaternion rot = home.rotation;
+        ServerPlace(home.position, home.rotation);
+    }
+
+    /// <summary>Server: put the cart (and whatever's on it) here, let go of (a loaded save).</summary>
+    public void ServerPlace(Vector3 pos, Quaternion rot)
+    {
+        if (!IsServer) return;
+        ServerRelease();
         if (netTransform != null) netTransform.Teleport(pos, rot, transform.localScale);
         else transform.SetPositionAndRotation(pos, rot);
     }

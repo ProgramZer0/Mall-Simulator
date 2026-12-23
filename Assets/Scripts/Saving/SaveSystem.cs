@@ -57,6 +57,8 @@ public class SaveSystem : MonoBehaviour
         if (Instance != null && Instance != this) { Destroy(this); return; }
         Instance = this;
         sessionStart = Time.realtimeSinceStartup;
+        // The mall's items and carts (their own save part).
+        if (!TryGetComponent<WorldItemsSave>(out _)) gameObject.AddComponent<WorldItemsSave>();
     }
 
     private void OnEnable()

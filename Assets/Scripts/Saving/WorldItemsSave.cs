@@ -1,0 +1,305 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Unity.Netcode;
+using UnityEngine;
+
+/// <summary>
+/// The save's carts and everything set down in the mall: shelves and what's on them, loose products and their
+/// price tags, crates (units left), boxes (what's inside, who it's held for), mannequins (clothes, pose), doors
+/// and windows in walls, things hung on walls, and what rides on each cart. Items in players' hands are saved
+/// with the players (part 4). SaveSystem adds this next to itself.
+///
+/// Loading clears the mall's items and puts the saved ones back exactly where they were: settled ones frozen in
+/// place (so stacks can't topple while the rest arrive), ones still falling left to fall.
+/// </summary>
+public class WorldItemsSave : MonoBehaviour, ISaveable
+{
+    public string SaveKey => "items";
+    public int SaveOrder => 50; // after the stores (their walls hold windows, doors and hung things)
+
+    [Serializable]
+    private class ItemsSave
+    {
+        public List<CartRecord> carts = new();
+        public List<ItemRecord> items = new();
+    }
+
+    [Serializable]
+    private class CartRecord
+    {
+        public string key;
+        public Vector3 position;
+        public Quaternion rotation;
+    }
+
+    [Serializable]
+    private class ItemRecord
+    {
+        public int item;           // catalog id (its size or design included)
+        public uint prefab;        // the network prefab (how boxes come back)
+        public Vector3 position;   // world; on a cart: in the cart's space
+        public Quaternion rotation;
+        public string cart;        // riding on this cart (CartRecord.key), or empty
+        public bool frozen, onWall;
+        public int units;          // a crate's products left (0: not a crate)
+        public int price;          // a loose product's price tag, cents
+        public uint paint;
+        public bool locked;        // a door
+        public bool isBox;
+        public int boxItem, boxUnits;
+        public uint boxPaint;
+        public ulong boxTeam = ulong.MaxValue;
+        public float boxHoldSeconds;
+        public bool hasMannequin;
+        public Dress dress;
+        public int pose;
+        public List<Zone> stock;   // a shelf's zones (null: not a shelf)
+    }
+
+    [Serializable]
+    private struct Dress
+    {
+        public int top, bottom, shoes, hat;
+        public uint topPaint, bottomPaint, shoesPaint, hatPaint;
+    }
+
+    [Serializable]
+    private struct Zone
+    {
+        public int item, count, orient, seed, price, pricedItem;
+        public uint paint;
+        public int from, to, box, flags;
+    }
+
+    /* ========================= SAVING ========================= */
+
+    public string CaptureSave(SaveTeams teams)
+    {
+        var s = new ItemsSave();
+        var cartKeys = CartKeys();
+        foreach (var kv in cartKeys)
+            s.carts.Add(new CartRecord { key = kv.Value, position = kv.Key.transform.position, rotation = kv.Key.transform.rotation });
+
+        foreach (var item in ItemPickupNet.All)
+        {
+            if (!IsSavable(item, out var cart)) continue;
+            var r = new ItemRecord
+            {
+                item = item.ItemId,
+                prefab = item.NetworkObject.PrefabIdHash,
+                frozen = item.IsFrozen && !item.IsFalling,
+                onWall = item.OnWall,
+                units = item.IsStockCrate ? item.Units : 0,
+                paint = item.Paint,
+            };
+            if (cart != null && cartKeys.TryGetValue(cart, out string key))
+            {
+                r.cart = key;
+                r.position = cart.transform.InverseTransformPoint(item.transform.position);
+                r.rotation = Quaternion.Inverse(cart.transform.rotation) * item.transform.rotation;
+            }
+            else
+            {
+                r.position = item.transform.position;
+                r.rotation = item.transform.rotation;
+            }
+            if (item.TryGetComponent<Sellable>(out var sellable)) r.price = sellable.Price;
+            if (item.TryGetComponent<DoorNet>(out var door)) r.locked = door.ServerLockedFlag;
+            if (item.TryGetComponent<ShipmentPackage>(out var box))
+            {
+                r.isBox = true;
+                r.boxItem = box.ContainedItemId;
+                r.boxUnits = box.ContainedUnits;
+                r.boxPaint = box.ContainedPaint;
+                r.boxTeam = teams.Note(box.OrderedBy);
+                r.boxHoldSeconds = box.TryGetReservation(out _, out double left) ? (float)left : 0f;
+            }
+            if (item.GetComponentInChildren<Mannequin>() is Mannequin dummy)
+            {
+                var m = dummy.ServerSave();
+                r.hasMannequin = true;
+                r.pose = m.pose;
+                r.dress = new Dress
+                {
+                    top = m.dress.top, bottom = m.dress.bottom, shoes = m.dress.shoes, hat = m.dress.hat,
+                    topPaint = m.dress.topPaint, bottomPaint = m.dress.bottomPaint, shoesPaint = m.dress.shoesPaint, hatPaint = m.dress.hatPaint,
+                };
+            }
+            if (item.TryGetComponent<StockContainer>(out var shelf) && shelf.ServerCopyStock() is StockContainer.ZoneStock[] zones)
+            {
+                r.stock = new List<Zone>(zones.Length);
+                foreach (var z in zones)
+                    r.stock.Add(new Zone
+                    {
+                        item = z.itemId, count = z.count, orient = z.orient, seed = z.seed, price = z.price, pricedItem = z.pricedItem,
+                        paint = z.paint, from = z.from, to = z.to, box = z.box, flags = z.flags,
+                    });
+            }
+            s.items.Add(r);
+        }
+        return JsonUtility.ToJson(s);
+    }
+
+    // Set down in the mall (or riding a cart), not in someone's hands or a customer's.
+    private static bool IsSavable(ItemPickupNet item, out CartNet cart)
+    {
+        cart = null;
+        if (item == null || !item.IsSpawned || !item.gameObject.activeInHierarchy) return false;
+        var parent = item.transform.parent;
+        if (parent == null) return true;
+        cart = parent.GetComponent<CartNet>();
+        return cart != null;
+    }
+
+    // Each cart by its store and home spot (the same in every session: scene carts and upgraded carts alike).
+    private static Dictionary<CartNet, string> CartKeys()
+    {
+        var keys = new Dictionary<CartNet, string>();
+        foreach (var group in CartNet.All.Where(c => c != null && c.IsSpawned)
+                                         .GroupBy(c => c.HomeStore != null ? c.HomeStore.PlotId : -1))
+        {
+            int i = 0;
+            foreach (var cart in group.OrderBy(c => Mathf.Round(c.HomePose.position.x * 10f))
+                                      .ThenBy(c => Mathf.Round(c.HomePose.position.z * 10f))
+                                      .ThenBy(c => c.HomePose.position.y))
+                keys[cart] = $"{group.Key}:{i++}";
+        }
+        return keys;
+    }
+
+    /* ========================= LOADING ========================= */
+
+    public void RestoreSave(string json, SaveTeams teams)
+    {
+        var nm = NetworkManager.Singleton;
+        if (nm == null || !nm.IsServer) return;
+        var s = JsonUtility.FromJson<ItemsSave>(json);
+        if (s == null) return;
+
+        // 1. Carts back where they were left.
+        var cartsByKey = new Dictionary<string, CartNet>();
+        foreach (var kv in CartKeys()) cartsByKey[kv.Value] = kv.Key;
+        foreach (var c in s.carts)
+            if (cartsByKey.TryGetValue(c.key, out var cart)) cart.ServerPlace(c.position, c.rotation);
+        Physics.SyncTransforms();
+
+        // 2. Whatever's in the mall now goes (a new mall's starting things), so nothing is doubled.
+        foreach (var item in ItemPickupNet.All.ToArray())
+        {
+            if (!IsSavable(item, out _)) continue;
+            var no = item.NetworkObject;
+            // Scene objects are only despawned and hidden (destroying them upsets Netcode).
+            if (no.IsSceneObject == true) { no.Despawn(false); item.gameObject.SetActive(false); }
+            else no.Despawn(true);
+        }
+
+        // 3. The saved items.
+        var prefabs = PrefabsByHash(nm);
+        int made = 0, missing = 0;
+        foreach (var r in s.items)
+        {
+            try
+            {
+                if (Spawn(r, teams, prefabs, cartsByKey)) made++;
+                else missing++;
+            }
+            catch (Exception e) { missing++; Debug.LogException(e, this); }
+        }
+        if (missing > 0)
+            Debug.LogWarning($"[Saves] {missing} saved item(s) couldn't come back (their item or prefab is gone from the catalog / " +
+                             "Network Prefabs list).", this);
+        Debug.Log($"[Saves] Items: {made} put back, {s.carts.Count} cart(s) placed.", this);
+    }
+
+    private static Dictionary<uint, NetworkObject> PrefabsByHash(NetworkManager nm)
+    {
+        var map = new Dictionary<uint, NetworkObject>();
+        var list = nm.NetworkConfig?.Prefabs?.Prefabs;
+        if (list == null) return map;
+        foreach (var p in list)
+            if (p?.Prefab != null && p.Prefab.TryGetComponent<NetworkObject>(out var no)) map[no.PrefabIdHash] = no;
+        return map;
+    }
+
+    private static bool Spawn(ItemRecord r, SaveTeams teams, Dictionary<uint, NetworkObject> prefabs, Dictionary<string, CartNet> carts)
+    {
+        var catalog = ItemCatalog.Instance;
+        ItemDef def = null;
+        bool known = catalog != null && catalog.TryGet(r.item, out def);
+
+        // Boxes by their prefab (or the box their contents ship in); everything else by the catalog.
+        NetworkObject prefab = null;
+        if (r.isBox)
+        {
+            if (!prefabs.TryGetValue(r.prefab, out prefab) && catalog != null && catalog.TryGet(r.boxItem, out var inside))
+            {
+                prefab = PlacementCheck.CartBoxOf(inside);
+                if (prefab == null) prefab = inside.GetShipmentPrefab();
+            }
+        }
+        else if (known && def.worldNetworkPrefab != null) prefab = def.worldNetworkPrefab;
+        else prefabs.TryGetValue(r.prefab, out prefab);
+        if (prefab == null) return false;
+
+        CartNet cart = !string.IsNullOrEmpty(r.cart) && carts.TryGetValue(r.cart, out var c) ? c : null;
+        Vector3 pos = cart != null ? cart.transform.TransformPoint(r.position) : r.position;
+        Quaternion rot = cart != null ? cart.transform.rotation * r.rotation : r.rotation;
+        if (!IsFinite(pos) || !IsFinite(rot)) return false;
+
+        var spawned = UnityEngine.Object.Instantiate(prefab, pos, rot);
+        if (spawned.TryGetComponent<ItemPickupNet>(out var item))
+        {
+            if (!r.isBox && known && (def.IsSize || def.IsDesign)) item.ServerSetItemId(r.item);
+            if (cart != null) item.ServerPrepareFrozen(carried: true);
+            else if (r.frozen || r.onWall) item.ServerPrepareFrozen(r.onWall);
+            if (r.units > 0) item.ServerSetUnits(r.units);
+            if (r.paint != 0) item.ServerSetPaint(r.paint);
+        }
+        if (r.price > 0 && spawned.TryGetComponent<Sellable>(out var sellable)) sellable.ServerSetPrice(r.price, restore: true);
+        if (r.isBox && spawned.TryGetComponent<ShipmentPackage>(out var box))
+        {
+            box.ServerSetContents(r.boxItem);
+            if (r.boxUnits > 0) box.ServerSetUnits(r.boxUnits);
+            box.ServerSetPaint(r.boxPaint);
+        }
+        if (r.stock != null && spawned.TryGetComponent<StockContainer>(out var shelf))
+        {
+            var zones = new StockContainer.ZoneStock[r.stock.Count];
+            for (int i = 0; i < zones.Length; i++)
+            {
+                var z = r.stock[i];
+                zones[i] = new StockContainer.ZoneStock
+                {
+                    itemId = z.item, count = z.count, orient = z.orient, seed = z.seed, price = z.price, pricedItem = z.pricedItem,
+                    paint = z.paint, from = (ushort)z.from, to = (ushort)z.to, box = (byte)z.box, flags = (byte)z.flags,
+                };
+            }
+            shelf.ServerPrepareStock(zones);
+        }
+        if (r.hasMannequin && spawned.GetComponentInChildren<Mannequin>() is Mannequin dummy)
+            dummy.ServerRestore(new Mannequin.Saved
+            {
+                set = true, pose = (byte)r.pose,
+                dress = new Mannequin.Dress
+                {
+                    top = r.dress.top, bottom = r.dress.bottom, shoes = r.dress.shoes, hat = r.dress.hat,
+                    topPaint = r.dress.topPaint, bottomPaint = r.dress.bottomPaint, shoesPaint = r.dress.shoesPaint, hatPaint = r.dress.hatPaint,
+                },
+            });
+
+        spawned.Spawn(true);
+
+        if (cart != null) cart.ServerLoad(spawned);
+        if (r.isBox && spawned.TryGetComponent<ShipmentPackage>(out var placed))
+            placed.ServerReserve(teams.Map(r.boxTeam), r.boxHoldSeconds);
+        if (spawned.TryGetComponent<DoorNet>(out var door) && door.ServerLockedFlag != r.locked) door.ServerSetLocked(r.locked);
+        return true;
+    }
+
+    private static bool IsFinite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
+
+    private static bool IsFinite(Quaternion q) =>
+        float.IsFinite(q.x) && float.IsFinite(q.y) && float.IsFinite(q.z) && float.IsFinite(q.w) &&
+        q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w > 1e-6f;
+}
