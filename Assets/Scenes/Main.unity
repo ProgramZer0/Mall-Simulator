@@ -33007,6 +33007,7 @@ MonoBehaviour:
   strollerPrefab: {fileID: 7277371712819818711, guid: d7f5848df0aafde4f92183180de5cd8c, type: 3}
   strollerTurn: {x: 0, y: 0, z: 0}
   strollerGripSpread: 0.35
+  strollerTurnHands: 0
   benchSplitSeconds: {x: 40, y: 90}
   benchWaitSeconds: 90
   seatApproach: 0.55
@@ -122517,67 +122518,6 @@ Transform:
   - {fileID: 403827936}
   m_Father: {fileID: 1320047867}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &1521387361
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 26.805248
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -3.8209834
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 103.60062
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
-      propertyPath: m_Name
-      value: MaleplayerAvatar
-      objectReference: {fileID: 0}
-    - target: {fileID: 5866666021909216657, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
-      propertyPath: m_ApplyRootMotion
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 7fc92218b3c1b254c9ba3273530e5e67, type: 3}
 --- !u!1001 &1521502674
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -133791,7 +133731,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 28.4
+  m_fontSize: 28.35
   m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -173900,4 +173840,3 @@ SceneRoots:
   - {fileID: 451575849}
   - {fileID: 472295387}
   - {fileID: 788747397}
-  - {fileID: 1521387361}
