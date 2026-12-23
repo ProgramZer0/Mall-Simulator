@@ -79,6 +79,9 @@ public class DoorNet : NetworkBehaviour
     public bool IsOpen => state.Value != 0;
     public bool IsLocked => (locked.Value && !isPublic) || IsShutByStore;
 
+    /// <summary>Host: the team's lock itself (not counting the store being shut), for saving.</summary>
+    public bool ServerLockedFlag => locked.Value;
+
     /// <summary>
     /// The store has it shut, whatever its lock says: the store is being edited (renovation), or the
     /// door is behind a segment that hasn't been bought. Nobody can open, lock or unlock it then.
