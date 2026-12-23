@@ -10,7 +10,7 @@ public partial class StorePlot
     public int SaveOrder => 0;
 
     [Serializable]
-    private class PlotSave
+    private class SavedPlot
     {
         public ulong owner = NoOwner;
         public int segments;
@@ -21,14 +21,14 @@ public partial class StorePlot
         public List<int> frontOverrides = new();
         public List<int> panelPaints = new();
         public List<int> panelKits = new();
-        public List<Price> prices = new();
-        public List<Wall> walls = new();
+        public List<SavedPrice> prices = new();
+        public List<SavedWall> walls = new();
     }
 
-    [Serializable] private struct Price { public int item, cents, loose; }
+    [Serializable] private struct SavedPrice { public int item, cents, loose; }
 
     [Serializable]
-    private struct Wall
+    private struct SavedWall
     {
         public int id;
         public Vector3 a, b;
@@ -38,7 +38,7 @@ public partial class StorePlot
 
     public string CaptureSave(SaveTeams teams)
     {
-        var s = new PlotSave
+        var s = new SavedPlot
         {
             owner = teams.Note(ownerTeamId.Value),
             segments = purchasedSegments.Value,
@@ -50,16 +50,16 @@ public partial class StorePlot
         foreach (var v in frontOverrides) s.frontOverrides.Add(v);
         foreach (var v in wallPanelPaints) s.panelPaints.Add(v);
         foreach (var v in wallPanelKits) s.panelKits.Add(v);
-        foreach (var p in storePrices) s.prices.Add(new Price { item = p.itemId, cents = p.cents, loose = p.loose });
+        foreach (var p in storePrices) s.prices.Add(new SavedPrice { item = p.itemId, cents = p.cents, loose = p.loose });
         foreach (var w in builtWalls)
-            s.walls.Add(new Wall { id = w.id, a = w.a, b = w.b, height = w.height, paint = w.paint, kitRight = w.kitRight, kitLeft = w.kitLeft, kitShare = w.kitShare });
+            s.walls.Add(new SavedWall { id = w.id, a = w.a, b = w.b, height = w.height, paint = w.paint, kitRight = w.kitRight, kitLeft = w.kitLeft, kitShare = w.kitShare });
         return JsonUtility.ToJson(s);
     }
 
     public void RestoreSave(string json, SaveTeams teams)
     {
         if (!IsServer) return;
-        var s = JsonUtility.FromJson<PlotSave>(json);
+        var s = JsonUtility.FromJson<SavedPlot>(json);
         if (s == null) return;
         editorClientId.Value = NoOwner;
         ownerTeamId.Value = teams.Map(s.owner);
