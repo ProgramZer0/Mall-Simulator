@@ -30,6 +30,15 @@ public class SecurityMonitor : MonoBehaviour
     [Tooltip("Mirrors the picture left to right (after turning it), for UVs that are flipped.")]
     [SerializeField] private bool mirror;
 
+    [Header("Panning (cameras with a Pan Angle)")]
+    [Tooltip("Seconds for one sweep from one side to the other.")]
+    [SerializeField, Min(0.5f)] private float panSeconds = 8f;
+    [Tooltip("Seconds it stops at each end before sweeping back.")]
+    [SerializeField, Min(0f)] private float pauseAtEnds = 1.5f;
+
+    private float view = 1f;   // how much of the picture shows at once (1: all of it, a still)
+    private string stProperty;
+
     private static string showing;      // the save every monitor shows now
     private static string lookingAt;    // a Load Save door looked at this frame
     private static int lookedFrame = -10;
@@ -51,9 +60,41 @@ public class SecurityMonitor : MonoBehaviour
             chosen != OfficeMall.NewMall) want = chosen;
         want ??= showing ?? SaveFiles.LastPlayed;
         showing = want;
-        if (want == shown) return;
-        shown = want;
-        Show(want);
+        if (want != shown)
+        {
+            shown = want;
+            Show(want);
+        }
+        if (view < 0.999f) Pan();
+    }
+
+    // A panorama: sweep the part shown slowly from one side to the other and back, stopping at each end.
+    // (Each monitor starts at its own point in the sweep, so they don't move together.)
+    private void Pan()
+    {
+        if (screen == null) return;
+        float cycle = 2f * (panSeconds + pauseAtEnds);
+        float t = Mathf.Repeat(Time.unscaledTime + index * 0.37f * cycle, cycle);
+        float at;
+        if (t < pauseAtEnds) at = 0f;
+        else if (t < pauseAtEnds + panSeconds) at = Ease((t - pauseAtEnds) / panSeconds);
+        else if (t < 2f * pauseAtEnds + panSeconds) at = 1f;
+        else at = 1f - Ease((t - 2f * pauseAtEnds - panSeconds) / panSeconds);
+        SetWindow(at);
+    }
+
+    private static float Ease(float x) => x * x * (3f - 2f * x);
+
+    // Which part of the picture shows (at: 0 one end, 1 the other). A turned picture pans along its other axis.
+    private void SetWindow(float at)
+    {
+        stProperty ??= textureProperty + "_ST";
+        block ??= new MaterialPropertyBlock();
+        screen.GetPropertyBlock(block);
+        bool side = turnPicture == Turn.Right90 || turnPicture == Turn.Left90;
+        float off = at * (1f - view);
+        block.SetVector(stProperty, side ? new Vector4(1f, view, 0f, off) : new Vector4(view, 1f, off, 0f));
+        screen.SetPropertyBlock(block);
     }
 
     // Turned copies, made once per picture and way (the pictures are small, and only change when a save is made).
@@ -110,6 +151,9 @@ public class SecurityMonitor : MonoBehaviour
     private void Show(string slot)
     {
         Texture pic = !string.IsNullOrEmpty(slot) ? SaveFiles.LoadCamera(slot, index) : null;
+        var meta = pic != null ? SaveFiles.ReadMeta(slot) : null;
+        // A panorama shows part at a time (older saves and still cameras: all of it).
+        view = meta != null && index < meta.cameraViews.Count && meta.cameraViews[index] > 0.01f ? Mathf.Min(1f, meta.cameraViews[index]) : 1f;
         if (screen != null)
         {
             block ??= new MaterialPropertyBlock();
@@ -117,9 +161,10 @@ public class SecurityMonitor : MonoBehaviour
             Texture show = pic != null ? pic : noSignal;
             if (show != null) block.SetTexture(textureProperty, Turned(show, turnPicture, mirror));
             screen.SetPropertyBlock(block);
+            SetWindow(0f); // (all of it for a still; the sweep's start for a panorama)
+            if (view < 0.999f) Pan();
         }
         if (label == null) return;
-        var meta = pic != null ? SaveFiles.ReadMeta(slot) : null;
         if (meta == null) { label.text = "NO SIGNAL"; return; }
         string cam = index < meta.cameras.Count ? meta.cameras[index] : $"CAM {index + 1}";
         label.text = $"CAM {index + 1}  {cam.ToUpperInvariant()}\n{meta.SavedAt:MM/dd/yyyy  hh:mm tt}";

@@ -243,7 +243,8 @@ public class SaveSystem : MonoBehaviour
             Directory.CreateDirectory(SaveFiles.Dir(Slot));
             WriteWithBackups(Slot, JsonUtility.ToJson(data, true));
             var meta = BuildMeta(data);
-            meta.cameras = SecurityCamera.CaptureAll(Slot, cameraSize, SaveFiles.CameraCount);
+            meta.cameras = SecurityCamera.CaptureAll(Slot, cameraSize, SaveFiles.CameraCount, out var views);
+            meta.cameraViews = views;
             File.WriteAllText(SaveFiles.MetaFile(Slot), JsonUtility.ToJson(meta, true));
             SaveFiles.LastPlayed = Slot;
             nextAutosave = Time.realtimeSinceStartup + autosaveMinutes * 60f;
