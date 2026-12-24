@@ -20,7 +20,8 @@ public class SaveDrawer : MonoBehaviour
     [SerializeField] private DoorMotion drawer;
     [Tooltip("The files in the drawer: shown when this slot has a save.")]
     [SerializeField] private GameObject files;
-    [Tooltip("The sign above the cabinet, shown while it's open.")]
+    [Tooltip("The sign above the cabinet, shown while it's open. Empty: Name Text and Played Text are the sign " +
+             "(turned on and faded themselves; they can be off in the scene).")]
     [SerializeField] private GameObject info;
     [Tooltip("The save's name (\"Caleb's Mall\").")]
     [SerializeField] private TMP_Text nameText;
@@ -34,9 +35,12 @@ public class SaveDrawer : MonoBehaviour
     [SerializeField, Min(0f)] private float signFadeSeconds = 0.25f;
 
     public string Slot => SaveFiles.Clean(slot);
+    public bool HasDrawer => drawer != null;
     public Transform View => view;
 
     // The sign's fade: a CanvasGroup on Info if it has one, else every text on it (each back to its own alpha).
+    // No Info: the name and played texts are the sign.
+    private GameObject[] signObjects;
     private CanvasGroup signGroup;
     private TMP_Text[] signTexts;
     private float[] signAlphas;
@@ -46,26 +50,45 @@ public class SaveDrawer : MonoBehaviour
 
     private void Awake()
     {
-        if (info == null) return;
-        signGroup = info.GetComponent<CanvasGroup>();
-        if (signGroup == null)
+        if (info != null)
         {
-            signTexts = info.GetComponentsInChildren<TMP_Text>(true);
+            signObjects = new[] { info };
+            signGroup = info.GetComponent<CanvasGroup>();
+            signTexts = signGroup == null ? info.GetComponentsInChildren<TMP_Text>(true) : null;
+        }
+        else
+        {
+            var texts = new System.Collections.Generic.List<TMP_Text>();
+            if (nameText != null) texts.Add(nameText);
+            if (playedText != null && playedText != nameText) texts.Add(playedText);
+            signTexts = texts.ToArray();
+            signObjects = System.Array.ConvertAll(signTexts, t => t.gameObject);
+        }
+        if (signTexts != null)
+        {
             signAlphas = new float[signTexts.Length];
-            for (int i = 0; i < signTexts.Length; i++) signAlphas[i] = signTexts[i].alpha;
+            for (int i = 0; i < signTexts.Length; i++) signAlphas[i] = signTexts[i].alpha > 0.01f ? signTexts[i].alpha : 1f;
         }
         SetSign(0f);
-        info.SetActive(false);
+        SetSignActive(false);
+    }
+
+    private bool HasSign => signObjects != null && signObjects.Length > 0;
+
+    private void SetSignActive(bool on)
+    {
+        if (signObjects == null) return;
+        foreach (var go in signObjects) if (go != null && go.activeSelf != on) go.SetActive(on);
     }
 
     private void Update()
     {
-        if (info == null) return;
+        if (!HasSign) return;
         float want = signOpen && Time.time - signOpenedAt >= signDelay ? 1f : 0f;
         if (Mathf.Approximately(signShown, want)) return;
         signShown = signFadeSeconds <= 0f ? want : Mathf.MoveTowards(signShown, want, Time.deltaTime / signFadeSeconds);
         SetSign(signShown);
-        if (signShown <= 0f && !signOpen) info.SetActive(false);
+        if (signShown <= 0f && !signOpen) SetSignActive(false);
     }
 
     private void SetSign(float a)
@@ -82,16 +105,16 @@ public class SaveDrawer : MonoBehaviour
     internal void ShowOpen(bool open, bool instant)
     {
         if (drawer != null) drawer.SetOpen(open, 1f, instant);
-        if (info == null || (open == signOpen && !instant)) return;
+        if (!HasSign || (open == signOpen && !instant)) return;
         signOpen = open;
         if (open)
         {
             // Shows Sign Delay after the drawer starts opening, fading in (a late joiner's: straight away).
             signOpenedAt = instant ? Time.time - signDelay : Time.time;
-            info.SetActive(true);
+            SetSignActive(true);
             if (instant) SetSign(1f);
         }
-        else if (instant) { SetSign(0f); info.SetActive(false); }
+        else if (instant) { SetSign(0f); SetSignActive(false); }
         // (closing otherwise fades out, then the sign's turned off)
     }
 
