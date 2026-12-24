@@ -101,6 +101,15 @@ public class OfficeMall : NetworkBehaviour
         choice.Value = new FixedString64Bytes(NewMall);
     }
 
+    /// <summary>Host: pick a save to open (the filing cabinet). Null or empty: nothing picked.</summary>
+    public void ChooseSave(string slot)
+    {
+        if (!IsServer) return;
+        bool none = string.IsNullOrEmpty(slot);
+        mallName.Value = new FixedString64Bytes(none ? "" : SaveFiles.NameOf(slot));
+        choice.Value = new FixedString64Bytes(none ? "" : slot);
+    }
+
     /* ========================= THE WINDOW ========================= */
 
     private void Show(string id, bool instant)
@@ -108,7 +117,9 @@ public class OfficeMall : NetworkBehaviour
         ShowName();
         if (picture == null || id == shown) return;
         shown = id;
-        Texture tex = id.Length == 0 ? noMallPicture : id == NewMall ? newMallPicture : newMallPicture; // saves: their screenshot, later
+        // A save: its first security camera picture (on the host's machine; others see the new mall picture).
+        Texture saved = id.Length > 0 && id != NewMall ? SaveFiles.LoadCamera(id, 0) : null;
+        Texture tex = id.Length == 0 ? noMallPicture : saved != null ? saved : newMallPicture;
         if (fade != null) StopCoroutine(fade);
         if (instant || fadeSeconds <= 0f || !isActiveAndEnabled) { SetPicture(tex, 1f); return; }
         fade = StartCoroutine(FadeTo(tex));

@@ -1,0 +1,342 @@
+using System.Collections.Generic;
+using System.Linq;
+using TMPro;
+using Unity.Collections;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.Events;
+
+/// <summary>
+/// The office's filing cabinets (the lobby): one per save slot (SaveDrawer). The host opens one with F: its
+/// drawer slides out (with files in it if the slot has a save, empty if not), the sign above it shows the
+/// save's name and when it was last played, the security monitors show its cameras, and the camera moves in.
+/// - A or Left / D or Right: close this drawer and open the next cabinet's (nothing past the first or last).
+/// - F, Enter or Space: pick this slot. It goes up in the office (OfficeMall) and the Enter Mall door opens it:
+///   the save, or a new mall in an empty slot. (With no OfficeMall in the scene, it opens straight away.)
+/// - R: name the slot (with Name Field set): type, then Enter (Esc: keep the old name).
+/// - Esc: close the drawer and step back.
+/// Everyone sees the drawer open, its files and its sign; only the host uses the cabinets (the saves are on
+/// their machine).
+///
+/// Setup: on the object the cabinets are under, with a NetworkObject. Drawers: the cabinets in order (left to
+/// right); empty: the SaveDrawers under this object, by slot.
+/// </summary>
+public class SaveCabinets : NetworkBehaviour
+{
+    [Tooltip("The cabinets, left to right. Empty: the SaveDrawers under this object, by slot.")]
+    [SerializeField] private SaveDrawer[] drawers;
+    [Tooltip("How long the camera takes to move between cabinets, in seconds.")]
+    [SerializeField, Min(0.01f)] private float zoomSeconds = 0.4f;
+    [Tooltip("Optional: a text box for naming the slot (R). Hidden until then.")]
+    [SerializeField] private TMP_InputField nameField;
+    [Tooltip("Optional: the keys, on screen while a cabinet is open (\"A/D: next cabinet  F: pick  R: name  Esc: back\").")]
+    [SerializeField] private GameObject keysHint;
+
+    [Header("Texts")]
+    [SerializeField] private string emptyName = "Empty";
+    [SerializeField] private string emptyPlayed = "F: Start a new mall here";
+    [SerializeField] private string playedFormat = "Last played {0:MMM d, yyyy  h:mm tt}";
+
+    [Header("Events")]
+    [SerializeField] private UnityEvent onOpened;
+    [SerializeField] private UnityEvent onClosed;
+    [Tooltip("Went to another cabinet (a drawer sound).")]
+    [SerializeField] private UnityEvent onSwitched;
+    [Tooltip("Tried to go past the first or last cabinet.")]
+    [SerializeField] private UnityEvent onEnd;
+    [SerializeField] private UnityEvent onPicked;
+
+    // Synced: the open cabinet (-1: none), which slots have a save (bits, by cabinet), the open one's sign.
+    private readonly NetworkVariable<int> openIndex = new(-1);
+    private readonly NetworkVariable<int> filled = new(0);
+    private readonly NetworkVariable<FixedString64Bytes> openName = new();
+    private readonly NetworkVariable<FixedString128Bytes> openPlayed = new();
+
+    public static SaveCabinets Instance { get; private set; }
+
+    private bool browsing;        // this machine (the host) is at the cabinets
+    private bool naming;
+    private int openedFrame;
+    private int shownOpen = -1;
+
+    // The camera: where it was (to go back), and the move it's making.
+    private Camera viewCam;
+    private Transform camParent;
+    private Vector3 camLocalPos, moveFromPos;
+    private Quaternion camLocalRot, moveFromRot;
+    private float moveT = 1f;
+    private bool movingBack;
+
+    private static MallConnection Conn => MallConnection.Instance;
+
+    private void Awake()
+    {
+        Instance = this;
+        if (drawers == null || drawers.Length == 0)
+            drawers = GetComponentsInChildren<SaveDrawer>(true)
+                .OrderBy(d => int.TryParse(d.Slot, out int n) ? n : int.MaxValue).ThenBy(d => d.Slot).ToArray();
+        if (nameField != null) nameField.gameObject.SetActive(false);
+        if (keysHint != null) keysHint.SetActive(false);
+    }
+
+    public override void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+        if (browsing) UIState.CloseMenu(this);
+        base.OnDestroy();
+    }
+
+    public override void OnNetworkSpawn()
+    {
+        openIndex.OnValueChanged += OnOpenChanged;
+        filled.OnValueChanged += OnFilledChanged;
+        openName.OnValueChanged += OnSignChanged;
+        openPlayed.OnValueChanged += OnSignPlayedChanged;
+        if (IsServer) RefreshFilled();
+        ShowAll(instant: true);
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        openIndex.OnValueChanged -= OnOpenChanged;
+        filled.OnValueChanged -= OnFilledChanged;
+        openName.OnValueChanged -= OnSignChanged;
+        openPlayed.OnValueChanged -= OnSignPlayedChanged;
+        if (browsing) Exit();
+    }
+
+    private static bool IsHostHere(MallConnection c) =>
+        c != null && (c.CurrentMode == MallConnection.Mode.Solo || c.CurrentMode == MallConnection.Mode.Hosting);
+
+    /* ========================= F ON A CABINET ========================= */
+
+    public string PromptFor(SaveDrawer drawer)
+    {
+        var c = Conn;
+        if (c == null || !c.InLobby || browsing || !IsSpawned) return null;
+        if (!IsHostHere(c)) return c.CurrentMode == MallConnection.Mode.Client ? "The host picks the save" : null;
+        int i = System.Array.IndexOf(drawers, drawer);
+        if (i < 0) return null;
+        return (filled.Value & (1 << i)) != 0 ? $"F: Open {SaveFiles.NameOf(drawer.Slot)}" : "F: Open the empty drawer";
+    }
+
+    public void Enter(SaveDrawer drawer)
+    {
+        var c = Conn;
+        int i = System.Array.IndexOf(drawers, drawer);
+        if (browsing || i < 0 || !IsServer || !IsHostHere(c) || !c.InLobby) return;
+        browsing = true;
+        openedFrame = Time.frameCount; // (the F that opened it isn't also a pick)
+        UIState.OpenMenu(this);
+        if (keysHint != null) keysHint.SetActive(true);
+
+        viewCam = Camera.main;
+        if (viewCam != null)
+        {
+            camParent = viewCam.transform.parent;
+            camLocalPos = viewCam.transform.localPosition;
+            camLocalRot = viewCam.transform.localRotation;
+        }
+        OpenCabinet(i);
+        onOpened?.Invoke();
+    }
+
+    /// <summary>Close the drawer and step back.</summary>
+    public void Exit()
+    {
+        if (!browsing) return;
+        browsing = false;
+        StopNaming(keep: false);
+        if (keysHint != null) keysHint.SetActive(false);
+        if (IsServer && IsSpawned) openIndex.Value = -1;
+        UIState.CloseMenu(this);
+        StartMove(back: true);
+        onClosed?.Invoke();
+    }
+
+    /* ========================= AT THE CABINETS (the host) ========================= */
+
+    private void Update()
+    {
+        if (!browsing) return;
+        var c = Conn;
+        if (!IsHostHere(c) || !c.InLobby || !IsSpawned) { Exit(); return; } // (became a guest, or the mall's starting)
+
+        int i = openIndex.Value;
+        if (i >= 0 && i < drawers.Length) SecurityMonitor.Preview(drawers[i].Slot); // the monitors show its cameras
+
+        if (naming)
+        {
+            if (UIState.TakeEscape()) StopNaming(keep: false);
+            else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) StopNaming(keep: true);
+            return;
+        }
+
+        if (UIState.TakeEscape()) { Exit(); return; }
+        if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow)) Step(-1);
+        else if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow)) Step(+1);
+        else if (Input.GetKeyDown(KeyCode.R) && nameField != null) StartNaming();
+        else if (Time.frameCount != openedFrame &&
+                 (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space)))
+            Pick();
+    }
+
+    /// <summary>The cabinet to the left (-1) or right (+1). Nothing past the ends.</summary>
+    public void Step(int step)
+    {
+        if (!browsing) return;
+        int to = openIndex.Value + step;
+        if (to < 0 || to >= drawers.Length) { onEnd?.Invoke(); return; }
+        OpenCabinet(to);
+        onSwitched?.Invoke();
+    }
+
+    /// <summary>Pick the open slot: up in the office for the Enter Mall door (no office: open it now).</summary>
+    public void Pick()
+    {
+        int i = openIndex.Value;
+        if (!browsing || i < 0 || i >= drawers.Length) return;
+        string slot = drawers[i].Slot;
+        if (OfficeMall.Instance != null) OfficeMall.Instance.ChooseSave(slot);
+        else
+        {
+            string error = Conn != null ? Conn.StartGame(slot) : "Not connected";
+            if (error != null)
+            {
+                MallConnection.LastMessage = error;
+                Debug.LogWarning($"[Lobby] {error}", this);
+                return;
+            }
+        }
+        onPicked?.Invoke();
+        Exit();
+    }
+
+    // Host: this cabinet open (the last one shuts), its sign filled in, the camera on its way.
+    private void OpenCabinet(int i)
+    {
+        RefreshFilled();
+        string slot = drawers[i].Slot;
+        bool has = SaveFiles.Exists(slot);
+        var meta = has ? SaveFiles.ReadMeta(slot) : null;
+        string played = !has ? emptyPlayed
+            : meta != null && meta.SavedAt != System.DateTime.MinValue ? string.Format(playedFormat, meta.SavedAt) : "Saved";
+        openName.Value = new FixedString64Bytes(Fit(has ? SaveFiles.NameOf(slot) : NamedEmpty(slot), 60));
+        openPlayed.Value = new FixedString128Bytes(Fit(played, 120));
+        openIndex.Value = i;
+        StartMove(back: false);
+    }
+
+    // An empty slot shows its name if it was given one (for the new mall), else "Empty".
+    private string NamedEmpty(string slot)
+    {
+        string n = SaveFiles.NameOf(slot);
+        return n == SaveFiles.DefaultNameOf(slot) ? emptyName : n;
+    }
+
+    private static string Fit(string s, int max) => s.Length <= max ? s : s.Substring(0, max);
+
+    // Host: which slots have a save.
+    private void RefreshFilled()
+    {
+        int mask = 0;
+        for (int i = 0; i < drawers.Length && i < 31; i++)
+            if (drawers[i] != null && SaveFiles.Exists(drawers[i].Slot)) mask |= 1 << i;
+        filled.Value = mask;
+    }
+
+    /* ========================= NAMING (R) ========================= */
+
+    private void StartNaming()
+    {
+        int i = openIndex.Value;
+        if (i < 0 || i >= drawers.Length) return;
+        naming = true;
+        nameField.gameObject.SetActive(true);
+        nameField.characterLimit = SaveFiles.MaxNameLength;
+        nameField.text = SaveFiles.NameOf(drawers[i].Slot) == SaveFiles.DefaultNameOf(drawers[i].Slot) ? "" : SaveFiles.NameOf(drawers[i].Slot);
+        nameField.Select();
+        nameField.ActivateInputField();
+    }
+
+    private void StopNaming(bool keep)
+    {
+        if (!naming) return;
+        naming = false;
+        int i = openIndex.Value;
+        if (keep && i >= 0 && i < drawers.Length && nameField != null)
+        {
+            string slot = drawers[i].Slot;
+            SaveFiles.SetName(slot, nameField.text);
+            OpenCabinet(i); // (the sign with the new name)
+            if (OfficeMall.Instance != null && OfficeMall.Instance.SaveToLoad == slot) OfficeMall.Instance.ChooseSave(slot);
+        }
+        if (nameField != null)
+        {
+            nameField.DeactivateInputField();
+            nameField.gameObject.SetActive(false);
+        }
+    }
+
+    /* ========================= SHOWN ON EVERY MACHINE ========================= */
+
+    private void OnOpenChanged(int was, int now) => ShowAll(instant: false);
+    private void OnFilledChanged(int was, int now) => ShowAll(instant: false);
+    private void OnSignChanged(FixedString64Bytes a, FixedString64Bytes b) => ShowSign();
+    private void OnSignPlayedChanged(FixedString128Bytes a, FixedString128Bytes b) => ShowSign();
+
+    private void ShowAll(bool instant)
+    {
+        int open = openIndex.Value;
+        for (int i = 0; i < drawers.Length; i++)
+        {
+            if (drawers[i] == null) continue;
+            drawers[i].ShowFiles((filled.Value & (1 << i)) != 0);
+            if (instant || i == open || i == shownOpen) drawers[i].ShowOpen(i == open, instant);
+        }
+        shownOpen = open;
+        ShowSign();
+    }
+
+    private void ShowSign()
+    {
+        int i = openIndex.Value;
+        if (i >= 0 && i < drawers.Length && drawers[i] != null) drawers[i].ShowInfo(openName.Value.ToString(), openPlayed.Value.ToString());
+    }
+
+    /* ========================= THE CAMERA ========================= */
+
+    private void StartMove(bool back)
+    {
+        if (viewCam == null) return;
+        moveFromPos = viewCam.transform.position;
+        moveFromRot = viewCam.transform.rotation;
+        moveT = 0f;
+        movingBack = back;
+    }
+
+    // After the player's own camera code (which stands still while a menu is open).
+    private void LateUpdate()
+    {
+        if (viewCam == null || moveT >= 1f && !browsing) return;
+        moveT = Mathf.Min(1f, moveT + Time.unscaledDeltaTime / zoomSeconds);
+        float t = moveT * moveT * (3f - 2f * moveT);
+        if (!movingBack)
+        {
+            int i = openIndex.Value;
+            var view = i >= 0 && i < drawers.Length && drawers[i] != null ? drawers[i].View : null;
+            if (view == null) return; // (no view for this cabinet: the camera stays where it is)
+            viewCam.transform.SetPositionAndRotation(Vector3.Lerp(moveFromPos, view.position, t), Quaternion.Slerp(moveFromRot, view.rotation, t));
+            return;
+        }
+        Vector3 homePos = camParent != null ? camParent.TransformPoint(camLocalPos) : camLocalPos;
+        Quaternion homeRot = camParent != null ? camParent.rotation * camLocalRot : camLocalRot;
+        viewCam.transform.SetPositionAndRotation(Vector3.Lerp(moveFromPos, homePos, t), Quaternion.Slerp(moveFromRot, homeRot, t));
+        if (moveT >= 1f)
+        {
+            viewCam.transform.localPosition = camLocalPos;
+            viewCam.transform.localRotation = camLocalRot;
+            viewCam = null;
+        }
+    }
+}

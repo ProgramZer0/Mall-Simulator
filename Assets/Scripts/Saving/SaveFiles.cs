@@ -51,6 +51,64 @@ public static class SaveFiles
 
     public static bool Exists(string slot) => !string.IsNullOrEmpty(slot) && File.Exists(MainFile(slot));
 
+    /// <summary>Every save on this machine, the most recently saved first.</summary>
+    public static List<string> AllSlots()
+    {
+        var slots = new List<(string slot, DateTime at)>();
+        try
+        {
+            if (Directory.Exists(Root))
+                foreach (var dir in Directory.GetDirectories(Root))
+                {
+                    string slot = Path.GetFileName(dir);
+                    if (!Exists(slot)) continue;
+                    var meta = ReadMeta(slot);
+                    slots.Add((slot, meta != null && meta.SavedAt != DateTime.MinValue ? meta.SavedAt : File.GetLastWriteTime(MainFile(slot))));
+                }
+        }
+        catch (Exception e) { Debug.LogWarning($"[Saves] Couldn't list the saves: {e.Message}"); }
+        slots.Sort((a, b) => b.at.CompareTo(a.at));
+        return slots.ConvertAll(s => s.slot);
+    }
+
+    public static string NameFile(string slot) => Path.Combine(Dir(slot), "name.txt");
+
+    /// <summary>A slot's name: the one given it (the filing cabinet), else "Mall 3". A slot can be named before it
+    /// has a save (the new mall started in it keeps the name).</summary>
+    public static string NameOf(string slot)
+    {
+        try
+        {
+            string path = NameFile(slot);
+            if (File.Exists(path))
+            {
+                string n = File.ReadAllText(path).Trim();
+                if (n.Length > 0) return n;
+            }
+        }
+        catch (Exception e) { Debug.LogWarning($"[Saves] Couldn't read slot {slot}'s name: {e.Message}"); }
+        return DefaultNameOf(slot);
+    }
+
+    /// <summary>A slot's name when it hasn't been given one ("Mall 3").</summary>
+    public static string DefaultNameOf(string slot) => int.TryParse(slot, out _) ? $"Mall {slot}" : slot;
+
+    public const int MaxNameLength = 40;
+
+    /// <summary>Give a slot a name (empty: back to "Mall 3").</summary>
+    public static void SetName(string slot, string name)
+    {
+        try
+        {
+            name = (name ?? "").Replace('\n', ' ').Replace('\r', ' ').Trim();
+            if (name.Length > MaxNameLength) name = name.Substring(0, MaxNameLength).Trim();
+            if (name.Length == 0) { if (File.Exists(NameFile(slot))) File.Delete(NameFile(slot)); return; }
+            Directory.CreateDirectory(Dir(slot));
+            File.WriteAllText(NameFile(slot), name);
+        }
+        catch (Exception e) { Debug.LogWarning($"[Saves] Couldn't name slot {slot}: {e.Message}"); }
+    }
+
     /// <summary>The first slot number ("1", "2"...) with no save in it, for a new mall.</summary>
     public static string FirstFreeSlot()
     {
