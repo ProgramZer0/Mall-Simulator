@@ -28,13 +28,53 @@ public class SaveDrawer : MonoBehaviour
     [SerializeField] private TMP_Text playedText;
     [Tooltip("Where the camera goes while this cabinet is open (its blue arrow looking at the cabinet).")]
     [SerializeField] private Transform view;
+    [Tooltip("Seconds after the drawer starts opening before the sign fades in.")]
+    [SerializeField, Min(0f)] private float signDelay = 0.4f;
+    [Tooltip("Seconds the sign takes to fade in or out.")]
+    [SerializeField, Min(0f)] private float signFadeSeconds = 0.25f;
 
     public string Slot => SaveFiles.Clean(slot);
     public Transform View => view;
 
+    // The sign's fade: a CanvasGroup on Info if it has one, else every text on it (each back to its own alpha).
+    private CanvasGroup signGroup;
+    private TMP_Text[] signTexts;
+    private float[] signAlphas;
+    private bool signOpen;
+    private float signOpenedAt;
+    private float signShown; // 0 hidden .. 1 fully shown
+
     private void Awake()
     {
-        if (info != null) info.SetActive(false);
+        if (info == null) return;
+        signGroup = info.GetComponent<CanvasGroup>();
+        if (signGroup == null)
+        {
+            signTexts = info.GetComponentsInChildren<TMP_Text>(true);
+            signAlphas = new float[signTexts.Length];
+            for (int i = 0; i < signTexts.Length; i++) signAlphas[i] = signTexts[i].alpha;
+        }
+        SetSign(0f);
+        info.SetActive(false);
+    }
+
+    private void Update()
+    {
+        if (info == null) return;
+        float want = signOpen && Time.time - signOpenedAt >= signDelay ? 1f : 0f;
+        if (Mathf.Approximately(signShown, want)) return;
+        signShown = signFadeSeconds <= 0f ? want : Mathf.MoveTowards(signShown, want, Time.deltaTime / signFadeSeconds);
+        SetSign(signShown);
+        if (signShown <= 0f && !signOpen) info.SetActive(false);
+    }
+
+    private void SetSign(float a)
+    {
+        signShown = a;
+        if (signGroup != null) { signGroup.alpha = a; return; }
+        if (signTexts == null) return;
+        for (int i = 0; i < signTexts.Length; i++)
+            if (signTexts[i] != null) signTexts[i].alpha = signAlphas[i] * a;
     }
 
     /* ---------- shown (by SaveCabinets, on every machine) ---------- */
@@ -42,7 +82,17 @@ public class SaveDrawer : MonoBehaviour
     internal void ShowOpen(bool open, bool instant)
     {
         if (drawer != null) drawer.SetOpen(open, 1f, instant);
-        if (info != null) info.SetActive(open);
+        if (info == null || (open == signOpen && !instant)) return;
+        signOpen = open;
+        if (open)
+        {
+            // Shows Sign Delay after the drawer starts opening, fading in (a late joiner's: straight away).
+            signOpenedAt = instant ? Time.time - signDelay : Time.time;
+            info.SetActive(true);
+            if (instant) SetSign(1f);
+        }
+        else if (instant) { SetSign(0f); info.SetActive(false); }
+        // (closing otherwise fades out, then the sign's turned off)
     }
 
     internal void ShowFiles(bool hasSave)
