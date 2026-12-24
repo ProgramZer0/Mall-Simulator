@@ -480,6 +480,8 @@ public class MallManager : NetworkBehaviour
         if (!ContainsMember(clientId) && SaveSystem.Instance != null && SaveSystem.Instance.TryClaimTeam(clientId, out ulong savedTeam))
             ServerSetTeam(clientId, savedTeam);
         if (!ContainsMember(clientId)) ServerSetTeam(clientId, clientId);
+        // Their help points from a loaded save, by name.
+        if (HelpPoints.Instance != null) HelpPoints.Instance.ServerPlayerJoined(clientId);
 
         ulong team = GetTeamOf(clientId);
         if (!assignStarterPlots || CountPlotsOwnedByTeam(team) > 0) return;

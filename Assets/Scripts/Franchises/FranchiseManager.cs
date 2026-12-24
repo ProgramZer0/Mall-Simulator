@@ -16,7 +16,7 @@ using UnityEngine;
 /// Notifications (from the synced state, nothing extra sent): auctions starting, being outbid, winning
 /// and losing a franchise.
 /// </summary>
-public class FranchiseManager : NetworkBehaviour
+public partial class FranchiseManager : NetworkBehaviour, ISaveable
 {
     public static FranchiseManager Instance { get; private set; }
 

@@ -19,7 +19,7 @@ using UnityEngine;
 /// value (e.g. Order Cost -75 to +300 = never under a quarter or over 4x the catalog price). Stats with no
 /// entry aren't capped.
 /// </summary>
-public partial class MallEventManager : NetworkBehaviour
+public partial class MallEventManager : NetworkBehaviour, ISaveable
 {
     public struct ActiveEvent : INetworkSerializeByMemcpy, IEquatable<ActiveEvent>
     {

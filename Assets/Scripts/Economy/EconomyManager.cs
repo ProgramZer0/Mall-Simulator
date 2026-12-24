@@ -758,6 +758,7 @@ public partial class EconomyManager : NetworkBehaviour, ISaveable
     {
         var mall = MallManager.Instance;
         double now = NetworkManager.ServerTime.Time;
+        if (adoptAfterLoad.Count > 0) ServerAdoptTruckBoxes(); // a loaded save's parked trucks: their boxes are back
         ServerStartNextInLine(now);
 
         for (int i = orders.Count - 1; i >= 0; i--)
