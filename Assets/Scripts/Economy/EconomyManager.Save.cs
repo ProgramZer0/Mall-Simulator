@@ -139,7 +139,7 @@ public partial class EconomyManager
 
         // Boxes that were still coming down (one at a time) come down again.
         var prefabs = WorldItemsSave.PrefabsByHash(NetworkManager);
-        float t = Time.time;
+        float boxAt = Time.time;
         foreach (var q in s.queued)
         {
             if (!prefabs.TryGetValue(q.prefab, out var prefab)) continue;
@@ -147,7 +147,7 @@ public partial class EconomyManager
             {
                 prefab = prefab, itemId = q.item, plotId = q.plot, paint = (byte)Mathf.Clamp(q.paint, 0, 255),
                 pose = new Pose(q.position, q.rotation), teamId = teams.Map(q.team), truckOrder = q.truckOrder,
-                at = t += Mathf.Max(0.05f, boxSpawnInterval),
+                at = boxAt += Mathf.Max(0.05f, boxSpawnInterval),
             });
         }
     }
