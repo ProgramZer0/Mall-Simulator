@@ -34,6 +34,7 @@ public static class SaveFiles
         public int money;            // all teams together
         public int storesOwned;
         public List<string> cameras = new(); // each picture's camera name
+        public List<float> cameraViews = new(); // how much of each picture a monitor shows at once (1 or missing: all, a still)
         public string version;
 
         public DateTime SavedAt => DateTime.TryParse(savedAt, out var t) ? t : DateTime.MinValue;
