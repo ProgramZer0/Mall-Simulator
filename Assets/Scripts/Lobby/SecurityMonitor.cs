@@ -36,8 +36,18 @@ public class SecurityMonitor : MonoBehaviour
     [Tooltip("Seconds it stops at each end before sweeping back.")]
     [SerializeField, Min(0f)] private float pauseAtEnds = 1.5f;
 
+    [Header("Switching saves")]
+    [Tooltip("Seconds of No Signal when the save shown changes, before the new one's camera comes on.")]
+    [SerializeField, Min(0f)] private float switchFlashSeconds = 0.5f;
+    [Tooltip("Each screen comes back this much after the one before (by Index), like a bank of monitors switching over.")]
+    [SerializeField, Min(0f)] private float switchStagger = 0.06f;
+
     private float view = 1f;   // how much of the picture shows at once (1: all of it, a still)
     private string stProperty;
+    private bool shownOnce;    // (the first picture comes straight on)
+    private string pendingSlot;
+    private float pendingAt = -1f;
+    private float panStart;    // the sweep starts from its beginning when a picture comes on
 
     private static string showing;      // the save every monitor shows now
     private static string lookingAt;    // a Load Save door looked at this frame
@@ -65,18 +75,30 @@ public class SecurityMonitor : MonoBehaviour
         if (want != shown)
         {
             shown = want;
-            Show(want);
+            if (!shownOnce || switchFlashSeconds <= 0f) { shownOnce = true; Show(want); }
+            else
+            {
+                // A different save: No Signal for a moment, then its camera, from the start of its sweep.
+                Show("");
+                pendingSlot = want;
+                pendingAt = Time.unscaledTime + switchFlashSeconds + index * switchStagger;
+            }
         }
-        if (view < 0.999f) Pan();
+        if (pendingAt >= 0f && Time.unscaledTime >= pendingAt)
+        {
+            pendingAt = -1f;
+            Show(pendingSlot);
+        }
+        if (view < 0.999f && pendingAt < 0f) Pan();
     }
 
     // A panorama: sweep the part shown slowly from one side to the other and back, stopping at each end.
-    // (Each monitor starts at its own point in the sweep, so they don't move together.)
+    // (It starts from one end each time a picture comes on; the screens come on a moment apart.)
     private void Pan()
     {
         if (screen == null) return;
         float cycle = 2f * (panSeconds + pauseAtEnds);
-        float t = Mathf.Repeat(Time.unscaledTime + index * 0.37f * cycle, cycle);
+        float t = Mathf.Repeat(Time.unscaledTime - panStart, cycle);
         float at;
         if (t < pauseAtEnds) at = 0f;
         else if (t < pauseAtEnds + panSeconds) at = Ease((t - pauseAtEnds) / panSeconds);
@@ -155,6 +177,7 @@ public class SecurityMonitor : MonoBehaviour
         Texture pic = !string.IsNullOrEmpty(slot) ? SaveFiles.LoadCamera(slot, index) : null;
         var meta = pic != null ? SaveFiles.ReadMeta(slot) : null;
         // A panorama shows part at a time (older saves and still cameras: all of it).
+        panStart = Time.unscaledTime;
         view = meta != null && index < meta.cameraViews.Count && meta.cameraViews[index] > 0.01f ? Mathf.Min(1f, meta.cameraViews[index]) : 1f;
         if (screen != null)
         {
