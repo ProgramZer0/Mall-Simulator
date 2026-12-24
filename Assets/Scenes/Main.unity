@@ -1612,8 +1612,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SecurityCamera
   cameraName: Camera
   order: 0
-  washedOut: 0.55
-  grain: 0.06
+  panAngle: 180
+  slices: 24
+  washedOut: 0.251
+  grain: 0.021
 --- !u!114 &18926595
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1691,7 +1693,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 60
+  field of view: 156
   orthographic: 0
   orthographic size: 5
   m_Depth: 0
@@ -6901,8 +6903,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SecurityCamera
   cameraName: Camera
   order: 1
-  washedOut: 0.55
-  grain: 0.06
+  panAngle: 180
+  slices: 24
+  washedOut: 0.251
+  grain: 0.021
 --- !u!114 &79704225
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6980,7 +6984,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 60
+  field of view: 156
   orthographic: 0
   orthographic size: 5
   m_Depth: 0
@@ -72336,7 +72340,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0.27600002}
-  m_AnchoredPosition: {x: -0.00018310547, y: -0.8731842}
+  m_AnchoredPosition: {x: -0.00018310547, y: -0.87318516}
   m_SizeDelta: {x: -0.27600098, y: -2.2707005}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &901036962
@@ -77710,8 +77714,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SecurityCamera
   cameraName: Camera
   order: 2
-  washedOut: 0.55
-  grain: 0.06
+  panAngle: 180
+  slices: 24
+  washedOut: 0.251
+  grain: 0.021
 --- !u!114 &974097195
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -77789,7 +77795,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 60
+  field of view: 156
   orthographic: 0
   orthographic size: 5
   m_Depth: 0
@@ -122218,8 +122224,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SecurityCamera
   cameraName: Camera
   order: 3
-  washedOut: 0.55
-  grain: 0.06
+  panAngle: 180
+  slices: 24
+  washedOut: 0.251
+  grain: 0.021
 --- !u!114 &1511722586
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -122297,7 +122305,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 60
+  field of view: 156
   orthographic: 0
   orthographic size: 5
   m_Depth: 0
@@ -144238,8 +144246,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SecurityCamera
   cameraName: Camera
   order: 4
-  washedOut: 0.55
-  grain: 0.06
+  panAngle: 180
+  slices: 24
+  washedOut: 0.251
+  grain: 0.021
 --- !u!114 &1793974562
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -144317,7 +144327,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 60
+  field of view: 156
   orthographic: 0
   orthographic size: 5
   m_Depth: 0
@@ -166774,8 +166784,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SecurityCamera
   cameraName: Camera
   order: 5
-  washedOut: 0.55
-  grain: 0.06
+  panAngle: 180
+  slices: 24
+  washedOut: 0.251
+  grain: 0.021
 --- !u!114 &2048429357
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -166853,7 +166865,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 60
+  field of view: 156
   orthographic: 0
   orthographic size: 5
   m_Depth: 0
