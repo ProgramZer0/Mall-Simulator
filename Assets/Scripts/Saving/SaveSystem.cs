@@ -200,6 +200,9 @@ public class SaveSystem : MonoBehaviour
         {
             string name = MallConnection.Instance.NameOf(id);
             if (string.IsNullOrWhiteSpace(name)) continue;
+            // Not on a team yet (just joined, or a loaded mall waiting to give them theirs back): nothing to note.
+            // (Noting them as a team of one would take their name off their saved team, and they'd get a new store.)
+            if (!MallManager.IsOnATeam(id)) continue;
             ulong team = MallManager.GetTeamOf(id);
             foreach (var kv in teamNames) if (kv.Key != team) kv.Value.Remove(name); // moved teams
             if (!teamNames.TryGetValue(team, out var set)) teamNames[team] = set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

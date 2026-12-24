@@ -24,6 +24,7 @@ public class WorldItemsSave : MonoBehaviour, ISaveable
         public List<CartRecord> carts = new();
         public List<ItemRecord> items = new();
         public List<DoorRecord> doors = new(); // doors that are part of the scene (store fronts): locked or not
+        public bool hasSceneItems;             // the scene's own items (each store's starter door, counter...) are in it
     }
 
     [Serializable]
@@ -84,7 +85,7 @@ public class WorldItemsSave : MonoBehaviour, ISaveable
 
     public string CaptureSave(SaveTeams teams)
     {
-        var s = new ItemsSave();
+        var s = new ItemsSave { hasSceneItems = true };
         var cartKeys = CartKeys();
         foreach (var kv in cartKeys)
             s.carts.Add(new CartRecord { key = kv.Value, position = kv.Key.transform.position, rotation = kv.Key.transform.rotation });
@@ -151,6 +152,9 @@ public class WorldItemsSave : MonoBehaviour, ISaveable
     }
 
     // Set down in the mall (or riding a cart), not in someone's hands or a customer's.
+    // Set down in the mall (or riding a cart), not in someone's hands or a customer's. The scene's own items
+    // (each store's starter door, counter, button, monitor: placed under their store) count too, when the
+    // catalog can make them again: loading puts back the saved ones, so a moved starter door isn't doubled.
     private static bool IsSavable(ItemPickupNet item, out CartNet cart)
     {
         cart = null;
@@ -158,8 +162,13 @@ public class WorldItemsSave : MonoBehaviour, ISaveable
         var parent = item.transform.parent;
         if (parent == null) return true;
         cart = parent.GetComponent<CartNet>();
-        return cart != null;
+        if (cart != null) return true;
+        return IsRemakeableSceneItem(item);
     }
+
+    private static bool IsRemakeableSceneItem(ItemPickupNet item) =>
+        item.NetworkObject.IsSceneObject == true && ItemCatalog.Instance != null &&
+        ItemCatalog.Instance.TryGet(item.ItemId, out var def) && def.worldNetworkPrefab != null;
 
     // The scene's own doors (not ones players put in walls), by name and place (the same every session).
     private static Dictionary<string, DoorNet> SceneDoors()
@@ -206,10 +215,12 @@ public class WorldItemsSave : MonoBehaviour, ISaveable
             if (cartsByKey.TryGetValue(c.key, out var cart)) cart.ServerPlace(c.position, c.rotation);
         Physics.SyncTransforms();
 
-        // 2. Whatever's in the mall now goes (a new mall's starting things), so nothing is doubled.
+        // 2. Whatever's in the mall now goes (a new mall's starting things), so nothing is doubled. (A save from
+        //    before the scene's own items were saved keeps them where the scene has them.)
         foreach (var item in ItemPickupNet.All.ToArray())
         {
             if (!IsSavable(item, out _)) continue;
+            if (!s.hasSceneItems && item.transform.parent != null && item.transform.parent.GetComponent<CartNet>() == null) continue;
             var no = item.NetworkObject;
             // Scene objects are only despawned and hidden (destroying them upsets Netcode).
             if (no.IsSceneObject == true) { no.Despawn(false); item.gameObject.SetActive(false); }

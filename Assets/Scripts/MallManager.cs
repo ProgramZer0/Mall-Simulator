@@ -252,6 +252,15 @@ public class MallManager : NetworkBehaviour
         return clientId;
     }
 
+    /// <summary>Is this player on a team yet? (A player who's just joined isn't, for a moment.)</summary>
+    public static bool IsOnATeam(ulong clientId)
+    {
+        var list = Instance != null ? Instance.teamMembers : null;
+        if (list == null) return false;
+        foreach (var m in list.Each()) if (m.clientId == clientId) return true;
+        return false;
+    }
+
     /// <summary>Connected players on a team.</summary>
     public List<ulong> GetTeamMembers(ulong teamId)
     {
