@@ -51,6 +51,29 @@ public static class SaveFiles
 
     public static bool Exists(string slot) => !string.IsNullOrEmpty(slot) && File.Exists(MainFile(slot));
 
+    /// <summary>Every save on this machine, the most recently saved first.</summary>
+    public static List<string> AllSlots()
+    {
+        var slots = new List<(string slot, DateTime at)>();
+        try
+        {
+            if (Directory.Exists(Root))
+                foreach (var dir in Directory.GetDirectories(Root))
+                {
+                    string slot = Path.GetFileName(dir);
+                    if (!Exists(slot)) continue;
+                    var meta = ReadMeta(slot);
+                    slots.Add((slot, meta != null && meta.SavedAt != DateTime.MinValue ? meta.SavedAt : File.GetLastWriteTime(MainFile(slot))));
+                }
+        }
+        catch (Exception e) { Debug.LogWarning($"[Saves] Couldn't list the saves: {e.Message}"); }
+        slots.Sort((a, b) => b.at.CompareTo(a.at));
+        return slots.ConvertAll(s => s.slot);
+    }
+
+    /// <summary>A save's name to show ("Save 3").</summary>
+    public static string NameOf(string slot) => int.TryParse(slot, out _) ? $"Save {slot}" : slot;
+
     /// <summary>The first slot number ("1", "2"...) with no save in it, for a new mall.</summary>
     public static string FirstFreeSlot()
     {
