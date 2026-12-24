@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using Unity.Netcode;
+using UnityEngine;
+
+/// <summary>
+/// The save's players, by name: the clothes they've got, what they're wearing, and what's in their hands.
+/// Players who come back (in a loaded mall, or later in the same session) get them back as they join. Body and skin
+/// tone aren't saved: they're each player's own settings. SaveSystem adds this next to itself.
+///
+/// A player who leaves keeps their record (taken every few seconds while they play), so a save made after they've
+/// gone still has them, and so does the session if they rejoin.
+/// </summary>
+public class PlayersSave : MonoBehaviour, ISaveable
+{
+    public string SaveKey => "players";
+    public int SaveOrder => 60;
+
+    [Serializable]
+    private class PlayersFile
+    {
+        public List<PlayerRecord> players = new();
+    }
+
+    [Serializable]
+    private class PlayerRecord
+    {
+        public string name;
+        public PlayerBody.Look look;
+        public bool hasLook;
+        public List<OwnedPiece> owned = new();
+        public int heldItem, heldUnits;
+        public uint heldPaint;
+        public bool heldBoxed;
+        public ulong heldFromTeam = ulong.MaxValue, heldOrderedBy = ulong.MaxValue;
+    }
+
+    [Serializable] private struct OwnedPiece { public int piece, color, item; }
+
+    private const float SnapshotEvery = 3f;
+
+    // Records waiting for their player (team ids already this session's), and the latest of each player here now.
+    private readonly Dictionary<string, PlayerRecord> waiting = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<ulong, PlayerRecord> latest = new();
+    private NetworkManager hooked;
+    private float nextSnapshot, nextJoinCheck;
+
+    private void OnDestroy()
+    {
+        if (hooked != null) hooked.OnClientDisconnectCallback -= OnClientDisconnected;
+    }
+
+    private void Update()
+    {
+        var nm = NetworkManager.Singleton;
+        if (nm == null || !nm.IsServer || !nm.IsListening) return;
+        if (hooked != nm)
+        {
+            if (hooked != null) hooked.OnClientDisconnectCallback -= OnClientDisconnected;
+            hooked = nm;
+            nm.OnClientDisconnectCallback += OnClientDisconnected;
+        }
+
+        // Someone back whose record is waiting: theirs again.
+        if (waiting.Count > 0 && Time.unscaledTime >= nextJoinCheck)
+        {
+            nextJoinCheck = Time.unscaledTime + 0.5f;
+            foreach (var id in nm.ConnectedClientsIds)
+            {
+                string name = NameOf(id);
+                if (name == null || !waiting.TryGetValue(name, out var rec)) continue;
+                if (!TryGetPlayer(nm, id, out var body, out var inv)) continue; // not spawned yet: next check
+                waiting.Remove(name);
+                Apply(rec, body, inv);
+                break; // (the list just changed; the rest on the next check)
+            }
+        }
+
+        if (Time.unscaledTime >= nextSnapshot)
+        {
+            nextSnapshot = Time.unscaledTime + SnapshotEvery;
+            foreach (var id in nm.ConnectedClientsIds)
+                if (Take(nm, id) is PlayerRecord rec) latest[id] = rec;
+        }
+    }
+
+    private void OnClientDisconnected(ulong clientId)
+    {
+        var nm = NetworkManager.Singleton;
+        var rec = nm != null && nm.IsServer ? Take(nm, clientId) : null; // (if their player's still there)
+        if (rec == null) latest.TryGetValue(clientId, out rec);
+        latest.Remove(clientId);
+        if (rec != null && !string.IsNullOrWhiteSpace(rec.name)) waiting[rec.name] = rec;
+    }
+
+    private static string NameOf(ulong clientId)
+    {
+        string name = MallConnection.Instance != null ? MallConnection.Instance.NameOf(clientId) : null;
+        return string.IsNullOrWhiteSpace(name) ? null : name;
+    }
+
+    private static bool TryGetPlayer(NetworkManager nm, ulong clientId, out PlayerBody body, out PlayerInventoryNet inv)
+    {
+        body = null;
+        inv = null;
+        if (!nm.ConnectedClients.TryGetValue(clientId, out var client) || client.PlayerObject == null || !client.PlayerObject.IsSpawned) return false;
+        body = client.PlayerObject.GetComponentInChildren<PlayerBody>();
+        inv = client.PlayerObject.GetComponentInChildren<PlayerInventoryNet>();
+        return body != null || inv != null;
+    }
+
+    // A player's record now (live team ids), or null.
+    private static PlayerRecord Take(NetworkManager nm, ulong clientId)
+    {
+        string name = NameOf(clientId);
+        if (name == null || !TryGetPlayer(nm, clientId, out var body, out var inv)) return null;
+        var r = new PlayerRecord { name = name };
+        if (body != null && body.IsSpawned)
+        {
+            r.look = body.Current;
+            r.hasLook = true;
+            foreach (var (piece, color, item) in body.ServerOwned) r.owned.Add(new OwnedPiece { piece = piece, color = color, item = item });
+        }
+        if (inv != null && inv.IsSpawned && inv.HeldItemId.Value != 0)
+        {
+            r.heldItem = inv.HeldItemId.Value;
+            r.heldUnits = inv.HeldUnits.Value;
+            r.heldPaint = inv.HeldPaint.Value;
+            r.heldBoxed = inv.HeldBoxed.Value;
+            r.heldFromTeam = inv.HeldFromTeam.Value;
+            r.heldOrderedBy = inv.ServerHeldOrderedBy;
+        }
+        return r;
+    }
+
+    private void Apply(PlayerRecord r, PlayerBody body, PlayerInventoryNet inv)
+    {
+        if (body != null && r.hasLook)
+        {
+            var had = new List<(int, ushort, int)>();
+            foreach (var o in r.owned) had.Add((o.piece, (ushort)Mathf.Clamp(o.color, 0, ushort.MaxValue), o.item));
+            body.ServerRestoreOutfit(r.look, had);
+        }
+        if (inv != null && r.heldItem != 0 && ItemCatalog.Instance != null && ItemCatalog.Instance.TryGet(r.heldItem, out _))
+            inv.ServerRestoreHeld(r.heldItem, r.heldUnits, r.heldPaint, r.heldBoxed, r.heldFromTeam, r.heldOrderedBy);
+        Debug.Log($"[Saves] {r.name}: clothes{(r.heldItem != 0 ? " and what they were holding" : "")} given back.", this);
+    }
+
+    /* ========================= SAVE / LOAD ========================= */
+
+    public string CaptureSave(SaveTeams teams)
+    {
+        var byName = new Dictionary<string, PlayerRecord>(waiting, StringComparer.OrdinalIgnoreCase);
+        var nm = NetworkManager.Singleton;
+        if (nm != null && nm.IsServer)
+            foreach (var id in nm.ConnectedClientsIds)
+                if (Take(nm, id) is PlayerRecord rec) byName[rec.name] = rec;
+
+        var file = new PlayersFile();
+        foreach (var rec in byName.Values)
+        {
+            var copy = JsonUtility.FromJson<PlayerRecord>(JsonUtility.ToJson(rec));
+            copy.heldFromTeam = teams.Note(rec.heldFromTeam);
+            copy.heldOrderedBy = teams.Note(rec.heldOrderedBy);
+            file.players.Add(copy);
+        }
+        return JsonUtility.ToJson(file);
+    }
+
+    public void RestoreSave(string json, SaveTeams teams)
+    {
+        var file = JsonUtility.FromJson<PlayersFile>(json);
+        if (file == null) return;
+        waiting.Clear();
+        foreach (var r in file.players)
+        {
+            if (string.IsNullOrWhiteSpace(r.name)) continue;
+            r.heldFromTeam = teams.Map(r.heldFromTeam);
+            r.heldOrderedBy = teams.Map(r.heldOrderedBy);
+            waiting[r.name] = r; // given back as each one is here (the host straight away)
+        }
+        nextJoinCheck = 0f;
+    }
+}

@@ -623,7 +623,56 @@ public class PlayerBody : NetworkBehaviour
         int p = PieceForItem(held);
         if (p < 0 || !Fits(ActiveModel, pieces, p)) return;
         if (inv.ServerTakeOneHeld(out uint paint) == 0) return;
-        GotPieceRpc(p, ClothingDesigns.DyeOf(held, paint), WornItemId(held));
+        ushort dye = ClothingDesigns.DyeOf(held, paint);
+        ServerNoteOwned(p, dye, WornItemId(held));
+        GotPieceRpc(p, dye, WornItemId(held));
+    }
+
+    /* ---------- saving (host) ---------- */
+
+    // Host: what this player has been given this session (their machine keeps the real wardrobe; this copy is for saves).
+    private readonly List<(int piece, ushort color, int item)> serverOwned = new();
+
+    /// <summary>Host: the pieces this player got (beyond the ones everyone starts with), for saving.</summary>
+    public IReadOnlyList<(int piece, ushort color, int item)> ServerOwned => serverOwned;
+
+    private void ServerNoteOwned(int piece, ushort color, int item)
+    {
+        if (!serverOwned.Contains((piece, color, item))) serverOwned.Add((piece, color, item));
+    }
+
+    /// <summary>
+    /// Host, loading a save: give this player back the clothes they had and put on what they were wearing (their
+    /// machine does it: the look is theirs to set). A worn piece that doesn't fit their body now is left as it is.
+    /// </summary>
+    public void ServerRestoreOutfit(Look worn, IList<(int piece, ushort color, int item)> had)
+    {
+        if (!IsServer) return;
+        var p = new int[had.Count];
+        var c = new ushort[had.Count];
+        var it = new int[had.Count];
+        for (int i = 0; i < had.Count; i++)
+        {
+            (p[i], c[i], it[i]) = had[i];
+            ServerNoteOwned(p[i], c[i], it[i]);
+        }
+        RestoreOutfitRpc(worn, p, c, it);
+    }
+
+    [Rpc(SendTo.Owner)]
+    private void RestoreOutfitRpc(Look worn, int[] piece, ushort[] color, int[] item)
+    {
+        for (int i = 0; i < piece.Length && i < color.Length && i < item.Length; i++) Own(piece[i], color[i], item[i]);
+        var l = look.Value;
+        foreach (Slot s in Enum.GetValues(typeof(Slot)))
+        {
+            int w = worn.PieceIn(s);
+            if (w == None) { l.Set(s, None, 0); continue; }
+            if (w >= pieces.Count || !Fits(ActiveModel, pieces, w)) continue;
+            l.Set(s, (byte)w, worn.ColorIn(s), worn.ItemIn(s));
+        }
+        look.Value = l;
+        LocalChanged?.Invoke();
     }
 
     [Rpc(SendTo.Owner)]
