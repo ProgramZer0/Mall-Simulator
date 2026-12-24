@@ -78,6 +78,8 @@ public class LobbyAction : MonoBehaviour, IPlayerUsable
                 var office = OfficeMall.Instance;
                 if (office == null) return null;
                 if (!host) return "The host plans the mall";
+                if (SaveCabinets.Instance != null && SaveCabinets.Instance.AllFull && office.Choice != OfficeMall.NewMall)
+                    return "The filing cabinets are full: delete a save first (Delete at the cabinets)";
                 return office.Choice == OfficeMall.NewMall ? "A new mall is planned" : "F: Plan a new mall";
             }
             case Kind.EnterMall:

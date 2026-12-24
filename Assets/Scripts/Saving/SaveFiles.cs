@@ -95,6 +95,39 @@ public static class SaveFiles
 
     public const int MaxNameLength = 40;
 
+    /// <summary>The folder deleted saves are moved into (hidden from the game; can be put back by hand).</summary>
+    public static string DeletedRoot => Path.Combine(Root, ".deleted");
+
+    /// <summary>
+    /// Delete a save: its folder (save, backups, pictures, name) is moved into Saves/.deleted, where the game never
+    /// looks, so a mistake can still be fixed by moving it back. False if it couldn't be.
+    /// </summary>
+    public static bool Delete(string slot)
+    {
+        try
+        {
+            string dir = Dir(slot);
+            if (!Directory.Exists(dir)) return false;
+            foreach (var key in new List<string>(cameraCache.Keys))
+                if (key.StartsWith(dir, StringComparison.Ordinal))
+                {
+                    if (cameraCache[key].tex != null) UnityEngine.Object.Destroy(cameraCache[key].tex);
+                    cameraCache.Remove(key);
+                }
+            Directory.CreateDirectory(DeletedRoot);
+            string to = Path.Combine(DeletedRoot, $"{Clean(slot)}-{DateTime.Now:yyyyMMdd-HHmmss}");
+            Directory.Move(dir, to);
+            if (PlayerPrefs.GetString("MallSim.LastSave", "") == slot) LastPlayed = null;
+            Debug.Log($"[Saves] Save {slot} deleted (moved to {to}).");
+            return true;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"[Saves] Couldn't delete save {slot}: {e.Message}");
+            return false;
+        }
+    }
+
     /// <summary>Give a slot a name (empty: back to "Mall 3").</summary>
     public static void SetName(string slot, string name)
     {
