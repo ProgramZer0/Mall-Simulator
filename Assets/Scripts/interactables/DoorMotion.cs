@@ -10,13 +10,15 @@ using UnityEngine;
 /// around (the hinge for a swing door), and drag those into Leaves. The leaf's closed pose is how
 /// it's placed in the scene.
 ///   Swing: turns around the leaf's up (green) axis by Open Angle.
-///   Slide: moves along the leaf's red (x) axis by Distance.
+///   Slide: moves along the leaf's Slide Axis (red X by default; or green Y, blue Z) by Distance.
+///          Direction -1 slides the other way (a drawer whose axis points into the cabinet).
 ///   Lift:  moves up the leaf's green (y) axis by Distance (roller shutters, garage doors).
 /// Double doors: two leaves with Direction 1 and -1, so they open away from each other.
 /// </summary>
 public class DoorMotion : MonoBehaviour
 {
     public enum Motion { Swing, Slide, Lift }
+    public enum Axis { RedX, GreenY, BlueZ }
 
     [Serializable]
     public class Leaf
@@ -30,6 +32,9 @@ public class DoorMotion : MonoBehaviour
 
     [SerializeField] private Motion motion = Motion.Swing;
     [SerializeField] private Leaf[] leaves;
+    [Tooltip("Slide: which of each leaf's own axes it slides along (red X, green Y or blue Z; see them with " +
+             "Local handles). Each leaf's Direction (1 or -1) picks which way along it.")]
+    [SerializeField] private Axis slideAxis = Axis.RedX;
     [Tooltip("Swing: how far it turns, in degrees.")]
     [SerializeField] private float openAngle = 90f;
     [Tooltip("Slide / Lift: how far it moves, in meters.")]
@@ -162,7 +167,7 @@ public class DoorMotion : MonoBehaviour
                     leaf.part.localRotation = closedRot[i] * Quaternion.Euler(0f, openAngle * t * sign, 0f);
                     break;
                 case Motion.Slide:
-                    leaf.part.localPosition = closedPos[i] + closedRot[i] * Vector3.right * (distance * t * dir);
+                    leaf.part.localPosition = closedPos[i] + closedRot[i] * SlideVector * (distance * t * dir);
                     break;
                 case Motion.Lift:
                     leaf.part.localPosition = closedPos[i] + closedRot[i] * Vector3.up * (distance * t * dir);
@@ -170,6 +175,8 @@ public class DoorMotion : MonoBehaviour
             }
         }
     }
+
+    private Vector3 SlideVector => slideAxis == Axis.GreenY ? Vector3.up : slideAxis == Axis.BlueZ ? Vector3.forward : Vector3.right;
 
     private void OnDrawGizmosSelected()
     {
@@ -180,7 +187,7 @@ public class DoorMotion : MonoBehaviour
             if (leaf?.part == null) continue;
             Transform p = leaf.part;
             float dir = leaf.direction == 0f ? 1f : leaf.direction;
-            Vector3 axis = motion == Motion.Swing ? p.up : motion == Motion.Slide ? p.right * dir : p.up * dir;
+            Vector3 axis = motion == Motion.Swing ? p.up : motion == Motion.Slide ? p.rotation * SlideVector * dir : p.up * dir;
             Gizmos.DrawLine(p.position, p.position + axis * (motion == Motion.Swing ? 0.6f : distance));
             Gizmos.DrawWireSphere(p.position, 0.05f);
         }
