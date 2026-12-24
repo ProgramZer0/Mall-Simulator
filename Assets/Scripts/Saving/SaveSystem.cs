@@ -59,6 +59,8 @@ public class SaveSystem : MonoBehaviour
         sessionStart = Time.realtimeSinceStartup;
         // The mall's items and carts (their own save part).
         if (!TryGetComponent<WorldItemsSave>(out _)) gameObject.AddComponent<WorldItemsSave>();
+        // The players (by name): clothes, outfit, what's in their hands.
+        if (!TryGetComponent<PlayersSave>(out _)) gameObject.AddComponent<PlayersSave>();
     }
 
     private void OnEnable()

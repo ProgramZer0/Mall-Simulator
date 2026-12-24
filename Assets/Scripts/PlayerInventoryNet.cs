@@ -37,6 +37,22 @@ public class PlayerInventoryNet : NetworkBehaviour
     public NetworkVariable<bool> HeldBoxed = new(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
     private ulong heldOrderedBy = ulong.MaxValue; // server: the team that ordered the box it came from
 
+    /// <summary>Host: the team that ordered the box the held item came from (ulong.MaxValue: none), for saving.</summary>
+    public ulong ServerHeldOrderedBy => heldOrderedBy;
+
+    /// <summary>Host, loading a save: put the item they were holding back in their hands (only if they're empty).</summary>
+    public bool ServerRestoreHeld(int itemId, int units, uint paint, bool boxed, ulong fromTeam, ulong orderedBy)
+    {
+        if (!IsServer || itemId == 0 || HeldItemId.Value != 0) return false;
+        HeldItemId.Value = itemId;
+        HeldUnits.Value = units;
+        HeldPaint.Value = paint;
+        HeldBoxed.Value = boxed;
+        HeldFromTeam.Value = fromTeam;
+        heldOrderedBy = orderedBy;
+        return true;
+    }
+
     private GameObject currentHandVisual;
     private bool handVisualHidden;
     /// <summary>
