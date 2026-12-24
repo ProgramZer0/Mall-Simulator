@@ -52,7 +52,7 @@ MonoBehaviour:
   NetworkConfig:
     ProtocolVersion: 0
     NetworkTransport: {fileID: 1663554303320508503}
-    PlayerPrefab: {fileID: 4772898928607901605, guid: 6d7ec0668e1f93949bff359f3ea9ae68, type: 3}
+    PlayerPrefab: {fileID: 3867569088956649719, guid: 2246c0c09d1edb64f90eab165bcdd876, type: 3}
     Prefabs:
       NetworkPrefabsLists:
       - {fileID: 11400000, guid: 951a2c4f68aa84446bb25efd67e49f42, type: 2}
@@ -135,6 +135,8 @@ MonoBehaviour:
   menuScene: MainMenu
   defaultPort: 7777
   defaultMaxPlayers: 8
+  soloInMenu: 1
+  soloPort: 0
 --- !u!114 &4061019248288931647
 MonoBehaviour:
   m_ObjectHideFlags: 0
