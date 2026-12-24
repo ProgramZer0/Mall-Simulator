@@ -125,6 +125,9 @@ public class ItemPickupNet : NetworkBehaviour
     [SerializeField] private float lostFallDistance = 30f;
     [Tooltip("Slower than this (m/s) counts as still.")]
     [SerializeField] private float stillSpeed = 0.05f;
+    [Tooltip("Fastest it can be pushed out of something it's stuck inside (m/s). Low: two items that ended up " +
+             "overlapping ease apart instead of one flying across the room.")]
+    [SerializeField, Min(0.1f)] private float maxPushOutSpeed = 1f;
 
     public bool EditModeOnly => editModeOnly;
     /// <summary>Extra turn on top of the prefab root's rotation (see PlacementCheck.ModelFix).</summary>
@@ -324,6 +327,7 @@ public class ItemPickupNet : NetworkBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        if (rb != null) rb.maxDepenetrationVelocity = maxPushOutSpeed;
 
         // Netcode checks every spawned object every frame for having moved to another scene (on by
         // default). The mall is one scene, and with thousands of shelves that check alone was ~2 ms a
@@ -657,7 +661,21 @@ public class ItemPickupNet : NetworkBehaviour
         for (int i = 0; i < n; i++)
         {
             var other = WakeHits[i].GetComponentInParent<ItemPickupNet>();
-            if (other != null && other != this && other.IsSpawned) other.ServerWake();
+            if (other == null || other == this || !other.IsSpawned) continue;
+            // Only what's sitting on it: its bottom at this item's top. Something tall that merely stands through
+            // that height (a shelf beside it, or overlapping it) stays put; waking it would shove it out of
+            // whatever it's touching.
+            if (!other.TryGetBottom(out float bottom) || bottom < b.max.y - 0.1f || bottom > b.max.y + 0.15f) continue;
+            other.ServerWake();
         }
+    }
+
+    // The lowest point of its solid colliders.
+    private bool TryGetBottom(out float bottom)
+    {
+        bottom = float.MaxValue;
+        foreach (var c in GetComponentsInChildren<Collider>())
+            if (c.enabled && !c.isTrigger) bottom = Mathf.Min(bottom, c.bounds.min.y);
+        return bottom < float.MaxValue;
     }
 }
