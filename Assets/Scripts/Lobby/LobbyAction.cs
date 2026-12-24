@@ -17,6 +17,9 @@ using UnityEngine.Events;
 /// - Enter Mall (the door downstairs): the host opens the picked mall for everyone (alone: single
 ///   player). Needs one picked first when the scene has an OfficeMall.
 ///
+/// With an OfficeMall in the scene, only the door starts the mall: New Mall then plans a new mall (like Plan New
+/// Mall), Load Save picks its save, and Start Game and Enter Mall open whatever's picked.
+///
 /// Only When Usable: objects shown only while it does something for you (e.g. the start button only
 /// while hosting). On Used: hook for a sound or animation (door opening...).
 /// </summary>
@@ -42,6 +45,15 @@ public class LobbyAction : MonoBehaviour, IPlayerUsable
         return nm != null && nm.IsServer ? nm.ConnectedClientsIds.Count : FindObjectsByType<PlayerNameTag>(FindObjectsSortMode.None).Length;
     }
 
+    // What it really does: with an office (it holds the pick), only the door starts the mall.
+    private Kind Effective => OfficeMall.Instance == null ? action
+        : action == Kind.NewMall ? Kind.PlanNewMall
+        : action == Kind.StartGame ? Kind.EnterMall
+        : action;
+
+    // Load Save with an office: it picks its save (the door opens it).
+    private bool PicksSave => action == Kind.LoadSave && OfficeMall.Instance != null;
+
     /// <summary>What it does for this machine right now (null: nothing).</summary>
     private string DefaultPrompt()
     {
@@ -49,7 +61,15 @@ public class LobbyAction : MonoBehaviour, IPlayerUsable
         if (c == null) return null;
         var mode = c.CurrentMode;
         bool host = mode == MallConnection.Mode.Solo || mode == MallConnection.Mode.Hosting;
-        switch (action)
+        if (PicksSave)
+        {
+            if (!c.InLobby) return null;
+            if (!host) return mode == MallConnection.Mode.Client ? "The host picks the save" : null;
+            SecurityMonitor.Preview(saveSlot);
+            if (!SaveFiles.Exists(saveSlot)) return $"Save {saveSlot}: empty";
+            return OfficeMall.Instance.SaveToLoad == saveSlot ? $"{SaveFiles.NameOf(saveSlot)} is picked" : $"F: Pick {SaveFiles.NameOf(saveSlot)}";
+        }
+        switch (Effective)
         {
             case Kind.NewMall:
             case Kind.LoadSave:
@@ -88,7 +108,7 @@ public class LobbyAction : MonoBehaviour, IPlayerUsable
                 if (mode == MallConnection.Mode.Client) return "Waiting for the host to open the mall";
                 if (!host) return null;
                 var office = OfficeMall.Instance;
-                if (office != null && !office.HasChoice) return "Plan a mall at the drafting table first";
+                if (office != null && !office.HasChoice) return "Plan a new mall at the drafting table, or pick a save at the filing cabinets";
                 return mode == MallConnection.Mode.Solo ? "F: Enter the mall" : $"F: Enter the mall with everyone ({PlayerCount()} players)";
             }
             case Kind.Quit:
@@ -109,7 +129,8 @@ public class LobbyAction : MonoBehaviour, IPlayerUsable
         var c = Conn;
         if (c == null || DefaultPrompt() is not string p || !p.StartsWith("F:")) return;
         string error = null;
-        switch (action)
+        if (PicksSave) { OfficeMall.Instance.ChooseSave(saveSlot); onUsed?.Invoke(); return; }
+        switch (Effective)
         {
             case Kind.NewMall:
             case Kind.StartGame: error = c.StartGame(); break;
