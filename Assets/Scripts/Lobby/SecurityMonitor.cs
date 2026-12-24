@@ -54,12 +54,14 @@ public class SecurityMonitor : MonoBehaviour
 
     private void Update()
     {
-        // Looked at in the last moment, else the one picked in the office, else the last played.
+        // Looked at in the last moment, else the one picked in the office (a new mall: no signal, it has no
+        // cameras yet), else the last played.
         string want = Time.frameCount - lookedFrame <= 2 ? lookingAt : null;
-        if (want == null && OfficeMall.Instance != null && OfficeMall.Instance.SaveToLoad is string chosen &&
-            chosen != OfficeMall.NewMall) want = chosen;
+        bool newMall = OfficeMall.Instance != null && OfficeMall.Instance.Choice == OfficeMall.NewMall;
+        if (want == null && newMall) want = "";
+        if (want == null && OfficeMall.Instance != null && OfficeMall.Instance.SaveToLoad is string chosen) want = chosen;
         want ??= showing ?? SaveFiles.LastPlayed;
-        showing = want;
+        if (want.Length > 0) showing = want;
         if (want != shown)
         {
             shown = want;
