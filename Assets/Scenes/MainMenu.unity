@@ -908,7 +908,7 @@ PrefabInstance:
     - target: {fileID: -1526509560930016547, guid: daf35b5aaa82b294085329c6eff6622c, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 7faece0c78cc74940a04084e8c2ee582, type: 2}
+      objectReference: {fileID: 2100000, guid: f0edb45844797fc499426e4881d433a9, type: 2}
     - target: {fileID: 919132149155446097, guid: daf35b5aaa82b294085329c6eff6622c, type: 3}
       propertyPath: m_Name
       value: ComputerSreen (6)
@@ -1189,7 +1189,7 @@ PrefabInstance:
     - target: {fileID: -1526509560930016547, guid: daf35b5aaa82b294085329c6eff6622c, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 7faece0c78cc74940a04084e8c2ee582, type: 2}
+      objectReference: {fileID: 2100000, guid: f0edb45844797fc499426e4881d433a9, type: 2}
     - target: {fileID: 919132149155446097, guid: daf35b5aaa82b294085329c6eff6622c, type: 3}
       propertyPath: m_Name
       value: ComputerSreen (5)
@@ -2010,7 +2010,7 @@ PrefabInstance:
     - target: {fileID: -1526509560930016547, guid: daf35b5aaa82b294085329c6eff6622c, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 7faece0c78cc74940a04084e8c2ee582, type: 2}
+      objectReference: {fileID: 2100000, guid: f0edb45844797fc499426e4881d433a9, type: 2}
     - target: {fileID: 919132149155446097, guid: daf35b5aaa82b294085329c6eff6622c, type: 3}
       propertyPath: m_Name
       value: ComputerSreen (1)
@@ -4613,7 +4613,7 @@ PrefabInstance:
     - target: {fileID: -1526509560930016547, guid: daf35b5aaa82b294085329c6eff6622c, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 7faece0c78cc74940a04084e8c2ee582, type: 2}
+      objectReference: {fileID: 2100000, guid: f0edb45844797fc499426e4881d433a9, type: 2}
     - target: {fileID: 919132149155446097, guid: daf35b5aaa82b294085329c6eff6622c, type: 3}
       propertyPath: m_Name
       value: ComputerSreen (2)
@@ -5294,7 +5294,7 @@ PrefabInstance:
     - target: {fileID: -1526509560930016547, guid: daf35b5aaa82b294085329c6eff6622c, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 7faece0c78cc74940a04084e8c2ee582, type: 2}
+      objectReference: {fileID: 2100000, guid: f0edb45844797fc499426e4881d433a9, type: 2}
     - target: {fileID: 919132149155446097, guid: daf35b5aaa82b294085329c6eff6622c, type: 3}
       propertyPath: m_Name
       value: ComputerSreen (4)
@@ -5449,7 +5449,7 @@ PrefabInstance:
     - target: {fileID: -1526509560930016547, guid: daf35b5aaa82b294085329c6eff6622c, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 7faece0c78cc74940a04084e8c2ee582, type: 2}
+      objectReference: {fileID: 2100000, guid: f0edb45844797fc499426e4881d433a9, type: 2}
     - target: {fileID: 919132149155446097, guid: daf35b5aaa82b294085329c6eff6622c, type: 3}
       propertyPath: m_Name
       value: ComputerSreen (3)
@@ -5769,6 +5769,7 @@ GameObject:
   - component: {fileID: 2094322398}
   - component: {fileID: 2094322399}
   - component: {fileID: 919132147893792651}
+  - component: {fileID: 919132147893792652}
   m_Layer: 0
   m_Name: FilingCabinet
   m_TagString: Untagged
@@ -5797,6 +5798,34 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1.8833659, z: 1}
   m_Center: {x: -0, y: 0.44168293, z: 0}
+--- !u!114 &919132147893792652
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 919132147893792650}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5160fa3ae6114d70b9187f601902e8f5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OfficeMall
+  ShowTopMostFoldoutHeaderGroup: 1
+  picture: {fileID: 0}
+  textureProperty: _BaseMap
+  colorProperty: _BaseColor
+  noMallPicture: {fileID: 0}
+  newMallPicture: {fileID: 0}
+  fadeSeconds: 0.6
+  window: {fileID: 0}
+  windowSize: {x: 3, y: 1.5}
+  pictureDepth: 6
+  closestView: 1.5
+  sideRoom: 1
+  nameText: {fileID: 0}
+  noMallName: No mall planned
+  newMallName: New Mall
+  pickLastPlayed: 1
 --- !u!1 &922979043573223438
 GameObject:
   m_ObjectHideFlags: 0
