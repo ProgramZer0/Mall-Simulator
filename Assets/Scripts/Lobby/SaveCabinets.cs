@@ -15,6 +15,8 @@ using UnityEngine.Events;
 /// - A or Left / D or Right: on to the next cabinet with a save (empty ones are passed by; nothing past the ends).
 /// - F, Enter or Space: pick this save. It goes up in the office (OfficeMall) and the Enter Mall door opens it.
 ///   (With no OfficeMall in the scene, it opens straight away.)
+/// - Delete: delete this save (press it again within Delete Confirm Seconds; the sign asks). The files go to
+///   Saves/.deleted, so it can still be moved back by hand.
 /// - R: name the slot (with Name Field set): type, then Enter (Esc: keep the old name).
 /// - Esc: close the drawer and step back.
 /// Everyone sees the drawer open, its files and its sign; only the host uses the cabinets (the saves are on
@@ -46,6 +48,19 @@ public class SaveCabinets : NetworkBehaviour, IPlayerUsable
     [Tooltip("Tried to go past the first or last cabinet.")]
     [SerializeField] private UnityEvent onEnd;
     [SerializeField] private UnityEvent onPicked;
+    [Tooltip("Delete pressed once (\"press it again to delete\": a warning sound).")]
+    [SerializeField] private UnityEvent onDeleteAsked;
+    [SerializeField] private UnityEvent onDeleted;
+
+    [Header("Deleting")]
+    [Tooltip("Seconds to press Delete again to really delete the save.")]
+    [SerializeField, Min(0.5f)] private float deleteConfirmSeconds = 3f;
+    [SerializeField] private string deleteAskText = "Press Delete again to delete this save";
+    [Tooltip("Optional: shown while it's waiting for the second Delete (a red warning).")]
+    [SerializeField] private GameObject deleteWarning;
+
+    private float deleteAskedAt = -100f;
+    private int deleteAskedIndex = -1;
 
     // Synced: the open cabinet (-1: none), which slots have a save (bits, by cabinet), the open one's sign.
     private readonly NetworkVariable<int> openIndex = new(-1);
@@ -78,6 +93,7 @@ public class SaveCabinets : NetworkBehaviour, IPlayerUsable
                 .OrderBy(d => int.TryParse(d.Slot, out int n) ? n : int.MaxValue).ThenBy(d => d.Slot).ToArray();
         if (nameField != null) nameField.gameObject.SetActive(false);
         if (keysHint != null) keysHint.SetActive(false);
+        if (deleteWarning != null) deleteWarning.SetActive(false);
     }
 
     public override void OnDestroy()
@@ -165,6 +181,7 @@ public class SaveCabinets : NetworkBehaviour, IPlayerUsable
         if (!browsing) return;
         browsing = false;
         StopNaming(keep: false);
+        CancelDelete();
         if (keysHint != null) keysHint.SetActive(false);
         if (IsServer && IsSpawned) openIndex.Value = -1;
         UIState.CloseMenu(this);
@@ -190,7 +207,10 @@ public class SaveCabinets : NetworkBehaviour, IPlayerUsable
             return;
         }
 
-        if (UIState.TakeEscape()) { Exit(); return; }
+        if (deleteAskedIndex >= 0 && (deleteAskedIndex != i || Time.unscaledTime - deleteAskedAt > deleteConfirmSeconds))
+            CancelDelete();
+        if (UIState.TakeEscape()) { if (deleteAskedIndex >= 0) CancelDelete(); else Exit(); return; }
+        if (Input.GetKeyDown(KeyCode.Delete)) { AskOrDelete(); return; }
         if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow)) Step(-1);
         else if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow)) Step(+1);
         else if (Input.GetKeyDown(KeyCode.R) && nameField != null) StartNaming();
@@ -231,10 +251,68 @@ public class SaveCabinets : NetworkBehaviour, IPlayerUsable
         Exit();
     }
 
+    /* ========================= DELETING ========================= */
+
+    private void AskOrDelete()
+    {
+        int i = openIndex.Value;
+        if (!HasSave(i)) return;
+        if (deleteAskedIndex != i)
+        {
+            deleteAskedIndex = i;
+            deleteAskedAt = Time.unscaledTime;
+            openPlayed.Value = new FixedString128Bytes(Fit(deleteAskText, 120));
+            if (deleteWarning != null) deleteWarning.SetActive(true);
+            onDeleteAsked?.Invoke();
+            return;
+        }
+
+        CancelDelete();
+        string slot = drawers[i].Slot;
+        if (!SaveFiles.Delete(slot)) return;
+        if (OfficeMall.Instance != null && OfficeMall.Instance.SaveToLoad == slot) OfficeMall.Instance.ChooseSave(null);
+        RefreshFilled();
+        onDeleted?.Invoke();
+        // On to the next save (this side first, then the other); none left: step back.
+        int next = NextWithSave(i, +1);
+        if (next < 0) next = NextWithSave(i, -1);
+        if (next < 0) { Exit(); return; }
+        OpenCabinet(next);
+        onSwitched?.Invoke();
+    }
+
+    private void CancelDelete()
+    {
+        if (deleteAskedIndex < 0) return;
+        int was = deleteAskedIndex;
+        deleteAskedIndex = -1;
+        if (deleteWarning != null) deleteWarning.SetActive(false);
+        if (was == openIndex.Value && HasSave(was)) FillSign(was); // (the sign back to the save)
+    }
+
+    /// <summary>Every cabinet has a save (the drafting table can't plan a new mall till one's deleted).</summary>
+    public bool AllFull
+    {
+        get
+        {
+            if (drawers == null || drawers.Length == 0 || !IsSpawned) return false;
+            for (int i = 0; i < drawers.Length && i < 31; i++) if (!HasSave(i)) return false;
+            return true;
+        }
+    }
+
     // Host: this cabinet open (the last one shuts), its sign filled in, the camera on its way.
     private void OpenCabinet(int i)
     {
         RefreshFilled();
+        FillSign(i);
+        openIndex.Value = i;
+        StartMove(back: false);
+    }
+
+    // Host: the sign for cabinet i (its save's name and when it was last played).
+    private void FillSign(int i)
+    {
         string slot = drawers[i].Slot;
         bool has = SaveFiles.Exists(slot);
         var meta = has ? SaveFiles.ReadMeta(slot) : null;
@@ -242,8 +320,6 @@ public class SaveCabinets : NetworkBehaviour, IPlayerUsable
             : meta != null && meta.SavedAt != System.DateTime.MinValue ? string.Format(playedFormat, meta.SavedAt) : "Saved";
         openName.Value = new FixedString64Bytes(Fit(has ? SaveFiles.NameOf(slot) : "", 60));
         openPlayed.Value = new FixedString128Bytes(Fit(played, 120));
-        openIndex.Value = i;
-        StartMove(back: false);
     }
 
     private static string Fit(string s, int max) => s.Length <= max ? s : s.Substring(0, max);
