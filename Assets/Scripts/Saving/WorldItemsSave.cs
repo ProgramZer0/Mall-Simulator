@@ -23,6 +23,14 @@ public class WorldItemsSave : MonoBehaviour, ISaveable
     {
         public List<CartRecord> carts = new();
         public List<ItemRecord> items = new();
+        public List<DoorRecord> doors = new(); // doors that are part of the scene (store fronts): locked or not
+    }
+
+    [Serializable]
+    private class DoorRecord
+    {
+        public string key;
+        public bool locked;
     }
 
     [Serializable]
@@ -138,6 +146,7 @@ public class WorldItemsSave : MonoBehaviour, ISaveable
             }
             s.items.Add(r);
         }
+        foreach (var kv in SceneDoors()) s.doors.Add(new DoorRecord { key = kv.Key, locked = kv.Value.ServerLockedFlag });
         return JsonUtility.ToJson(s);
     }
 
@@ -150,6 +159,19 @@ public class WorldItemsSave : MonoBehaviour, ISaveable
         if (parent == null) return true;
         cart = parent.GetComponent<CartNet>();
         return cart != null;
+    }
+
+    // The scene's own doors (not ones players put in walls), by name and place (the same every session).
+    private static Dictionary<string, DoorNet> SceneDoors()
+    {
+        var doors = new Dictionary<string, DoorNet>();
+        foreach (var d in DoorNet.All)
+        {
+            if (d == null || !d.IsSpawned || d.NetworkObject.IsSceneObject != true || d.GetComponent<ItemPickupNet>() != null) continue;
+            Vector3 p = d.transform.position;
+            doors[$"{d.name}@{Mathf.RoundToInt(p.x * 10f)},{Mathf.RoundToInt(p.y * 10f)},{Mathf.RoundToInt(p.z * 10f)}"] = d;
+        }
+        return doors;
     }
 
     // Each cart by its store and home spot (the same in every session: scene carts and upgraded carts alike).
@@ -206,13 +228,19 @@ public class WorldItemsSave : MonoBehaviour, ISaveable
             }
             catch (Exception e) { missing++; Debug.LogException(e, this); }
         }
+        // 4. The scene's doors locked (or not) as they were (after the stores, whose owners lock their doors).
+        var sceneDoors = SceneDoors();
+        foreach (var d in s.doors)
+            if (sceneDoors.TryGetValue(d.key, out var door) && door.ServerLockedFlag != d.locked) door.ServerSetLocked(d.locked);
+
         if (missing > 0)
             Debug.LogWarning($"[Saves] {missing} saved item(s) couldn't come back (their item or prefab is gone from the catalog / " +
                              "Network Prefabs list).", this);
         Debug.Log($"[Saves] Items: {made} put back, {s.carts.Count} cart(s) placed.", this);
     }
 
-    private static Dictionary<uint, NetworkObject> PrefabsByHash(NetworkManager nm)
+    /// <summary>Every network prefab by its hash (what a save keeps to make one again).</summary>
+    internal static Dictionary<uint, NetworkObject> PrefabsByHash(NetworkManager nm)
     {
         var map = new Dictionary<uint, NetworkObject>();
         var list = nm.NetworkConfig?.Prefabs?.Prefabs;

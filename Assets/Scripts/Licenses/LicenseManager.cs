@@ -13,7 +13,7 @@ using UnityEngine;
 ///
 /// Network: one small synced list of (license, team) pairs. The host checks every buy, sell and order.
 /// </summary>
-public class LicenseManager : NetworkBehaviour
+public partial class LicenseManager : NetworkBehaviour, ISaveable
 {
     public static LicenseManager Instance { get; private set; }
 

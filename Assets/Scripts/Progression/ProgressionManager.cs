@@ -19,7 +19,7 @@ using UnityEngine;
 /// paid in total (orders and buys from other players), and a sale costs the average. Nothing extra is
 /// synced. Items it has no record of (starting stock) cost their catalog order price.
 /// </summary>
-public class ProgressionManager : NetworkBehaviour
+public partial class ProgressionManager : NetworkBehaviour, ISaveable
 {
     public static ProgressionManager Instance { get; private set; }
 

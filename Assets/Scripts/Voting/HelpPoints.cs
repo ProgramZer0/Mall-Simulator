@@ -13,7 +13,7 @@ using UnityEngine;
 /// Award from anywhere on the host: HelpPoints.Instance.ServerAward(clientId, HelpAction.X).
 /// Network: one small synced list of (player, points); the player gets a notification.
 /// </summary>
-public class HelpPoints : NetworkBehaviour
+public partial class HelpPoints : NetworkBehaviour, ISaveable
 {
     public static HelpPoints Instance { get; private set; }
 

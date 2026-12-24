@@ -15,7 +15,7 @@ using UnityEngine;
 ///
 /// Network: one small synced list of (store, cart tier); the store's name lives on the StorePlot.
 /// </summary>
-public class StoreUpgrades : NetworkBehaviour
+public partial class StoreUpgrades : NetworkBehaviour, ISaveable
 {
     public static StoreUpgrades Instance { get; private set; }
 
