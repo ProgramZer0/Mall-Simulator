@@ -13,8 +13,8 @@ using UnityEngine.Events;
 /// played, else the first. That cabinet's drawer slides out with its files, the sign above it shows the save's name
 /// and when it was last played, the security monitors show its cameras, and the camera moves in.
 /// - A or Left / D or Right: on to the next cabinet with a save (empty ones are passed by; nothing past the ends).
-/// - F, Enter or Space: pick this save. It goes up in the office (OfficeMall) and the Enter Mall door opens it.
-///   (With no OfficeMall in the scene, it opens straight away.)
+/// - F, Enter or Space: pick this save. It goes up in the office (OfficeMall) and the door (Enter Mall) opens it.
+///   It never starts the mall itself; it needs an OfficeMall in the scene (it can go on this same object).
 /// - Delete: delete this save (press it again within Delete Confirm Seconds; the sign asks). The files go to
 ///   Saves/.deleted, so it can still be moved back by hand.
 /// - R: name the slot (with Name Field set): type, then Enter (Esc: keep the old name).
@@ -111,6 +111,9 @@ public class SaveCabinets : NetworkBehaviour, IPlayerUsable
         openPlayed.OnValueChanged += OnSignPlayedChanged;
         if (IsServer) RefreshFilled();
         ShowAll(instant: true);
+        if (OfficeMall.Instance == null)
+            Debug.LogWarning("[Lobby] No OfficeMall in the scene: the filing cabinets can't pick a save for the door. Add an object " +
+                             "with a NetworkObject and OfficeMall (its window fields can stay empty).", this);
     }
 
     public override void OnNetworkDespawn()
@@ -229,24 +232,20 @@ public class SaveCabinets : NetworkBehaviour, IPlayerUsable
         onSwitched?.Invoke();
     }
 
-    /// <summary>Pick the open slot: up in the office for the Enter Mall door (no office: open it now).</summary>
+    /// <summary>Pick the open save: up in the office for the door (Enter Mall) to open. It never starts the mall itself.</summary>
     public void Pick()
     {
         int i = openIndex.Value;
         if (!browsing || i < 0 || i >= drawers.Length) return;
         string slot = drawers[i].Slot;
         if (!SaveFiles.Exists(slot)) return; // (only saved malls; new ones are the drafting table's)
-        if (OfficeMall.Instance != null) OfficeMall.Instance.ChooseSave(slot);
-        else
+        if (OfficeMall.Instance == null)
         {
-            string error = Conn != null ? Conn.StartGame(slot) : "Not connected";
-            if (error != null)
-            {
-                MallConnection.LastMessage = error;
-                Debug.LogWarning($"[Lobby] {error}", this);
-                return;
-            }
+            Debug.LogError("[Lobby] The filing cabinets need an OfficeMall in the scene (it holds the pick for the door): add one " +
+                           "(an object with a NetworkObject and OfficeMall; its window fields can stay empty).", this);
+            return;
         }
+        OfficeMall.Instance.ChooseSave(slot);
         onPicked?.Invoke();
         Exit();
     }
