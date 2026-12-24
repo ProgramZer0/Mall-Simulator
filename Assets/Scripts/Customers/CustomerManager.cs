@@ -2691,7 +2691,14 @@ public partial class CustomerManager : NetworkBehaviour
                 var t = c.basket[i];
                 if (t.loose != null)
                 {
-                    if (!t.loose.IsSpawned) { c.basket.RemoveAt(i); c.satisfaction -= 0.15f; continue; } // someone else got it
+                    if (!t.loose.IsSpawned)
+                    {
+                        // Someone else got it first: not bought, so its price is back in their budget.
+                        c.basket.RemoveAt(i);
+                        c.satisfaction -= 0.15f;
+                        if (!c.thief) c.budgetCents += t.priceCents;
+                        continue;
+                    }
                     uint loosePaint = t.loose.TryGetComponent<ItemPickupNet>(out var lp) ? lp.Paint : 0u;
                     t.loose.NetworkObject.Despawn(true);
                     purchases.Add(new CheckoutCounter.Purchase { itemId = t.itemId, priceCents = t.priceCents, units = t.units, whole = true, paint = loosePaint });
@@ -2733,6 +2740,21 @@ public partial class CustomerManager : NetworkBehaviour
             React(c, Reaction.Paid);
             GiveBag(c, c.store);
             return;
+        }
+    }
+
+    /// <summary>
+    /// Host, saving: each product a customer took off a shelf and hasn't put on a counter yet (still in their
+    /// basket, not paid for). Customers aren't saved, so the save puts these back on their shelves, as if every
+    /// customer walked out. (Things already on a counter are the counter's to save; loose items never left.)
+    /// </summary>
+    public void ServerForEachUnpaidShelfItem(Action<StockContainer, int, int, uint> each)
+    {
+        foreach (var c in customers)
+        {
+            if (c == null || c.paid || c.ticket != 0) continue;
+            foreach (var t in c.basket)
+                if (t.container != null && t.container.IsSpawned) each(t.container, t.zone, t.itemId, t.paint);
         }
     }
 

@@ -409,6 +409,21 @@ public class CheckoutCounter : NetworkBehaviour
         return customer;
     }
 
+    /// <summary>
+    /// Host, saving: everything on the counter (being scanned, on the belt, waiting for room, left behind), as
+    /// things to put back on it as left behind (customers aren't saved: it's as if they all walked off).
+    /// </summary>
+    public List<Purchase> ServerCopyCounterItems()
+    {
+        var list = new List<Purchase>();
+        if (!IsServer) return list;
+        void Add(BeltItem it) => list.Add(new Purchase { itemId = it.itemId, priceCents = it.priceCents, units = it.units, whole = it.whole != 0, paint = it.paint });
+        foreach (var it in scanned) Add(it);
+        foreach (var it in items) Add(it);
+        foreach (var it in waiting) Add(it);
+        return list;
+    }
+
     /// <summary>Server: things a customer put down on the counter and walked off from (taken, not scanned).</summary>
     public void ServerLeaveOnCounter(IList<Purchase> purchases)
     {
