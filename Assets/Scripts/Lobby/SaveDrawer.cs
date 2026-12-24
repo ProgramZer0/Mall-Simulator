@@ -2,10 +2,10 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// One of the office's filing cabinets (the lobby): one save slot. The host opens it with F and the cabinets
-/// take over (SaveCabinets: A/D to the next cabinet, F to pick, Esc to step back).
+/// One of the office's filing cabinets (the lobby): one save slot. It isn't used on its own: the player uses the
+/// cabinets (SaveCabinets, F), then A/D brings them to each cabinet and its drawer opens by itself.
 ///
-/// Setup, on each cabinet (on or above its collider), under the SaveCabinets object:
+/// Setup, on each cabinet (any object of it; the cabinet's own top object is tidiest), under the SaveCabinets object:
 /// - Slot: its save slot ("1" to "5").
 /// - Drawer: the drawer's DoorMotion (Motion: Slide, the drawer under its leaf). No DoorNet: the cabinets open
 ///   it, for everyone.
@@ -14,7 +14,7 @@ using UnityEngine;
 /// - View: where the camera goes while this cabinet is open (an empty, its blue arrow (Z) looking at the
 ///   cabinet). Leave it empty and the camera stays put.
 /// </summary>
-public class SaveDrawer : MonoBehaviour, IPlayerUsable
+public class SaveDrawer : MonoBehaviour
 {
     [SerializeField] private string slot = "1";
     [SerializeField] private DoorMotion drawer;
@@ -29,30 +29,12 @@ public class SaveDrawer : MonoBehaviour, IPlayerUsable
     [Tooltip("Where the camera goes while this cabinet is open (its blue arrow looking at the cabinet).")]
     [SerializeField] private Transform view;
 
-    private SaveCabinets cabinets;
-
     public string Slot => SaveFiles.Clean(slot);
     public Transform View => view;
 
     private void Awake()
     {
         if (info != null) info.SetActive(false);
-    }
-
-    private SaveCabinets Cabinets
-    {
-        get
-        {
-            if (cabinets == null) cabinets = GetComponentInParent<SaveCabinets>();
-            return cabinets != null ? cabinets : SaveCabinets.Instance;
-        }
-    }
-
-    public string Prompt(ulong clientId) => Cabinets != null ? Cabinets.PromptFor(this) : null;
-
-    public void Use(ulong clientId)
-    {
-        if (Cabinets != null) Cabinets.Enter(this);
     }
 
     /* ---------- shown (by SaveCabinets, on every machine) ---------- */

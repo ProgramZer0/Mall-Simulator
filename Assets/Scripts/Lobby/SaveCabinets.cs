@@ -7,8 +7,9 @@ using UnityEngine;
 using UnityEngine.Events;
 
 /// <summary>
-/// The office's filing cabinets (the lobby): one per save slot (SaveDrawer). The host opens one with F: its
-/// drawer slides out (with files in it if the slot has a save, empty if not), the sign above it shows the
+/// The office's filing cabinets (the lobby): one per save slot (SaveDrawer). The host uses the cabinets with F (one
+/// spot for all of them, not each drawer) and starts at the slot picked in the office, else the last one played,
+/// else the first. That cabinet's drawer slides out (with files in it if the slot has a save, empty if not), the sign above it shows the
 /// save's name and when it was last played, the security monitors show its cameras, and the camera moves in.
 /// - A or Left / D or Right: close this drawer and open the next cabinet's (nothing past the first or last).
 /// - F, Enter or Space: pick this slot. It goes up in the office (OfficeMall) and the Enter Mall door opens it:
@@ -18,10 +19,11 @@ using UnityEngine.Events;
 /// Everyone sees the drawer open, its files and its sign; only the host uses the cabinets (the saves are on
 /// their machine).
 ///
-/// Setup: on the object the cabinets are under, with a NetworkObject. Drawers: the cabinets in order (left to
-/// right); empty: the SaveDrawers under this object, by slot.
+/// Setup: on the object the cabinets are under, with a NetworkObject. F: a collider on this object or under it
+/// (e.g. a Box Collider around the whole row of cabinets; the cabinets' own colliders work too). Drawers: the
+/// cabinets in order (left to right); empty: the SaveDrawers under this object, by slot.
 /// </summary>
-public class SaveCabinets : NetworkBehaviour
+public class SaveCabinets : NetworkBehaviour, IPlayerUsable
 {
     [Tooltip("The cabinets, left to right. Empty: the SaveDrawers under this object, by slot.")]
     [SerializeField] private SaveDrawer[] drawers;
@@ -110,21 +112,28 @@ public class SaveCabinets : NetworkBehaviour
 
     /* ========================= F ON A CABINET ========================= */
 
-    public string PromptFor(SaveDrawer drawer)
+    public string Prompt(ulong clientId)
     {
         var c = Conn;
-        if (c == null || !c.InLobby || browsing || !IsSpawned) return null;
+        if (c == null || !c.InLobby || browsing || !IsSpawned || drawers.Length == 0) return null;
         if (!IsHostHere(c)) return c.CurrentMode == MallConnection.Mode.Client ? "The host picks the save" : null;
-        int i = System.Array.IndexOf(drawers, drawer);
-        if (i < 0) return null;
-        return (filled.Value & (1 << i)) != 0 ? $"F: Open {SaveFiles.NameOf(drawer.Slot)}" : "F: Open the empty drawer";
+        int saves = 0;
+        for (int i = 0; i < drawers.Length && i < 31; i++) if ((filled.Value & (1 << i)) != 0) saves++;
+        return saves == 0 ? "F: Look through the saves (none yet)" : saves == 1 ? "F: Look through the saves (1 save)" : $"F: Look through the saves ({saves} saves)";
     }
 
-    public void Enter(SaveDrawer drawer)
+    public void Use(ulong clientId) => Enter();
+
+    /// <summary>Host: start at the cabinets (on the slot picked in the office, else the last played, else the first).</summary>
+    public void Enter()
     {
         var c = Conn;
-        int i = System.Array.IndexOf(drawers, drawer);
-        if (browsing || i < 0 || !IsServer || !IsHostHere(c) || !c.InLobby) return;
+        if (browsing || drawers.Length == 0 || !IsServer || !IsHostHere(c) || !c.InLobby) return;
+        RefreshFilled();
+        string start = OfficeMall.Instance != null ? OfficeMall.Instance.SaveToLoad : null;
+        start ??= SaveFiles.LastPlayed;
+        int i = start != null ? System.Array.FindIndex(drawers, d => d != null && d.Slot == SaveFiles.Clean(start)) : -1;
+        if (i < 0) i = 0;
         browsing = true;
         openedFrame = Time.frameCount; // (the F that opened it isn't also a pick)
         UIState.OpenMenu(this);
