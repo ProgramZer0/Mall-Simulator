@@ -49,6 +49,11 @@ public class OfficeMall : NetworkBehaviour
     [SerializeField] private string noMallName = "No mall planned";
     [SerializeField] private string newMallName = "New Mall";
 
+    [Header("Continuing")]
+    [Tooltip("When the lobby opens with nothing picked, the save played last is picked already: continuing is " +
+             "just walking through the Enter Mall door.")]
+    [SerializeField] private bool pickLastPlayed = true;
+
     private readonly NetworkVariable<FixedString64Bytes> choice = new();
     private readonly NetworkVariable<FixedString64Bytes> mallName = new();
 
@@ -81,6 +86,8 @@ public class OfficeMall : NetworkBehaviour
     {
         choice.OnValueChanged += OnChoiceChanged;
         mallName.OnValueChanged += OnNameChanged;
+        // Continuing: the last save played is picked already (the host's; it's their machine the saves are on).
+        if (IsServer && pickLastPlayed && !HasChoice && SaveFiles.LastPlayed is string last) ChooseSave(last);
         Show(Choice, instant: true);
     }
 
