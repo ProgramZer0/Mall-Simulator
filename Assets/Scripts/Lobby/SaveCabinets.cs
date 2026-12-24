@@ -7,13 +7,14 @@ using UnityEngine;
 using UnityEngine.Events;
 
 /// <summary>
-/// The office's filing cabinets (the lobby): one per save slot (SaveDrawer). The host uses the cabinets with F (one
-/// spot for all of them, not each drawer) and starts at the slot picked in the office, else the last one played,
-/// else the first. That cabinet's drawer slides out (with files in it if the slot has a save, empty if not), the sign above it shows the
-/// save's name and when it was last played, the security monitors show its cameras, and the camera moves in.
-/// - A or Left / D or Right: close this drawer and open the next cabinet's (nothing past the first or last).
-/// - F, Enter or Space: pick this slot. It goes up in the office (OfficeMall) and the Enter Mall door opens it:
-///   the save, or a new mall in an empty slot. (With no OfficeMall in the scene, it opens straight away.)
+/// The office's filing cabinets (the lobby): one per save slot (SaveDrawer), for the malls already saved (new malls
+/// are planned at the drafting table, and saved into the first empty cabinet). The host uses the cabinets with F
+/// (one spot for all of them, not each drawer) and starts at the save picked in the office, else the last one
+/// played, else the first. That cabinet's drawer slides out with its files, the sign above it shows the save's name
+/// and when it was last played, the security monitors show its cameras, and the camera moves in.
+/// - A or Left / D or Right: on to the next cabinet with a save (empty ones are passed by; nothing past the ends).
+/// - F, Enter or Space: pick this save. It goes up in the office (OfficeMall) and the Enter Mall door opens it.
+///   (With no OfficeMall in the scene, it opens straight away.)
 /// - R: name the slot (with Name Field set): type, then Enter (Esc: keep the old name).
 /// - Esc: close the drawer and step back.
 /// Everyone sees the drawer open, its files and its sign; only the host uses the cabinets (the saves are on
@@ -35,8 +36,6 @@ public class SaveCabinets : NetworkBehaviour, IPlayerUsable
     [SerializeField] private GameObject keysHint;
 
     [Header("Texts")]
-    [SerializeField] private string emptyName = "Empty";
-    [SerializeField] private string emptyPlayed = "F: Start a new mall here";
     [SerializeField] private string playedFormat = "Last played {0:MMM d, yyyy  h:mm tt}";
 
     [Header("Events")]
@@ -119,12 +118,21 @@ public class SaveCabinets : NetworkBehaviour, IPlayerUsable
         if (!IsHostHere(c)) return c.CurrentMode == MallConnection.Mode.Client ? "The host picks the save" : null;
         int saves = 0;
         for (int i = 0; i < drawers.Length && i < 31; i++) if ((filled.Value & (1 << i)) != 0) saves++;
-        return saves == 0 ? "F: Look through the saves (none yet)" : saves == 1 ? "F: Look through the saves (1 save)" : $"F: Look through the saves ({saves} saves)";
+        return saves == 0 ? "No saves yet (plan a new mall at the drafting table)" : saves == 1 ? "F: Look through the saves (1 save)" : $"F: Look through the saves ({saves} saves)";
     }
 
     public void Use(ulong clientId) => Enter();
 
-    /// <summary>Host: start at the cabinets (on the slot picked in the office, else the last played, else the first).</summary>
+    private bool HasSave(int i) => i >= 0 && i < drawers.Length && i < 31 && (filled.Value & (1 << i)) != 0;
+
+    // The next cabinet with a save from i, going step (-1 or +1); -1: none.
+    private int NextWithSave(int i, int step)
+    {
+        for (int j = i + step; j >= 0 && j < drawers.Length; j += step) if (HasSave(j)) return j;
+        return -1;
+    }
+
+    /// <summary>Host: start at the cabinets (on the save picked in the office, else the last played, else the first).</summary>
     public void Enter()
     {
         var c = Conn;
@@ -133,7 +141,8 @@ public class SaveCabinets : NetworkBehaviour, IPlayerUsable
         string start = OfficeMall.Instance != null ? OfficeMall.Instance.SaveToLoad : null;
         start ??= SaveFiles.LastPlayed;
         int i = start != null ? System.Array.FindIndex(drawers, d => d != null && d.Slot == SaveFiles.Clean(start)) : -1;
-        if (i < 0) i = 0;
+        if (!HasSave(i)) i = NextWithSave(-1, +1);
+        if (i < 0) return; // no saves (the drafting table makes new malls)
         browsing = true;
         openedFrame = Time.frameCount; // (the F that opened it isn't also a pick)
         UIState.OpenMenu(this);
@@ -194,8 +203,8 @@ public class SaveCabinets : NetworkBehaviour, IPlayerUsable
     public void Step(int step)
     {
         if (!browsing) return;
-        int to = openIndex.Value + step;
-        if (to < 0 || to >= drawers.Length) { onEnd?.Invoke(); return; }
+        int to = NextWithSave(openIndex.Value, step < 0 ? -1 : 1);
+        if (to < 0) { onEnd?.Invoke(); return; }
         OpenCabinet(to);
         onSwitched?.Invoke();
     }
@@ -206,6 +215,7 @@ public class SaveCabinets : NetworkBehaviour, IPlayerUsable
         int i = openIndex.Value;
         if (!browsing || i < 0 || i >= drawers.Length) return;
         string slot = drawers[i].Slot;
+        if (!SaveFiles.Exists(slot)) return; // (only saved malls; new ones are the drafting table's)
         if (OfficeMall.Instance != null) OfficeMall.Instance.ChooseSave(slot);
         else
         {
@@ -228,19 +238,12 @@ public class SaveCabinets : NetworkBehaviour, IPlayerUsable
         string slot = drawers[i].Slot;
         bool has = SaveFiles.Exists(slot);
         var meta = has ? SaveFiles.ReadMeta(slot) : null;
-        string played = !has ? emptyPlayed
+        string played = !has ? ""
             : meta != null && meta.SavedAt != System.DateTime.MinValue ? string.Format(playedFormat, meta.SavedAt) : "Saved";
-        openName.Value = new FixedString64Bytes(Fit(has ? SaveFiles.NameOf(slot) : NamedEmpty(slot), 60));
+        openName.Value = new FixedString64Bytes(Fit(has ? SaveFiles.NameOf(slot) : "", 60));
         openPlayed.Value = new FixedString128Bytes(Fit(played, 120));
         openIndex.Value = i;
         StartMove(back: false);
-    }
-
-    // An empty slot shows its name if it was given one (for the new mall), else "Empty".
-    private string NamedEmpty(string slot)
-    {
-        string n = SaveFiles.NameOf(slot);
-        return n == SaveFiles.DefaultNameOf(slot) ? emptyName : n;
     }
 
     private static string Fit(string s, int max) => s.Length <= max ? s : s.Substring(0, max);
