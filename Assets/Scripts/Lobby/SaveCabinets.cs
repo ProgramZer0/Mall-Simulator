@@ -90,7 +90,14 @@ public class SaveCabinets : NetworkBehaviour, IPlayerUsable
         Instance = this;
         if (drawers == null || drawers.Length == 0)
             drawers = GetComponentsInChildren<SaveDrawer>(true)
+                .Where(d => d.HasDrawer) // (a stray SaveDrawer with nothing set isn't a cabinet)
+                .GroupBy(d => d.Slot).Select(g => g.First())
                 .OrderBy(d => int.TryParse(d.Slot, out int n) ? n : int.MaxValue).ThenBy(d => d.Slot).ToArray();
+        drawers = drawers.Where(d => d != null).ToArray();
+        foreach (var stray in GetComponentsInChildren<SaveDrawer>(true))
+            if (!drawers.Contains(stray))
+                Debug.LogWarning($"[Lobby] '{stray.name}' has a SaveDrawer that isn't one of the cabinets (not in Drawers, nothing set, " +
+                                 "or the same slot as another): it does nothing. Remove it.", stray);
         if (nameField != null) nameField.gameObject.SetActive(false);
         if (keysHint != null) keysHint.SetActive(false);
         if (deleteWarning != null) deleteWarning.SetActive(false);
