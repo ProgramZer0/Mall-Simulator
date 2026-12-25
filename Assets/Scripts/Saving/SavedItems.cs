@@ -8,8 +8,8 @@ using UnityEngine;
 /// </summary>
 public static class SavedItems
 {
-    /// <summary>The id a saved item has in this version of the game (as saved; see the catalog's renames).</summary>
-    public static int Map(int savedId) => savedId;
+    /// <summary>The id a saved item has in this version of the game: followed through the ItemCatalog's Renamed Items.</summary>
+    public static int Map(int savedId) => ItemCatalog.Instance != null ? ItemCatalog.Instance.Renamed(savedId) : savedId;
 
     /// <summary>The saved item as it is now: false if it's gone from the game.</summary>
     public static bool TryGet(int savedId, out int id, out ItemDef def)

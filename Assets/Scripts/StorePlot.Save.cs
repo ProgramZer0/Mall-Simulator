@@ -77,7 +77,7 @@ public partial class StorePlot
         wallPanelKits.Clear();
         foreach (var v in s.panelKits) wallPanelKits.Add((byte)Mathf.Clamp(v, 0, 255));
         storePrices.Clear();
-        foreach (var p in s.prices) storePrices.Add(new StorePrice { itemId = p.item, cents = p.cents, loose = p.loose });
+        foreach (var p in s.prices) storePrices.Add(new StorePrice { itemId = SavedItems.Map(p.item), cents = p.cents, loose = p.loose });
         builtWalls.Clear();
         foreach (var w in s.walls)
             builtWalls.Add(new BuiltWall
