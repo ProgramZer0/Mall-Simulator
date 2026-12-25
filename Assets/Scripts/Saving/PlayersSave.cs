@@ -33,6 +33,7 @@ public class PlayersSave : MonoBehaviour, ISaveable
         public uint heldPaint;
         public bool heldBoxed;
         public ulong heldFromTeam = ulong.MaxValue, heldOrderedBy = ulong.MaxValue;
+        public float heldWorth; // for a refund if what they held is gone from the game
     }
 
     [Serializable] private struct OwnedPiece { public int piece, color, item; }
@@ -129,6 +130,7 @@ public class PlayersSave : MonoBehaviour, ISaveable
             r.heldBoxed = inv.HeldBoxed.Value;
             r.heldFromTeam = inv.HeldFromTeam.Value;
             r.heldOrderedBy = inv.ServerHeldOrderedBy;
+            r.heldWorth = SavedItems.Worth(r.heldItem, r.heldUnits);
         }
         return r;
     }
@@ -141,8 +143,17 @@ public class PlayersSave : MonoBehaviour, ISaveable
             foreach (var o in r.owned) had.Add((o.piece, (ushort)Mathf.Clamp(o.color, 0, ushort.MaxValue), o.item));
             body.ServerRestoreOutfit(r.look, had);
         }
-        if (inv != null && r.heldItem != 0 && ItemCatalog.Instance != null && ItemCatalog.Instance.TryGet(r.heldItem, out _))
-            inv.ServerRestoreHeld(r.heldItem, r.heldUnits, r.heldPaint, r.heldBoxed, r.heldFromTeam, r.heldOrderedBy);
+        if (inv != null && r.heldItem != 0)
+        {
+            if (SavedItems.TryGet(r.heldItem, out int held, out _))
+                inv.ServerRestoreHeld(held, r.heldUnits, r.heldPaint, r.heldBoxed, r.heldFromTeam, r.heldOrderedBy);
+            else
+            {
+                // Gone from the game since: paid back to their team.
+                SavedItems.Refund(MallManager.GetTeamOf(inv.OwnerClientId), r.heldWorth);
+                SavedItems.PayRefunds();
+            }
+        }
         Debug.Log($"[Saves] {r.name}: clothes{(r.heldItem != 0 ? " and what they were holding" : "")} given back.", this);
     }
 

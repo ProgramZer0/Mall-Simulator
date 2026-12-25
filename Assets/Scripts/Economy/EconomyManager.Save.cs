@@ -40,7 +40,7 @@ public partial class EconomyManager
         public bool loaded;    // parked truck: its load was put in
     }
 
-    [Serializable] private struct SavedOrderLine { public int order, item, quantity, paint; }
+    [Serializable] private struct SavedOrderLine { public int order, item, quantity, paint; public float worth; }
 
     [Serializable]
     private struct SavedQueuedBox
@@ -50,6 +50,7 @@ public partial class EconomyManager
         public ulong team;
         public Vector3 position;
         public Quaternion rotation;
+        public float worth;
     }
 
     private readonly HashSet<int> adoptAfterLoad = new(); // trucks brought back: their boxes, once the items are back
@@ -72,14 +73,15 @@ public partial class EconomyManager
                 bay = truck != null ? truck.BayIndex : -1, loaded = loadedTrucks.Contains(o.orderId),
             });
         }
-        foreach (var l in orderLines) s.lines.Add(new SavedOrderLine { order = l.orderId, item = l.itemId, quantity = l.quantity, paint = l.paint });
+        foreach (var l in orderLines)
+            s.lines.Add(new SavedOrderLine { order = l.orderId, item = l.itemId, quantity = l.quantity, paint = l.paint, worth = SavedItems.PriceOf(l.itemId) * l.quantity });
         foreach (var q in queued)
         {
             if (q.prefab == null) continue;
             s.queued.Add(new SavedQueuedBox
             {
                 prefab = q.prefab.PrefabIdHash, item = q.itemId, plot = q.plotId, paint = q.paint, truckOrder = q.truckOrder,
-                team = teams.Note(q.teamId), position = q.pose.position, rotation = q.pose.rotation,
+                team = teams.Note(q.teamId), position = q.pose.position, rotation = q.pose.rotation, worth = SavedItems.PriceOf(q.itemId),
             });
         }
         return JsonUtility.ToJson(s);
@@ -104,11 +106,28 @@ public partial class EconomyManager
 
         nextOrderId = Mathf.Max(nextOrderId, s.nextOrderId);
         orderLines.Clear();
+        // Lines for items gone from the game since: paid back to the team that ordered them. An order left with
+        // nothing in it doesn't come.
+        var orderTeam = new Dictionary<int, ulong>();
+        foreach (var so in s.orders) orderTeam[so.id] = teams.Map(so.team);
+        var kept = new HashSet<int>();
+        var emptied = new HashSet<int>();
         foreach (var l in s.lines)
-            orderLines.Add(new OrderLine { orderId = l.order, itemId = l.item, quantity = l.quantity, paint = (byte)Mathf.Clamp(l.paint, 0, 255) });
+        {
+            if (!SavedItems.TryGet(l.item, out int lineItem, out _))
+            {
+                SavedItems.Refund(orderTeam.TryGetValue(l.order, out ulong who) ? who : StorePlot.NoOwner, l.worth, Mathf.Max(1, l.quantity));
+                emptied.Add(l.order);
+                continue;
+            }
+            kept.Add(l.order);
+            orderLines.Add(new OrderLine { orderId = l.order, itemId = lineItem, quantity = l.quantity, paint = (byte)Mathf.Clamp(l.paint, 0, 255) });
+        }
+        emptied.ExceptWith(kept);
         orders.Clear();
         foreach (var so in s.orders)
         {
+            if (emptied.Contains(so.id)) continue; // (everything in it is gone from the game: paid back)
             var o = new OrderInfo
             {
                 orderId = so.id, teamId = teams.Map(so.team), plotId = so.plot, boxCount = so.boxCount, cost = so.cost,
@@ -142,10 +161,11 @@ public partial class EconomyManager
         float boxAt = Time.time;
         foreach (var q in s.queued)
         {
+            if (!SavedItems.TryGet(q.item, out int boxed, out _)) { SavedItems.Refund(teams.Map(q.team), q.worth); continue; }
             if (!prefabs.TryGetValue(q.prefab, out var prefab)) continue;
             queued.Add(new QueuedBox
             {
-                prefab = prefab, itemId = q.item, plotId = q.plot, paint = (byte)Mathf.Clamp(q.paint, 0, 255),
+                prefab = prefab, itemId = boxed, plotId = q.plot, paint = (byte)Mathf.Clamp(q.paint, 0, 255),
                 pose = new Pose(q.position, q.rotation), teamId = teams.Map(q.team), truckOrder = q.truckOrder,
                 at = boxAt += Mathf.Max(0.05f, boxSpawnInterval),
             });
