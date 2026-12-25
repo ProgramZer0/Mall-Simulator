@@ -2745,16 +2745,17 @@ public partial class CustomerManager : NetworkBehaviour
 
     /// <summary>
     /// Host, saving: each product a customer took off a shelf and hasn't put on a counter yet (still in their
-    /// basket, not paid for). Customers aren't saved, so the save puts these back on their shelves, as if every
+    /// basket, not paid for), with the counter they're lined up at (null: not in a line yet) and its price.
+    /// Customers aren't saved, so the save puts these on the store's counter as left behind, as if every
     /// customer walked out. (Things already on a counter are the counter's to save; loose items never left.)
     /// </summary>
-    public void ServerForEachUnpaidShelfItem(Action<StockContainer, int, int, uint> each)
+    public void ServerForEachUnpaidShelfItem(Action<CheckoutCounter, StockContainer, int, int, int, uint> each)
     {
         foreach (var c in customers)
         {
             if (c == null || c.paid || c.ticket != 0) continue;
             foreach (var t in c.basket)
-                if (t.container != null && t.container.IsSpawned) each(t.container, t.zone, t.itemId, t.paint);
+                if (t.container != null && t.container.IsSpawned) each(c.counter, t.container, t.zone, t.itemId, t.priceCents, t.paint);
         }
     }
 
