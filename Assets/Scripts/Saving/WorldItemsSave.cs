@@ -91,13 +91,23 @@ public class WorldItemsSave : MonoBehaviour, ISaveable
         var s = new ItemsSave { hasSceneItems = true };
         var cartKeys = CartKeys();
 
-        // Products in customers' baskets (off shelves, not paid for): back on their shelves in the save.
+        // Products in customers' baskets (off shelves, not paid for): on the store's checkout counter in the save,
+        // left behind for a player to put away (the counter they're lined up at, else the store's). A store with no
+        // counter: back on the shelf they came from.
+        var toCounter = new Dictionary<CheckoutCounter, List<CounterItem>>();
         var unpaid = new Dictionary<StockContainer, List<(int zone, int item, uint paint)>>();
         if (CustomerManager.Instance != null)
-            CustomerManager.Instance.ServerForEachUnpaidShelfItem((shelf, zone, item, paint) =>
+            CustomerManager.Instance.ServerForEachUnpaidShelfItem((goingTo, fromShelf, zone, id, price, paint) =>
             {
-                if (!unpaid.TryGetValue(shelf, out var list)) unpaid[shelf] = list = new List<(int, int, uint)>();
-                list.Add((zone, item, paint));
+                var till = IsSavedCounter(goingTo) ? goingTo : CounterFor(fromShelf);
+                if (till != null)
+                {
+                    if (!toCounter.TryGetValue(till, out var onTill)) toCounter[till] = onTill = new List<CounterItem>();
+                    onTill.Add(new CounterItem { item = id, price = price, units = 1, whole = false, paint = paint });
+                    return;
+                }
+                if (!unpaid.TryGetValue(fromShelf, out var list)) unpaid[fromShelf] = list = new List<(int, int, uint)>();
+                list.Add((zone, id, paint));
             });
         foreach (var kv in cartKeys)
             s.carts.Add(new CartRecord { key = kv.Value, position = kv.Key.transform.position, rotation = kv.Key.transform.rotation });
@@ -170,16 +180,39 @@ public class WorldItemsSave : MonoBehaviour, ISaveable
             if (item.TryGetComponent<CheckoutCounter>(out var till))
             {
                 var on = till.ServerCopyCounterItems();
-                if (on.Count > 0)
+                toCounter.TryGetValue(till, out var fromBaskets);
+                if (on.Count > 0 || fromBaskets != null)
                 {
-                    r.counter = new List<CounterItem>(on.Count);
+                    r.counter = new List<CounterItem>(on.Count + (fromBaskets?.Count ?? 0));
                     foreach (var p in on) r.counter.Add(new CounterItem { item = p.itemId, price = p.priceCents, units = p.units, whole = p.whole, paint = p.paint });
+                    if (fromBaskets != null) r.counter.AddRange(fromBaskets);
                 }
             }
             s.items.Add(r);
         }
         foreach (var kv in SceneDoors()) s.doors.Add(new DoorRecord { key = kv.Key, locked = kv.Value.ServerLockedFlag });
         return JsonUtility.ToJson(s);
+    }
+
+    // A checkout counter customers can use that this save keeps (so what's put on it comes back).
+    private static bool IsSavedCounter(CheckoutCounter c) =>
+        c != null && c.IsSpawned && !c.IsForSale && c.TryGetComponent<ItemPickupNet>(out var item) && IsSavable(item, out _);
+
+    // The counter in the shelf's store (the nearest, if there are several), or null.
+    private static CheckoutCounter CounterFor(StockContainer shelf)
+    {
+        if (shelf == null || MallManager.Instance == null) return null;
+        var plot = MallManager.Instance.GetPlotAt(shelf.transform.position + Vector3.up * 0.1f);
+        if (plot == null) return null;
+        CheckoutCounter best = null;
+        float bestDist = float.MaxValue;
+        foreach (var c in CheckoutCounter.All)
+        {
+            if (!IsSavedCounter(c) || c.Plot != plot) continue;
+            float d = (c.transform.position - shelf.transform.position).sqrMagnitude;
+            if (d < bestDist) { bestDist = d; best = c; }
+        }
+        return best;
     }
 
     // Set down in the mall (or riding a cart), not in someone's hands or a customer's.
