@@ -64,7 +64,10 @@ public class WorldItemsSave : MonoBehaviour, ISaveable
         public Dress dress;
         public int pose;
         public List<Zone> stock;   // a shelf's zones (null: not a shelf)
+        public List<CounterItem> counter; // a checkout counter: what was on it (back on it as left behind)
     }
+
+    [Serializable] private struct CounterItem { public int item, price, units; public bool whole; public uint paint; }
 
     [Serializable]
     private struct Dress
@@ -87,6 +90,15 @@ public class WorldItemsSave : MonoBehaviour, ISaveable
     {
         var s = new ItemsSave { hasSceneItems = true };
         var cartKeys = CartKeys();
+
+        // Products in customers' baskets (off shelves, not paid for): back on their shelves in the save.
+        var unpaid = new Dictionary<StockContainer, List<(int zone, int item, uint paint)>>();
+        if (CustomerManager.Instance != null)
+            CustomerManager.Instance.ServerForEachUnpaidShelfItem((shelf, zone, item, paint) =>
+            {
+                if (!unpaid.TryGetValue(shelf, out var list)) unpaid[shelf] = list = new List<(int, int, uint)>();
+                list.Add((zone, item, paint));
+            });
         foreach (var kv in cartKeys)
             s.carts.Add(new CartRecord { key = kv.Value, position = kv.Key.transform.position, rotation = kv.Key.transform.rotation });
 
@@ -137,6 +149,16 @@ public class WorldItemsSave : MonoBehaviour, ISaveable
             }
             if (item.TryGetComponent<StockContainer>(out var shelf) && shelf.ServerCopyStock() is StockContainer.ZoneStock[] zones)
             {
+                if (unpaid.TryGetValue(shelf, out var back))
+                    foreach (var (zone, id, paint) in back)
+                    {
+                        if (zone < 0 || zone >= zones.Length) continue;
+                        var z = zones[zone];
+                        if (z.count <= 0) { z.itemId = id; z.paint = paint; }
+                        if (z.itemId != id) continue; // (the zone holds something else now)
+                        z.count++;
+                        zones[zone] = z;
+                    }
                 r.stock = new List<Zone>(zones.Length);
                 foreach (var z in zones)
                     r.stock.Add(new Zone
@@ -144,6 +166,15 @@ public class WorldItemsSave : MonoBehaviour, ISaveable
                         item = z.itemId, count = z.count, orient = z.orient, seed = z.seed, price = z.price, pricedItem = z.pricedItem,
                         paint = z.paint, from = z.from, to = z.to, box = z.box, flags = z.flags,
                     });
+            }
+            if (item.TryGetComponent<CheckoutCounter>(out var till))
+            {
+                var on = till.ServerCopyCounterItems();
+                if (on.Count > 0)
+                {
+                    r.counter = new List<CounterItem>(on.Count);
+                    foreach (var p in on) r.counter.Add(new CounterItem { item = p.itemId, price = p.priceCents, units = p.units, whole = p.whole, paint = p.paint });
+                }
             }
             s.items.Add(r);
         }
@@ -333,6 +364,12 @@ public class WorldItemsSave : MonoBehaviour, ISaveable
         if (r.isBox && spawned.TryGetComponent<ShipmentPackage>(out var placed))
             placed.ServerReserve(teams.Map(r.boxTeam), r.boxHoldSeconds);
         if (spawned.TryGetComponent<DoorNet>(out var door) && door.ServerLockedFlag != r.locked) door.ServerSetLocked(r.locked);
+        if (r.counter != null && r.counter.Count > 0 && spawned.TryGetComponent<CheckoutCounter>(out var till))
+        {
+            var left = new List<CheckoutCounter.Purchase>(r.counter.Count);
+            foreach (var p in r.counter) left.Add(new CheckoutCounter.Purchase { itemId = p.item, priceCents = p.price, units = p.units, whole = p.whole, paint = p.paint });
+            till.ServerLeaveOnCounter(left); // waiting for a player to put them back
+        }
         return true;
     }
 
