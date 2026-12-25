@@ -13,7 +13,9 @@ using UnityEngine;
 /// Tools > Mall Sim > Items > Update Item Catalog (and automatically before Play, see "Update Before Play"):
 /// - Finds every prefab with an ItemData.
 /// - Gives any without an id (or with one another item already has) the next free id, and writes it to
-///   its ItemPickupNet too. Ids already given never change.
+///   its ItemPickupNet too. Ids already given never change. Each id remembers the prefab it was given to, so
+///   when a prefab is copied (or a variant made), the copy gets the new id and the original keeps its own.
+///   And an id is never given out twice: a removed item's id isn't reused (the catalog keeps the highest given).
 /// - Lists them all on the open scene's ItemCatalog (by id), and adds any missing ones to the network
 ///   prefab list.
 /// - Size Class left on Auto: set from the prefab's folder (Small / Med / Lrg / Misc), which picks its
@@ -89,7 +91,9 @@ public static class ItemSetupTool
         if (catalog != null)
             foreach (var it in LegacyItems(catalog)) if (it.id > 0) used.Add(it.id);
         var needId = new List<ItemData>();
-        foreach (var d in datas)
+        // The prefab an id was given to keeps it: owners first, so a copy (or variant) of one, carrying its id, is the
+        // one given a new id, whichever is found first. (Saves hold items by id.)
+        foreach (var d in datas.OrderBy(x => OwnsItsId(x) ? 0 : 1))
         {
             int id = d.item != null ? d.item.id : 0;
             if (id <= 0) needId.Add(d);
@@ -99,7 +103,8 @@ public static class ItemSetupTool
                 needId.Add(d);
             }
         }
-        int next = used.Count > 0 ? used.Max() + 1 : 1;
+        // Above every id in use and every id ever given: a removed item's id is never given to another item.
+        int next = Mathf.Max(used.Count > 0 ? used.Max() + 1 : 1, catalog != null ? catalog.HighestIdGiven + 1 : 1);
         var products = FindProductPrefabs();
         foreach (var d in needId)
         {
@@ -116,6 +121,30 @@ public static class ItemSetupTool
             }
             EditorUtility.SetDirty(d);
             report.AppendLine($"'{d.name}' is item {next}.");
+        }
+
+        // The highest id given so far, kept on the catalog (so it's never handed out again).
+        if (catalog != null)
+        {
+            int highest = catalog.HighestIdGiven;
+            foreach (var d in datas) if (d.item != null && d.item.id < Sizes.FirstSizedId) highest = Mathf.Max(highest, d.item.id);
+            foreach (int id in used) if (id < Sizes.FirstSizedId) highest = Mathf.Max(highest, id);
+            if (highest != catalog.HighestIdGiven)
+            {
+                catalog.HighestIdGiven = highest;
+                EditorUtility.SetDirty(catalog);
+                if (!Application.isPlaying) EditorSceneManager.MarkSceneDirty(catalog.gameObject.scene);
+            }
+        }
+
+        // Every id noted as its prefab's own from now on.
+        foreach (var d in datas)
+        {
+            if (d.item == null || d.item.id <= 0) continue;
+            string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(d));
+            if (string.IsNullOrEmpty(guid) || d.idOwner == guid) continue;
+            d.idOwner = guid;
+            EditorUtility.SetDirty(d);
         }
 
         // Size class from the folder, where it's still Auto.
@@ -734,6 +763,10 @@ public static class ItemSetupTool
             if (go != box && go.TryGetComponent<ItemData>(out var d)) found.Add(d);
         return found.OrderBy(d => AssetDatabase.GetAssetPath(d)).ToList();
     }
+
+    // Was this item's id given to this very prefab (not a copy or variant of the one it was given to)?
+    private static bool OwnsItsId(ItemData d) =>
+        d != null && !string.IsNullOrEmpty(d.idOwner) && d.idOwner == AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(d));
 
     private static ItemCatalog FindCatalog() =>
         Object.FindFirstObjectByType<ItemCatalog>(FindObjectsInactive.Include);

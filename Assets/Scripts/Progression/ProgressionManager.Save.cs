@@ -51,7 +51,7 @@ public partial class ProgressionManager
         xpRemainder.Clear();
         foreach (var x in s.xpLeft) xpRemainder[teamIds.Map(x.team)] = x.xp;
         paid.Clear();
-        foreach (var p in s.paid) paid[(teamIds.Map(p.team), p.item)] = (p.products, p.cents);
+        foreach (var p in s.paid) paid[(teamIds.Map(p.team), SavedItems.Map(p.item))] = (p.products, p.cents);
         statCache.Clear();
     }
 }
