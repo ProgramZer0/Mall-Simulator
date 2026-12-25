@@ -8,8 +8,15 @@ using UnityEngine.UI;
 /// one). The lobby itself is the main menu scene you walk around in (see MallConnection and LobbyAction):
 /// this screen comes up when a LobbyAction door or button opens it (Host, Join, Change Name), and Esc or
 /// Close puts it away. Put it on an empty object in the menu scene (with the NetworkManager prefab, which
-/// has MallConnection on it). It builds its own screen; style it with the colors below, or a Background
-/// image/sprite.
+/// has MallConnection on it).
+///
+/// Two ways to have the screen:
+/// - Your own (Screen set): build a Canvas with a page object for each screen (Main, Name, Host, Join) and
+///   drag its buttons, input fields and texts into the "Your own screen" slots, like the buy menu. Every slot
+///   is optional: what you leave out just isn't there. The pages are shown and hidden for you, and the parts
+///   that depend on how you're playing (alone, hosting, in a friend's lobby; Online or Direct IP) too.
+/// - Built for you (Screen empty): it builds a plain screen itself; style it with the colors below, or a
+///   Background image/sprite.
 ///
 /// Host: Online (join code, when Unity Relay is set up) or Direct IP (a port), and Max Players. Join: a
 /// join code, or the host's IP and port. Why you came back to the menu (refused, the host left...) shows
@@ -43,6 +50,65 @@ public class MainMenu : MonoBehaviour
     [SerializeField] private Button buttonPrefab;
     [SerializeField] private Color textColor = Color.white;
     [SerializeField] private TMP_FontAsset font;
+    [Header("Your own screen (empty: built for you)")]
+    [Tooltip("Your screen's root (a Canvas). Set: your screen is used instead of the built one.")]
+    [SerializeField] private GameObject screen;
+    [Tooltip("Messages: why you came back to the menu, errors, \"Connecting...\".")]
+    [SerializeField] private TMP_Text statusText;
+    [SerializeField] private GameObject mainPage, namePage, hostPage, joinPage;
+
+    [Header("Main page")]
+    [SerializeField] private TMP_InputField mainNameField;
+    [Tooltip("Shown when playing alone: holds the Host and Join buttons.")]
+    [SerializeField] private GameObject aloneGroup;
+    [SerializeField] private Button hostButton, joinButton;
+    [Tooltip("Shown while hosting for friends.")]
+    [SerializeField] private GameObject hostingGroup;
+    [Tooltip("\"Join code: ABC123\" or \"Join at: 192.168.1.20 : 7777\".")]
+    [SerializeField] private TMP_Text joinInfoText;
+    [Tooltip("\"Players: 2 / 8\".")]
+    [SerializeField] private TMP_Text playersText;
+    [Tooltip("Shown only with a join code.")]
+    [SerializeField] private Button copyCodeButton;
+    [SerializeField] private Button closeLobbyButton;
+    [Tooltip("Shown while in a friend's lobby.")]
+    [SerializeField] private GameObject inFriendsLobbyGroup;
+    [SerializeField] private Button leaveLobbyButton;
+    [Tooltip("Hidden on an office computer.")]
+    [SerializeField] private Button quitButton;
+
+    [Header("Name page")]
+    [SerializeField] private TMP_InputField namePageField;
+    [SerializeField] private Button saveNameButton;
+
+    [Header("Host page")]
+    [Tooltip("Holds the Online and Direct IP buttons (hidden when Unity Relay isn't set up: Direct IP only).")]
+    [SerializeField] private GameObject onlineChoiceGroup;
+    [SerializeField] private Button onlineButton, directButton;
+    [Tooltip("Optional marks shown on the chosen one (else the chosen button is tinted Selected Button Color).")]
+    [SerializeField] private GameObject onlineChosenMark, directChosenMark;
+    [Tooltip("Shown for Direct IP: the port field and address text.")]
+    [SerializeField] private GameObject directGroup;
+    [SerializeField] private TMP_InputField hostPortField;
+    [Tooltip("\"Friends on your network join with ...\"")]
+    [SerializeField] private TMP_Text addressText;
+    [SerializeField] private TMP_InputField maxPlayersField;
+    [SerializeField] private Button openLobbyButton;
+
+    [Header("Join page")]
+    [Tooltip("Shown when Unity Relay is set up: the join code field and button.")]
+    [SerializeField] private GameObject codeGroup;
+    [SerializeField] private TMP_InputField joinCodeField;
+    [SerializeField] private Button joinCodeButton;
+    [SerializeField] private TMP_InputField joinIpField, joinPortInput;
+    [SerializeField] private Button joinIpButton;
+
+    [Header("Any page")]
+    [Tooltip("Back to the main page.")]
+    [SerializeField] private Button[] backButtons = new Button[0];
+    [Tooltip("Put the screen away (\"Close\" / \"Step back\").")]
+    [SerializeField] private Button[] closeButtons = new Button[0];
+
     [Header("On an office computer")]
     [Tooltip("The screen's size on a computer, in UI pixels (width x height). It's scaled to the computer's Screen Width.")]
     [SerializeField] private Vector2 referenceSize = new(1920f, 1080f);
@@ -72,8 +138,151 @@ public class MainMenu : MonoBehaviour
     private void Start()
     {
         online = MallConnection.RelayAvailable;
-        if (canvasRoot == null) BuildFrame();
+        if (canvasRoot == null) Prepare();
         canvasRoot.SetActive(false);
+    }
+
+    private bool Own => screen != null;
+
+    // The screen: yours (wired up once), or built.
+    private void Prepare()
+    {
+        if (canvasRoot != null) return;
+        if (!Own) { BuildFrame(); return; }
+        if (FindAnyObjectByType<EventSystem>() == null)
+            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+        canvasRoot = screen;
+        status = statusText;
+        if (status != null) statusColor = status.color;
+        Wire(hostButton, () => ShowPage(Page.Host));
+        Wire(joinButton, () => ShowPage(Page.Join));
+        Wire(copyCodeButton, () => { if (Conn != null && !string.IsNullOrEmpty(Conn.JoinCode)) GUIUtility.systemCopyBuffer = Conn.JoinCode; });
+        Wire(closeLobbyButton, () => { Close(); Conn?.Leave(); });
+        Wire(leaveLobbyButton, () => { Close(); Conn?.Leave(); });
+        Wire(quitButton, Quit);
+        Wire(saveNameButton, () => { if (SaveName()) Close(); });
+        Wire(onlineButton, () => { online = true; ShowPage(Page.Host); });
+        Wire(directButton, () => { online = false; ShowPage(Page.Host); });
+        Wire(openLobbyButton, StartHost);
+        Wire(joinCodeButton, JoinCode);
+        Wire(joinIpButton, JoinIp);
+        foreach (var b in backButtons) Wire(b, () => ShowPage(Page.Main));
+        foreach (var b in closeButtons) Wire(b, Close);
+        foreach (var f in new[] { mainNameField, namePageField })
+            if (f != null)
+            {
+                var field = f;
+                field.characterLimit = MallConnection.MaxNameLength;
+                field.onEndEdit.AddListener(_ => { nameField = field; SaveName(); });
+            }
+        if (onlineButton != null && onlineButton.targetGraphic != null) onlineColor = onlineButton.targetGraphic.color;
+        if (directButton != null && directButton.targetGraphic != null) directColor = directButton.targetGraphic.color;
+    }
+
+    private Color onlineColor = Color.white, directColor = Color.white, statusColor = Color.white;
+    private float nextPlayersRefresh;
+
+    private static void Wire(Button b, UnityEngine.Events.UnityAction onClick)
+    {
+        if (b != null) b.onClick.AddListener(onClick);
+    }
+
+    private static void SetActive(GameObject go, bool on)
+    {
+        if (go != null && go.activeSelf != on) go.SetActive(on);
+    }
+
+    private static void SetText(TMP_Text t, string text)
+    {
+        if (t != null) t.text = text;
+    }
+
+    // Your screen: show a page, with its parts filled in for how you're playing.
+    private void ShowOwnPage(Page page)
+    {
+        // (Leaving the main page for Host or Join: the name's needed first, like the built screen.)
+        bool needName = false;
+        if (page == Page.Host || page == Page.Join)
+        {
+            if (!SaveName()) { page = Page.Main; needName = true; }
+            else if (!Solo) page = Page.Main;
+        }
+        SetActive(mainPage, page == Page.Main);
+        SetActive(namePage, page == Page.Name);
+        SetActive(hostPage, page == Page.Host);
+        SetActive(joinPage, page == Page.Join);
+        if (status != null && !busy) status.text = "";
+        portField = hostPortField;
+        maxField = maxPlayersField;
+        codeField = joinCodeField;
+        ipField = joinIpField;
+        joinPortField = joinPortInput;
+
+        switch (page)
+        {
+            case Page.Main:
+                nameField = mainNameField;
+                if (nameField != null) nameField.SetTextWithoutNotify(MallConnection.PlayerName);
+                var mode = Conn != null ? Conn.CurrentMode : MallConnection.Mode.Off;
+                SetActive(aloneGroup, mode == MallConnection.Mode.Solo);
+                SetActive(hostingGroup, mode == MallConnection.Mode.Hosting);
+                SetActive(inFriendsLobbyGroup, mode == MallConnection.Mode.Client);
+                if (mode == MallConnection.Mode.Hosting)
+                {
+                    SetText(joinInfoText, !string.IsNullOrEmpty(Conn.JoinCode) ? $"Join code: <b>{Conn.JoinCode}</b>"
+                        : $"Join at: <b>{MallConnection.LocalAddresses()} : {Conn.Port}</b>");
+                    if (copyCodeButton != null) copyCodeButton.gameObject.SetActive(!string.IsNullOrEmpty(Conn.JoinCode));
+                    RefreshPlayers();
+                }
+                if (quitButton != null) quitButton.gameObject.SetActive(computer == null);
+                break;
+            case Page.Name:
+                nameField = namePageField;
+                if (nameField != null) nameField.SetTextWithoutNotify(MallConnection.PlayerName);
+                break;
+            case Page.Host:
+                if (!MallConnection.RelayAvailable) online = false;
+                SetActive(onlineChoiceGroup, MallConnection.RelayAvailable);
+                SetActive(onlineChosenMark, online);
+                SetActive(directChosenMark, !online);
+                if (onlineChosenMark == null && onlineButton != null && onlineButton.targetGraphic != null)
+                    onlineButton.targetGraphic.color = online ? selectedButtonColor : onlineColor;
+                if (directChosenMark == null && directButton != null && directButton.targetGraphic != null)
+                    directButton.targetGraphic.color = !online ? selectedButtonColor : directColor;
+                SetActive(directGroup, !online);
+                if (hostPortField != null && string.IsNullOrEmpty(hostPortField.text))
+                    hostPortField.text = (Conn != null ? Conn.DefaultPort : (ushort)7777).ToString();
+                SetText(addressText, $"Friends on your network join with {MallConnection.LocalAddresses()}. Over the internet, forward this port on your router.");
+                if (maxPlayersField != null && string.IsNullOrEmpty(maxPlayersField.text))
+                    maxPlayersField.text = (Conn != null ? Conn.DefaultMaxPlayers : 8).ToString();
+                break;
+            case Page.Join:
+                SetActive(codeGroup, MallConnection.RelayAvailable);
+                if (joinIpField != null) joinIpField.text = PlayerPrefs.GetString("MallSim.LastIp", "127.0.0.1");
+                if (joinPortInput != null)
+                    joinPortInput.text = PlayerPrefs.GetString("MallSim.LastPort", (Conn != null ? Conn.DefaultPort : (ushort)7777).ToString());
+                break;
+        }
+        if (needName) SetStatus("Type your name first.", true);
+    }
+
+    private void RefreshPlayers()
+    {
+        var nm = Unity.Netcode.NetworkManager.Singleton;
+        if (Conn != null && nm != null && nm.IsServer) SetText(playersText, $"Players: {nm.ConnectedClientsIds.Count} / {Conn.MaxPlayers}");
+    }
+
+    // A page (yours or the built one's).
+    private void ShowPage(Page page)
+    {
+        if (Own) { ShowOwnPage(page); return; }
+        switch (page)
+        {
+            case Page.Host: ShowHost(); break;
+            case Page.Join: ShowJoin(); break;
+            case Page.Name: ShowName(); break;
+            default: ShowMain(); break;
+        }
     }
 
     // Joining a friend: the screen goes away by itself once you're in their lobby (your new player's there).
@@ -93,6 +302,11 @@ public class MainMenu : MonoBehaviour
             }
         }
         if (!IsOpen) return;
+        if (Own && hostingGroup != null && hostingGroup.activeInHierarchy && Time.unscaledTime >= nextPlayersRefresh)
+        {
+            nextPlayersRefresh = Time.unscaledTime + 0.5f;
+            RefreshPlayers();
+        }
         if (UIState.TakeEscape()) { Close(); return; }
         // On a computer: F (when not typing) or right click steps back, like the shop monitor.
         if (computer != null && Time.frameCount > openedFrame && !Typing() &&
@@ -117,7 +331,7 @@ public class MainMenu : MonoBehaviour
         }
         var cam = Camera.main;
         if (at == null || at.Screen == null || cam == null) { instance.Show(Page.Main); return; }
-        if (instance.canvasRoot == null) instance.BuildFrame();
+        if (instance.canvasRoot == null) instance.Prepare();
         instance.PutOnComputer(at, cam);
         instance.Show(Page.Main);
     }
@@ -135,7 +349,7 @@ public class MainMenu : MonoBehaviour
 
     private void Show(Page page)
     {
-        if (canvasRoot == null) BuildFrame();
+        if (canvasRoot == null) Prepare();
         canvasRoot.SetActive(true);
         openedFrame = Time.frameCount;
         if (bgImage != null)
@@ -146,13 +360,7 @@ public class MainMenu : MonoBehaviour
         }
         UIState.OpenMenu(this);
         busy = false;
-        switch (page)
-        {
-            case Page.Host: ShowHost(); break;
-            case Page.Join: ShowJoin(); break;
-            case Page.Name: ShowName(); break;
-            default: ShowMain(); break;
-        }
+        ShowPage(page);
         if (!string.IsNullOrEmpty(MallConnection.LastMessage) && Time.unscaledTime - MallConnection.LastMessageAt < messageSeconds)
             SetStatus(MallConnection.LastMessage, true);
     }
@@ -176,12 +384,25 @@ public class MainMenu : MonoBehaviour
     private Quaternion camLocalRot, zoomFromRot;
     private float zoomT;
     private bool zoomingBack;
+    private Transform homeParent;
+    private RenderMode homeMode;
+    private Vector3 homePos, homeScale = Vector3.one;
+    private Quaternion homeRot = Quaternion.identity;
+    private Vector2 homeSize;
 
     private void PutOnComputer(OfficeComputer at, Camera viewer)
     {
         var canvas = canvasRoot.GetComponent<Canvas>();
         var rect = (RectTransform)canvasRoot.transform;
-        canvasRoot.GetComponent<CanvasScaler>().enabled = false;
+        if (canvas == null) { Debug.LogWarning("[MainMenu] The screen needs a Canvas to go on a computer.", this); return; }
+        if (computer == null)
+        {
+            // Where it was (your own screen can be anywhere), to put it back.
+            homeParent = rect.parent;
+            homeMode = canvas.renderMode;
+            homePos = rect.localPosition; homeRot = rect.localRotation; homeScale = rect.localScale; homeSize = rect.sizeDelta;
+        }
+        if (canvasRoot.TryGetComponent<CanvasScaler>(out var scaler)) scaler.enabled = false;
         canvas.renderMode = RenderMode.WorldSpace;
         canvas.worldCamera = viewer; // clicks are worked out from this camera
         rect.SetParent(at.Screen, false);
@@ -222,12 +443,13 @@ public class MainMenu : MonoBehaviour
             canvasRoot.SetActive(false);
             var canvas = canvasRoot.GetComponent<Canvas>();
             var rect = (RectTransform)canvasRoot.transform;
-            rect.SetParent(transform, false);
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            rect.SetParent(Own ? homeParent : transform, false);
+            canvas.renderMode = Own ? homeMode : RenderMode.ScreenSpaceOverlay;
             canvas.worldCamera = null;
-            rect.localScale = Vector3.one;
-            rect.localRotation = Quaternion.identity;
-            canvasRoot.GetComponent<CanvasScaler>().enabled = true;
+            rect.localScale = Own ? homeScale : Vector3.one;
+            rect.localRotation = Own ? homeRot : Quaternion.identity;
+            if (Own) { rect.localPosition = homePos; rect.sizeDelta = homeSize; }
+            if (canvasRoot.TryGetComponent<CanvasScaler>(out var scaler)) scaler.enabled = true;
         }
         if (viewCam != null)
         {
@@ -440,7 +662,7 @@ public class MainMenu : MonoBehaviour
     {
         if (status == null) return;
         status.text = text;
-        status.color = error ? new Color(1f, 0.55f, 0.5f) : textColor;
+        status.color = error ? new Color(1f, 0.55f, 0.5f) : Own ? statusColor : textColor;
     }
 
     /* ========================= BUILDING THE SCREEN ========================= */
