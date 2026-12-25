@@ -53,12 +53,7 @@ public class CustomerView : MonoBehaviour
         view.targetYaw = yaw;
         view.shown = position + Vector3.up * lift;
         view.animator = go.GetComponentInChildren<Animator>();
-        if (view.animator != null && view.animator.isHuman)
-        {
-            // Hands on the stroller's handle while pushing one (IK, on the Animator's own object).
-            var hands = view.animator.gameObject.AddComponent<HandsOnHandle>();
-            hands.Source = view.StrollerGrips;
-        }
+        // (Hands on a stroller's handle: added only to those given one, in SetPush.)
         if (view.animator != null)
         {
             view.animator.cullingMode = AnimatorCullingMode.CullCompletely;
@@ -413,6 +408,7 @@ public class CustomerView : MonoBehaviour
         if (pushed != null) Destroy(pushed);
         pushed = model;
         pushHandle = pushLeft = pushRight = null;
+        UpdateHands(model != null);
         if (model == null) return;
         pushHandle = FindChild(model.transform, "Handle");
         pushLeft = FindChild(model.transform, "LeftGrip");
@@ -436,6 +432,21 @@ public class CustomerView : MonoBehaviour
         t.position = at;
         t.localRotation = Quaternion.Euler(turn) * own;
         t.localScale = size;
+    }
+
+    // Hands on the stroller's handle (IK, on the Animator's own object): only while they have one, so the
+    // customers without one don't run it. Letting go: it fades the push out, then removes itself.
+    private void UpdateHands(bool pushing)
+    {
+        if (animator == null || !animator.isHuman) return;
+        animator.TryGetComponent<HandsOnHandle>(out var hands);
+        if (pushing)
+        {
+            if (hands == null) hands = animator.gameObject.AddComponent<HandsOnHandle>();
+            hands.Source = StrollerGrips;
+            hands.RemoveWhenDone = false;
+        }
+        else if (hands != null) hands.RemoveWhenDone = true;
     }
 
     /// <summary>

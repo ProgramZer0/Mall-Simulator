@@ -48,6 +48,10 @@ public class HandsOnHandle : MonoBehaviour
 
     private void Awake() => animator = GetComponent<Animator>();
 
+    /// <summary>Remove itself once nothing's being pushed and the push has faded out (a customer who let go of
+    /// their stroller: only those pushing one have it).</summary>
+    public bool RemoveWhenDone { get; set; }
+
     // The "Push" layer (arms only: Tools → Mall Sim → Animations → Push With Arms Only), faded in while any Push… bool
     // is on, out when none is (weight 0 otherwise, so it can't touch the arms when not pushing).
     private void LateUpdateLayer()
@@ -77,6 +81,12 @@ public class HandsOnHandle : MonoBehaviour
     private void Update()
     {
         LateUpdateLayer();
+        if (RemoveWhenDone && layerWeight <= 0f && weight <= 0f && (Source == null || !Source().HasValue))
+        {
+            if (animator != null && pushLayer >= 0) animator.SetLayerWeight(pushLayer, 0f);
+            Destroy(this);
+            return;
+        }
         // Pushing a while with no IK callback ever: IK Pass isn't ticked on the layer. Say so once.
         if (warned || ikSeen || Source == null) return;
         if (!Source().HasValue) { pushingSince = -1f; return; }
