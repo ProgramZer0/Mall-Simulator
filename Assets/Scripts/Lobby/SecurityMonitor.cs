@@ -36,6 +36,10 @@ public class SecurityMonitor : MonoBehaviour
     [Tooltip("Seconds it stops at each end before sweeping back.")]
     [SerializeField, Min(0f)] private float pauseAtEnds = 1.5f;
 
+    [Header("No Signal")]
+    [Tooltip("How many times a second No Signal jumps to a new spot, so the static looks alive (0: a still picture).")]
+    [SerializeField, Min(0f)] private float staticFps = 20f;
+
     [Header("Switching saves")]
     [Tooltip("Seconds of No Signal when the save shown changes, before the new one's camera comes on.")]
     [SerializeField, Min(0f)] private float switchFlashSeconds = 0.5f;
@@ -48,6 +52,8 @@ public class SecurityMonitor : MonoBehaviour
     private string pendingSlot;
     private float pendingAt = -1f;
     private float panStart;    // the sweep starts from its beginning when a picture comes on
+    private bool showingStatic;
+    private float nextStatic;
 
     private static string showing;      // the save every monitor shows now
     private static string lookingAt;    // a Load Save door looked at this frame
@@ -90,6 +96,7 @@ public class SecurityMonitor : MonoBehaviour
             Show(pendingSlot);
         }
         if (view < 0.999f && pendingAt < 0f) Pan();
+        else if (showingStatic && staticFps > 0f && Time.unscaledTime >= nextStatic) JumpStatic();
     }
 
     // A panorama: sweep the part shown slowly from one side to the other and back, stopping at each end.
@@ -109,6 +116,19 @@ public class SecurityMonitor : MonoBehaviour
 
     private static float Ease(float x) => x * x * (3f - 2f * x);
 
+    // No Signal: the static jumps to a random spot (and way round) each frame of it, so it looks alive.
+    private void JumpStatic()
+    {
+        nextStatic = Time.unscaledTime + 1f / staticFps;
+        if (screen == null) return;
+        stProperty ??= textureProperty + "_ST";
+        block ??= new MaterialPropertyBlock();
+        screen.GetPropertyBlock(block);
+        float sx = Random.value < 0.5f ? 1f : -1f, sy = Random.value < 0.5f ? 1f : -1f;
+        block.SetVector(stProperty, new Vector4(sx, sy, Random.value, Random.value));
+        screen.SetPropertyBlock(block);
+    }
+
     // Which part of the picture shows (at: 0 one end, 1 the other). A turned picture pans along its other axis.
     private void SetWindow(float at)
     {
@@ -122,15 +142,16 @@ public class SecurityMonitor : MonoBehaviour
     }
 
     // Turned copies, made once per picture and way (the pictures are small, and only change when a save is made).
-    private static readonly Dictionary<(Texture, Turn, bool), Texture2D> turned = new();
+    private static readonly Dictionary<(Texture, Turn, bool, bool), Texture2D> turned = new();
 
-    private static Texture Turned(Texture src, Turn turn, bool mirror)
+    // Repeat: a copy that tiles (No Signal's static moves around it), even when it isn't turned.
+    private static Texture Turned(Texture src, Turn turn, bool mirror, bool repeat = false)
     {
-        if (src == null || (turn == Turn.None && !mirror)) return src;
-        if (turned.TryGetValue((src, turn, mirror), out var made) && made != null) return made;
+        if (src == null || (turn == Turn.None && !mirror && !repeat)) return src;
+        if (turned.TryGetValue((src, turn, mirror, repeat), out var made) && made != null) return made;
 
         // Leftovers from pictures that are gone (a newer save replaced them).
-        var gone = new List<(Texture, Turn, bool)>();
+        var gone = new List<(Texture, Turn, bool, bool)>();
         foreach (var kv in turned) if (kv.Key.Item1 == null) { gone.Add(kv.Key); if (kv.Value != null) Destroy(kv.Value); }
         foreach (var k in gone) turned.Remove(k);
 
@@ -165,10 +186,14 @@ public class SecurityMonitor : MonoBehaviour
                 to[y * ow + x] = from[sy * w + sx];
             }
         Destroy(read);
-        made = new Texture2D(ow, oh, TextureFormat.RGBA32, false) { name = $"{src.name} ({turn}{(mirror ? ", mirrored" : "")})", wrapMode = TextureWrapMode.Clamp };
+        made = new Texture2D(ow, oh, TextureFormat.RGBA32, false)
+        {
+            name = $"{src.name} ({turn}{(mirror ? ", mirrored" : "")})",
+            wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp,
+        };
         made.SetPixels32(to);
         made.Apply(false, true); // (no longer readable: saves memory)
-        turned[(src, turn, mirror)] = made;
+        turned[(src, turn, mirror, repeat)] = made;
         return made;
     }
 
@@ -184,10 +209,12 @@ public class SecurityMonitor : MonoBehaviour
             block ??= new MaterialPropertyBlock();
             screen.GetPropertyBlock(block);
             Texture show = pic != null ? pic : noSignal;
-            if (show != null) block.SetTexture(textureProperty, Turned(show, turnPicture, mirror));
+            showingStatic = pic == null && noSignal != null;
+            if (show != null) block.SetTexture(textureProperty, Turned(show, turnPicture, mirror, repeat: showingStatic && staticFps > 0f));
             screen.SetPropertyBlock(block);
             SetWindow(0f); // (all of it for a still; the sweep's start for a panorama)
             if (view < 0.999f) Pan();
+            else if (showingStatic && staticFps > 0f) JumpStatic();
         }
         if (label == null) return;
         if (meta == null) { label.text = "NO SIGNAL"; return; }

@@ -88,6 +88,7 @@ public class OfficeMall : NetworkBehaviour
         mallName.OnValueChanged += OnNameChanged;
         // Continuing: the last save played is picked already (the host's; it's their machine the saves are on).
         if (IsServer && pickLastPlayed && !HasChoice && SaveFiles.LastPlayed is string last) ChooseSave(last);
+        if (IsServer && !HasChoice) PickSomething(); // (nothing played yet: a new mall)
         Show(Choice, instant: true);
     }
 
@@ -108,13 +109,26 @@ public class OfficeMall : NetworkBehaviour
         choice.Value = new FixedString64Bytes(NewMall);
     }
 
-    /// <summary>Host: pick a save to open (the filing cabinet). Null or empty: nothing picked.</summary>
+    /// <summary>Host: pick a save to open (the filing cabinet). Null or empty (a deleted save): a new mall instead,
+    /// so something's always picked.</summary>
     public void ChooseSave(string slot)
     {
         if (!IsServer) return;
-        bool none = string.IsNullOrEmpty(slot);
-        mallName.Value = new FixedString64Bytes(none ? "" : SaveFiles.NameOf(slot));
-        choice.Value = new FixedString64Bytes(none ? "" : slot);
+        if (string.IsNullOrEmpty(slot)) { PickSomething(); return; }
+        mallName.Value = new FixedString64Bytes(SaveFiles.NameOf(slot));
+        choice.Value = new FixedString64Bytes(slot);
+    }
+
+    // Nothing picked: a new mall (or, with every filing cabinet full, the newest save: a new mall couldn't start).
+    private void PickSomething()
+    {
+        if (SaveCabinets.Instance != null && SaveCabinets.Instance.AllFull && SaveFiles.AllSlots() is { Count: > 0 } saves)
+        {
+            mallName.Value = new FixedString64Bytes(SaveFiles.NameOf(saves[0]));
+            choice.Value = new FixedString64Bytes(saves[0]);
+            return;
+        }
+        ChooseNew();
     }
 
     /* ========================= THE WINDOW ========================= */
