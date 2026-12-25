@@ -500,14 +500,7 @@ public class MallSetupWindow : EditorWindow
             // No areas: rays up from along the top of the wall; the lowest hit wins. (Not other walls, and not
             // anything a ray starts inside: a wall it meets at a corner would read as a ceiling at its own top.)
             from = "rays";
-            bool alongX = b.size.x >= b.size.z;
-            float half = (alongX ? b.extents.x : b.extents.z) * 0.5f;
-            for (int i = -1; i <= 1; i++)
-            {
-                Vector3 start = new(b.center.x + (alongX ? half * i : 0f), b.max.y - 0.05f, b.center.z + (alongX ? 0f : half * i));
-                foreach (var h in Physics.RaycastAll(start, Vector3.up, 30f, wallMask, QueryTriggerInteraction.Ignore))
-                    if (!own.Contains(h.collider) && !h.collider.bounds.Contains(start)) ceiling = Mathf.Min(ceiling, h.point.y);
-            }
+            ceiling = RayCeiling(b, b.max.y - 0.05f, b.max.y + 30f, own, out _);
             if (ceiling == float.MaxValue) { ceiling = b.min.y + defaultHeight; from = "Height if no ceiling"; }
         }
         Debug.Log($"[Mall Setup] '{wall.name}': ceiling at {ceiling:0.00} m ({from}), wall {b.min.y:0.00} to {b.max.y:0.00} m.", wall);
@@ -538,8 +531,11 @@ public class MallSetupWindow : EditorWindow
         for (int i = -1; i <= 1; i++)
         {
             Vector3 start = new(b.center.x + (alongX ? half * i : 0f), y, b.center.z + (alongX ? 0f : half * i));
+            // What the ray really starts in (touching its start), not whatever's bounding box holds it: a whole floor's
+            // mesh has a box most of the mall tall, and its slab above the wall would never count.
+            var startsIn = new HashSet<Collider>(Physics.OverlapSphere(start, 0.02f, wallMask, QueryTriggerInteraction.Ignore));
             foreach (var h in Physics.RaycastAll(start, Vector3.up, Mathf.Max(0.1f, max - y), wallMask, QueryTriggerInteraction.Ignore))
-                if (!skip.Contains(h.collider) && !h.collider.bounds.Contains(start)) lowest = Mathf.Min(lowest, h.point.y);
+                if (!skip.Contains(h.collider) && !startsIn.Contains(h.collider) && h.distance > 0.01f) lowest = Mathf.Min(lowest, h.point.y);
         }
         return lowest;
     }
