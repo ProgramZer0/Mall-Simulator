@@ -478,6 +478,23 @@ public class MallSetupWindow : EditorWindow
         }
         if (near > float.MinValue) ceiling = near;
         else if (any > float.MinValue) ceiling = any;
+        if (ceiling < float.MaxValue)
+        {
+            // Checked against what's really above the wall: rays up from head height along it. Something lower than
+            // the areas (a floor above that Fit went through): the wall stops there, and says so. Nothing at all
+            // and a very tall store: everything the ray passes is logged, to show what the ceiling is missing.
+            float lowest = RayCeiling(b, b.min.y + 2f, ceiling + 0.5f, own, out Vector3 probe);
+            if (lowest < ceiling - 0.3f)
+            {
+                Debug.LogWarning($"[Mall Setup] '{wall.name}': the store's areas go up to {ceiling:0.00} m, past something above " +
+                                 $"the wall at {lowest:0.00} m: raised to that. Fit the store again so its areas stop there too.", wall);
+                ceiling = lowest;
+                from = "the first thing above it";
+            }
+            else if (ceiling - b.min.y > TallStore)
+                LogWhatsThere(probe, Vector3.up, ceiling - probe.y + 0.5f, null, own,
+                    $"'{wall.name}' (store '{plot.name}') goes {ceiling - b.min.y:0.0} m up to its areas' top: nothing in between counted as a ceiling");
+        }
         else
         {
             // No areas: rays up from along the top of the wall; the lowest hit wins. (Not other walls, and not
@@ -505,6 +522,26 @@ public class MallSetupWindow : EditorWindow
         Physics.SyncTransforms();
         if (TryWallBounds(wall, out Bounds after)) t.position += Vector3.up * (b.min.y - after.min.y); // bottom stays put
         return null;
+    }
+
+    // A store taller than this is worth a look (probably through the floor above).
+    private const float TallStore = 8f;
+
+    // The lowest thing above a wall that counts as a ceiling, from rays up at height Y along it (not walls, nothing
+    // the ray starts inside). float.MaxValue: nothing below Max. Probe: the middle ray's start.
+    private float RayCeiling(Bounds b, float y, float max, HashSet<Collider> skip, out Vector3 probe)
+    {
+        bool alongX = b.size.x >= b.size.z;
+        float half = (alongX ? b.extents.x : b.extents.z) * 0.5f;
+        float lowest = float.MaxValue;
+        probe = new Vector3(b.center.x, y, b.center.z);
+        for (int i = -1; i <= 1; i++)
+        {
+            Vector3 start = new(b.center.x + (alongX ? half * i : 0f), y, b.center.z + (alongX ? 0f : half * i));
+            foreach (var h in Physics.RaycastAll(start, Vector3.up, Mathf.Max(0.1f, max - y), wallMask, QueryTriggerInteraction.Ignore))
+                if (!skip.Contains(h.collider) && !h.collider.bounds.Contains(start)) lowest = Mathf.Min(lowest, h.point.y);
+        }
+        return lowest;
     }
 
     private static bool TryWallBounds(GameObject wall, out Bounds b)
