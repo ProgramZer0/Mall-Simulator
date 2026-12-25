@@ -27,6 +27,13 @@ public class ItemCatalog : MonoBehaviour
 
     public NetworkObject DefaultShipmentPrefab => defaultShipmentPrefab;
 
+    // The highest item id ever given (Update Item Catalog). New items start above it, so a removed item's id is
+    // never given to a different item (saves would load the new item as the old one).
+    [SerializeField, HideInInspector] private int highestIdGiven;
+#if UNITY_EDITOR
+    public int HighestIdGiven { get => highestIdGiven; set => highestIdGiven = value; }
+#endif
+
     /// <summary>What items of one size class use unless they set their own.</summary>
     [System.Serializable]
     public struct SizeDefaults

@@ -24,6 +24,10 @@ public class ItemData : MonoBehaviour
              "Z leans it). Changing it remakes the icon on the next Update Item Catalog.")]
     public Vector3 iconTurn;
     [HideInInspector] public Vector3 iconMadeWith = new(float.NaN, 0f, 0f); // the turn the made icon was shot with
+    // The prefab its id was given to (its asset GUID). A copy of the prefab (or a variant) carries this along but
+    // isn't that prefab, so Update Item Catalog gives the copy the new id and the original keeps its own: saves
+    // hold items by id, so the original's must never move to a copy.
+    [HideInInspector] public string idOwner;
 
     /// <summary>This item's id (0 until Update Item Catalog gives it one).</summary>
     public int Id => item != null ? item.id : 0;
