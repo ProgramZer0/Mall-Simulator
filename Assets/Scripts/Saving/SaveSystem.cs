@@ -150,6 +150,7 @@ public class SaveSystem : MonoBehaviour
             try { s.RestoreSave(json, teams); restored++; }
             catch (Exception e) { problems.Add($"{s.SaveKey}: {e.Message}"); Debug.LogException(e, s as UnityEngine.Object); }
         }
+        SavedItems.PayRefunds(); // things gone from the game since this was saved: their worth back to their teams
         Begin();
         SaveFiles.LastPlayed = Slot;
         if (logSaves)
