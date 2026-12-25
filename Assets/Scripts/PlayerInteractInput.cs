@@ -852,18 +852,69 @@ public class PlayerInteractInput : NetworkBehaviour
         return text + OrientPrompt();
     }
 
+    // Only the keys that would do something: a way round the products can go that still fits.
     private string OrientPrompt()
     {
         int zone = OrientZone();
         if (zone < 0) return "";
-        string text = $"\n{stockTurnKey}: Turn";
         var z = stockTarget.GetZone(zone);
         bool own = z.count > 0 && !SplittingAt(zone); // (starting a new part: it's the held product being turned)
         int item = own ? z.itemId : inventory.HeldItemId.Value;
         bool tipped = StockContainer.Orientation.Lying(StockContainer.AllowedOrient(item, own ? z.orient : stockOrient));
-        if (stockTarget.IsHangRail(zone)) text += $"   {stockLayKey}: Tip over";
-        else if (StockContainer.CanTip(item)) text += $"   {stockLayKey}: {(tipped ? "Stand up" : "Lay down")}";
-        return text;
+        CanOrient(zone, out bool canTurn, out bool canLay);
+        string text = "";
+        if (canTurn) text += $"{stockTurnKey}: Turn";
+        if (canLay)
+            text += (text.Length > 0 ? "   " : "") + $"{stockLayKey}: " +
+                    (stockTarget.IsHangRail(zone) ? "Tip over" : tipped ? "Stand up" : "Lay down");
+        return text.Length > 0 ? "\n" + text : "";
+    }
+
+    // Can R (turn) / T (lay down, stand up, tip over) change this spot? Worked out a few times a second at most.
+    private (StockContainer shelf, int zone, int item, int orient, int count) orientAsked;
+    private (bool turn, bool lay) orientAnswer;
+    private float orientAskedAt = -10f;
+
+    private void CanOrient(int zone, out bool canTurn, out bool canLay)
+    {
+        var z = stockTarget.GetZone(zone);
+        if (SplittingAt(zone)) z = default;
+        int current = z.count > 0 ? z.orient : stockOrient;
+        int itemId = z.count > 0 ? z.itemId : inventory.HeldItemId.Value;
+        var key = (stockTarget, zone, itemId, current, z.count);
+        if (!key.Equals(orientAsked) || Time.unscaledTime - orientAskedAt > 0.3f)
+        {
+            orientAsked = key;
+            orientAskedAt = Time.unscaledTime;
+            orientAnswer = (NextOrient(zone, turn: true) >= 0, NextOrient(zone, turn: false) >= 0);
+        }
+        (canTurn, canLay) = orientAnswer;
+    }
+
+    /// <summary>
+    /// The next way round for this spot's products (or the held product, for an empty spot / a new part): R tries
+    /// each further quarter turn, T lays it down (or stands it up, or tips it on a rail) and then tries its turns.
+    /// A way it doesn't fit is skipped. -1: no other way fits (or it can only sit one way).
+    /// </summary>
+    private int NextOrient(int zone, bool turn)
+    {
+        var z = stockTarget.GetZone(zone);
+        if (SplittingAt(zone)) z = default; // starting a new part: turn the held product, not what's there
+        int current = z.count > 0 ? z.orient : stockOrient;
+        int itemId = z.count > 0 ? z.itemId : inventory.HeldItemId.Value;
+        if (!turn && !stockTarget.IsHangRail(zone) && !StockContainer.CanTip(itemId)) return -1; // only one way it can sit
+
+        int step = stockTarget.IsHangRail(zone) ? 2 : 1; // clothes on a rail: only turned round, never along it
+        for (int i = 1; i <= 4; i++)
+        {
+            int candidate = turn
+                ? StockContainer.Orientation.Make(StockContainer.Orientation.Turns(current) + i * step, StockContainer.Orientation.Lying(current))
+                : StockContainer.Orientation.Make(StockContainer.Orientation.Turns(current) + i - 1, !StockContainer.Orientation.Lying(current));
+            if (candidate == current) continue;
+            // Everything already there still fits that way (an empty spot: at least one does).
+            if (itemId == 0 || stockTarget.CapacityAt(zone, itemId, candidate) >= Mathf.Max(1, z.count)) return candidate;
+        }
+        return -1;
     }
 
     // Stocking here would start a new part of the spot, after the different product that's there.
@@ -932,22 +983,10 @@ public class PlayerInteractInput : NetworkBehaviour
 
         var z = stockTarget.GetZone(zone);
         if (SplittingAt(zone)) z = default; // starting a new part: turn the held product, not what's there
-        int current = z.count > 0 ? z.orient : stockOrient;
         int itemId = z.count > 0 ? z.itemId : inventory.HeldItemId.Value;
-        if (lay && !turn && !stockTarget.IsHangRail(zone) && !StockContainer.CanTip(itemId)) return; // only one way it can sit
 
-        // The next way round that fits: R tries each further quarter turn, T lays it down (or stands it
-        // up) and then tries its turns. A way it doesn't fit is skipped; if none fits, nothing changes.
-        int next = -1;
-        int step = stockTarget.IsHangRail(zone) ? 2 : 1; // clothes on a rail: only turned round, never along it
-        for (int i = 1; i <= 4 && next < 0; i++)
-        {
-            int candidate = turn
-                ? StockContainer.Orientation.Make(StockContainer.Orientation.Turns(current) + i * step, StockContainer.Orientation.Lying(current))
-                : StockContainer.Orientation.Make(StockContainer.Orientation.Turns(current) + i - 1, !StockContainer.Orientation.Lying(current));
-            if (candidate == current) continue;
-            if (Fits(candidate)) next = candidate;
-        }
+        // The next way round that fits (if none does, nothing changes; the prompt doesn't offer the key then).
+        int next = NextOrient(zone, turn);
         if (next < 0)
         {
             ItemDebug.Log($"R/T: no other way round fits for {ItemDebug.Describe(itemId)} in zone {zone}.");
@@ -956,10 +995,7 @@ public class PlayerInteractInput : NetworkBehaviour
 
         if (z.count > 0) inventory.RequestOrientZoneServerRpc(stockTarget.NetworkObject, zone, next);
         stockOrient = next; // remember it for the next empty spot too
-
-        // Everything already there still fits that way (an empty spot: at least one does).
-        bool Fits(int orient) =>
-            itemId == 0 || stockTarget.CapacityAt(zone, itemId, orient) >= Mathf.Max(1, z.count);
+        orientAskedAt = -10f; // (the prompt checks again)
     }
 
     private string DoorPrompt()
