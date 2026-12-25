@@ -140,8 +140,15 @@ public class PlayersSave : MonoBehaviour, ISaveable
         if (body != null && r.hasLook)
         {
             var had = new List<(int, ushort, int)>();
-            foreach (var o in r.owned) had.Add((o.piece, (ushort)Mathf.Clamp(o.color, 0, ushort.MaxValue), o.item));
-            body.ServerRestoreOutfit(r.look, had);
+            foreach (var o in r.owned) had.Add((o.piece, (ushort)Mathf.Clamp(o.color, 0, ushort.MaxValue), SavedItems.MapOrZero(o.item)));
+            // What they wear, with each piece's item as it is now (renamed, or none if it's gone from the game).
+            var look = r.look;
+            foreach (PlayerBody.Slot slot in Enum.GetValues(typeof(PlayerBody.Slot)))
+            {
+                int piece = look.PieceIn(slot), worn = look.ItemIn(slot);
+                if (piece != PlayerBody.None && worn != 0) look.Set(slot, (byte)piece, look.ColorIn(slot), SavedItems.MapOrZero(worn));
+            }
+            body.ServerRestoreOutfit(look, had);
         }
         if (inv != null && r.heldItem != 0)
         {

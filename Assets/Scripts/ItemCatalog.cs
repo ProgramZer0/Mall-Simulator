@@ -12,6 +12,24 @@ public class ItemCatalog : MonoBehaviour
              "Items Onto Prefabs moves them over.")]
     [SerializeField] private List<ItemDef> items = new();
 
+    /// <summary>An item replaced by another in an update: saves holding the old one get the new one.</summary>
+    [System.Serializable]
+    public struct ItemRename
+    {
+        [Tooltip("The id of the item that was replaced (or taken out).")]
+        public int oldId;
+        [Tooltip("The id of the item that replaces it.")]
+        public int newId;
+        [Tooltip("For you: what changed (\"Silk Tee remade as Silk T-Shirt\").")]
+        public string note;
+    }
+
+    [Header("Saves across updates")]
+    [Tooltip("Items replaced in an update: a save holding the old id gets the new item instead (its stock, price " +
+             "tags, orders, what players hold...), so it isn't refunded as gone. Sizes follow their item. A chain " +
+             "(A → B, then B → C) is followed to the end. Never reuse an old id for a different item.")]
+    [SerializeField] private List<ItemRename> renamedItems = new();
+
     [Header("Default Item Sounds")]
     [Tooltip("Used for any item that doesn't set its own Pickup Clip.")]
     [SerializeField] private AudioClip defaultPickupClip;
@@ -136,6 +154,28 @@ public class ItemCatalog : MonoBehaviour
             }
             all.Add(it);
         }
+    }
+
+    /// <summary>
+    /// The id an item from a save has now: followed through Renamed Items (a size: its item renamed, same size).
+    /// Not renamed: the same id.
+    /// </summary>
+    public int Renamed(int id)
+    {
+        if (id == 0 || renamedItems == null || renamedItems.Count == 0) return id;
+        if (Sizes.TrySplit(id, out int baseId, out int index))
+        {
+            int to = Renamed(baseId);
+            return to != baseId ? Sizes.SizedId(to, index) : id;
+        }
+        for (int hops = 0; hops < 16; hops++) // (a loop in the list can't hang the game)
+        {
+            int next = id;
+            foreach (var r in renamedItems) if (r.oldId == id && r.newId > 0) { next = r.newId; break; }
+            if (next == id) break;
+            id = next;
+        }
+        return id;
     }
 
     public bool TryGet(int id, out ItemDef def)
