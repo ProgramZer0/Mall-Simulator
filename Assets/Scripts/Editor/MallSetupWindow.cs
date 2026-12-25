@@ -16,7 +16,8 @@ using UnityEngine;
 /// (an L, a side room) gets more boxes until it's covered (found on a 25 cm floor grid; walls stop it).
 ///
 /// Find fills in a store's Storefront Walls (CuttableWalls along its edge) and Floor Renderers.
-/// Raise stretches a store's segment walls (False Walls) and Storefront Walls up to the ceiling.
+/// Raise stretches a store's segment walls (False Walls) and Storefront Walls up to the ceiling: the top of the
+/// store's own areas less the Ceiling Buffer (so Fit the stores first), or rays up for a store with no areas.
 ///
 /// Prices: sets each store's and segment's price from its floor space, and starter stores' Starting
 /// Money from what's left of the starting cash (Keep Price on a store or segment leaves it alone).
@@ -362,8 +363,9 @@ public class MallSetupWindow : EditorWindow
                 Fit(plots.SelectMany(AreasOf).ToList());
             if (GUILayout.Button("Add Area Box (in front of the Scene view camera)")) AddAreaBox(plots[0]);
             if (GUILayout.Button(new GUIContent("Raise segment and storefront walls to the ceiling",
-                    "Stretches each False Wall and Storefront Wall of the selected stores up to the ceiling above it " +
-                    "(or Height if no ceiling), keeping its bottom where it is.")))
+                    "Stretches each False Wall and Storefront Wall of the selected stores up to the store's ceiling: the top of " +
+                    "its fitted areas less Ceiling Buffer (Fit first). A store with no areas: rays up (or Height if no ceiling). " +
+                    "Its bottom stays where it is; each wall's ceiling and where it came from is in the Console.")))
                 RaiseWalls(plots);
             EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button("Find Storefront Walls")) foreach (var p in plots) FindStorefrontWalls(p);
@@ -394,28 +396,43 @@ public class MallSetupWindow : EditorWindow
     {
         Physics.SyncTransforms();
         var ignored = Ignored();
-        var walls = new List<GameObject>();
+        var walls = new List<(GameObject wall, StorePlot plot)>();
         foreach (var plot in plots)
         {
             var so = new SerializedObject(plot);
-            foreach (var w in Objects<CuttableWall>(so.FindProperty("storefrontWalls"))) if (!walls.Contains(w.gameObject)) walls.Add(w.gameObject);
+            foreach (var w in Objects<CuttableWall>(so.FindProperty("storefrontWalls")))
+                if (!walls.Exists(x => x.wall == w.gameObject)) walls.Add((w.gameObject, plot));
             var segs = so.FindProperty("segments");
             for (int i = 0; segs != null && i < segs.arraySize; i++)
                 foreach (var g in Objects<GameObject>(segs.GetArrayElementAtIndex(i).FindPropertyRelative("falseWalls")))
-                    if (!walls.Contains(g)) walls.Add(g);
+                    if (!walls.Exists(x => x.wall == g)) walls.Add((g, plot));
         }
-        int raised = 0;
-        foreach (var w in walls)
+        // Every store's segment and storefront walls: one is never another's ceiling (they meet at the corners).
+        var anyWall = new HashSet<Collider>(ignored);
+        foreach (var p in Object.FindObjectsByType<StorePlot>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var w in WallsOf(p)) foreach (var c in w.GetComponentsInChildren<Collider>(true)) anyWall.Add(c);
+        int raised = 0, same = 0;
+        foreach (var (w, plot) in walls)
         {
-            string why = RaiseWall(w, ignored);
+            string why = RaiseWall(w, plot, anyWall);
             if (why == null) raised++;
-            else if (why.Length > 0) Debug.LogWarning($"[Mall Setup] Wall '{w.name}' not raised: {why}", w);
+            else if (why.Length == 0) same++;
+            else Debug.LogWarning($"[Mall Setup] Wall '{w.name}' not raised: {why}", w);
         }
-        Debug.Log($"[Mall Setup] Raised {raised} of {walls.Count} wall(s) to the ceiling.");
+        Debug.Log($"[Mall Setup] Raised {raised} of {walls.Count} wall(s) to the ceiling" + (same > 0 ? $" ({same} already reached it)." : "."));
+    }
+
+    private static IEnumerable<GameObject> WallsOf(StorePlot plot)
+    {
+        var so = new SerializedObject(plot);
+        foreach (var w in Objects<CuttableWall>(so.FindProperty("storefrontWalls"))) yield return w.gameObject;
+        var segs = so.FindProperty("segments");
+        for (int i = 0; segs != null && i < segs.arraySize; i++)
+            foreach (var g in Objects<GameObject>(segs.GetArrayElementAtIndex(i).FindPropertyRelative("falseWalls"))) yield return g;
     }
 
     // Null: raised. "": already there. Otherwise why not.
-    private string RaiseWall(GameObject wall, HashSet<Collider> ignored)
+    private string RaiseWall(GameObject wall, StorePlot plot, HashSet<Collider> ignored)
     {
         if (Vector3.Angle(wall.transform.up, Vector3.up) > 1f) return "it's tilted (only upright walls are stretched)";
 
@@ -429,31 +446,54 @@ public class MallSetupWindow : EditorWindow
                 keep.Add(c);
         var parents = new List<Transform>();
         foreach (var k in keep) { parents.Add(k.parent); Undo.SetTransformParent(k, null, "Raise wall to ceiling"); }
-        try { return Stretch(wall, ignored); }
+        try { return Stretch(wall, plot, ignored); }
         finally
         {
             for (int i = 0; i < keep.Count; i++) Undo.SetTransformParent(keep[i], parents[i], "Raise wall to ceiling");
         }
     }
 
-    private string Stretch(GameObject wall, HashSet<Collider> ignored)
+    private string Stretch(GameObject wall, StorePlot plot, HashSet<Collider> ignored)
     {
         Physics.SyncTransforms();
         if (!TryWallBounds(wall, out Bounds b)) return "no renderer or collider to measure";
         var own = new HashSet<Collider>(wall.GetComponentsInChildren<Collider>(true));
         own.UnionWith(ignored);
 
-        // The ceiling: rays up from along the top of the wall; the lowest hit wins.
-        bool alongX = b.size.x >= b.size.z;
-        float half = (alongX ? b.extents.x : b.extents.z) * 0.8f;
+        // The ceiling: the store's own areas, fitted to its ceiling (Fit), less the Ceiling Buffer they go past it.
+        // The areas by the wall; else any of the store's.
         float ceiling = float.MaxValue;
-        for (int i = -1; i <= 1; i++)
+        string from = "the store's areas";
+        float near = float.MinValue, any = float.MinValue;
+        var reach = b;
+        reach.Expand(new Vector3(1.2f, 0f, 1.2f));
+        foreach (var box in AreasOf(plot))
         {
-            Vector3 from = new(b.center.x + (alongX ? half * i : 0f), b.max.y - 0.05f, b.center.z + (alongX ? 0f : half * i));
-            foreach (var h in Physics.RaycastAll(from, Vector3.up, 30f, wallMask, QueryTriggerInteraction.Ignore))
-                if (!own.Contains(h.collider)) ceiling = Mathf.Min(ceiling, h.point.y);
+            if (box == null) continue;
+            var ab = box.bounds;
+            float top = ab.max.y - ceilingBuffer;
+            if (top <= b.min.y + 0.5f) continue; // (not this floor's)
+            any = Mathf.Max(any, top);
+            if (ab.min.x <= reach.max.x && ab.max.x >= reach.min.x && ab.min.z <= reach.max.z && ab.max.z >= reach.min.z) near = Mathf.Max(near, top);
         }
-        if (ceiling == float.MaxValue) ceiling = b.min.y + defaultHeight;
+        if (near > float.MinValue) ceiling = near;
+        else if (any > float.MinValue) ceiling = any;
+        else
+        {
+            // No areas: rays up from along the top of the wall; the lowest hit wins. (Not other walls, and not
+            // anything a ray starts inside: a wall it meets at a corner would read as a ceiling at its own top.)
+            from = "rays";
+            bool alongX = b.size.x >= b.size.z;
+            float half = (alongX ? b.extents.x : b.extents.z) * 0.5f;
+            for (int i = -1; i <= 1; i++)
+            {
+                Vector3 start = new(b.center.x + (alongX ? half * i : 0f), b.max.y - 0.05f, b.center.z + (alongX ? 0f : half * i));
+                foreach (var h in Physics.RaycastAll(start, Vector3.up, 30f, wallMask, QueryTriggerInteraction.Ignore))
+                    if (!own.Contains(h.collider) && !h.collider.bounds.Contains(start)) ceiling = Mathf.Min(ceiling, h.point.y);
+            }
+            if (ceiling == float.MaxValue) { ceiling = b.min.y + defaultHeight; from = "Height if no ceiling"; }
+        }
+        Debug.Log($"[Mall Setup] '{wall.name}': ceiling at {ceiling:0.00} m ({from}), wall {b.min.y:0.00} to {b.max.y:0.00} m.", wall);
         float height = b.size.y, want = ceiling - b.min.y;
         if (height <= 0.01f || want <= 0.05f) return "can't measure its height";
         if (Mathf.Abs(want - height) < 0.005f) return "";
