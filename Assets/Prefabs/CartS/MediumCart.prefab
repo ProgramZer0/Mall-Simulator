@@ -154,7 +154,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -876546973899608171, guid: c4c1e660a9e8b7142a78d9a889112fa6, type: 3}
+  - {fileID: 2100000, guid: 780af8b1ff8bfac4cad57afba90d062a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -315,7 +315,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1299117763
+  GlobalObjectIdHash: 190942468
   InScenePlacedSourceGlobalObjectIdHash: 3760913404
   DeferredDespawnTick: 0
   Ownership: 1
@@ -421,6 +421,7 @@ MonoBehaviour:
   gripSpread: 0.45
   leftGrip: {fileID: 8478673076239287573}
   rightGrip: {fileID: 2125426044915266199}
+  turnHands: 0
   reachFromArms: 1
   armStraightness: 0.85
   handleReach: 0.27
@@ -428,7 +429,7 @@ MonoBehaviour:
   pushDistance: 1.1
   followStrength: 50
   turnStrength: 30
-  maxSpeed: 20
+  maxSpeed: 35
   maxTurnSpeed: 360
   extraGravity: 15
   playerSlack: 0.3

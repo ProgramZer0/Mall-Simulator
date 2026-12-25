@@ -123,7 +123,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -876546973899608171, guid: c4c1e660a9e8b7142a78d9a889112fa6, type: 3}
+  - {fileID: 2100000, guid: 780af8b1ff8bfac4cad57afba90d062a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -421,6 +421,7 @@ MonoBehaviour:
   gripSpread: 0.45
   leftGrip: {fileID: 5563592231925927275}
   rightGrip: {fileID: 4559673929791244499}
+  turnHands: 0
   reachFromArms: 1
   armStraightness: 0.85
   handleReach: 0.27
@@ -428,7 +429,7 @@ MonoBehaviour:
   pushDistance: 1.1
   followStrength: 50
   turnStrength: 30
-  maxSpeed: 20
+  maxSpeed: 15
   maxTurnSpeed: 360
   extraGravity: 15
   playerSlack: 0.3
