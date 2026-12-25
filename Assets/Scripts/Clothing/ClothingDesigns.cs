@@ -25,7 +25,7 @@ using UnityEngine;
 /// tier it unlocks with). The clothing types are every clothing crate in the shop that is a PlayerBody
 /// piece when worn, so there's nothing to list.
 /// </summary>
-public class ClothingDesigns : NetworkBehaviour
+public partial class ClothingDesigns : NetworkBehaviour, ISaveable
 {
     public static ClothingDesigns Instance { get; private set; }
 
