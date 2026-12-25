@@ -143,7 +143,7 @@ MonoBehaviour:
   shelfPrefabs: []
   hangPrefabs: []
   randomVariants: 0
-  shelfPose: 2
+  shelfPose: 1
   unitsPerCrate: 1
   keepUnits: 0
   physicsMode: 1
@@ -151,6 +151,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &3873629099836121961
 MonoBehaviour:
   m_ObjectHideFlags: 0

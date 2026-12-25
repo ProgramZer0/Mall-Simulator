@@ -197,6 +197,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &4713084436352208970
 MonoBehaviour:
   m_ObjectHideFlags: 0
