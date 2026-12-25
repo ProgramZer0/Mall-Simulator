@@ -114,14 +114,14 @@ public partial class EconomyManager
         var emptied = new HashSet<int>();
         foreach (var l in s.lines)
         {
-            if (!SavedItems.TryGet(l.item, out int now, out _))
+            if (!SavedItems.TryGet(l.item, out int lineItem, out _))
             {
                 SavedItems.Refund(orderTeam.TryGetValue(l.order, out ulong who) ? who : StorePlot.NoOwner, l.worth, Mathf.Max(1, l.quantity));
                 emptied.Add(l.order);
                 continue;
             }
             kept.Add(l.order);
-            orderLines.Add(new OrderLine { orderId = l.order, itemId = now, quantity = l.quantity, paint = (byte)Mathf.Clamp(l.paint, 0, 255) });
+            orderLines.Add(new OrderLine { orderId = l.order, itemId = lineItem, quantity = l.quantity, paint = (byte)Mathf.Clamp(l.paint, 0, 255) });
         }
         emptied.ExceptWith(kept);
         orders.Clear();
