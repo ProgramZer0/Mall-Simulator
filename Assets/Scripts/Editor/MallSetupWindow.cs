@@ -104,7 +104,10 @@ public class MallSetupWindow : EditorWindow
         foreach (var h in hits)
         {
             var c = h.collider;
-            string why = c == self ? "the box itself" : c.isTrigger ? "a trigger" : ignored.Contains(c) ? "ignored (area, dock, item, panel...)"
+            string why = c == self ? "the box itself"
+                       : dir.y > 0.7f && areaPlot.TryGetValue(c, out var owner) && (self == null || !areaPlot.TryGetValue(self, out var mine) || owner != mine)
+                           ? $"another store's area ('{owner.name}'): counts as a ceiling going up"
+                       : c.isTrigger ? "a trigger" : ignored.Contains(c) ? "ignored (area, dock, item, panel...)"
                        : (wallMask.value & (1 << c.gameObject.layer)) == 0 ? $"its layer '{LayerMask.LayerToName(c.gameObject.layer)}' isn't in Wall Layers"
                        : "counts";
             bool behind = Vector3.Dot(h.normal, dir) > 0f;
@@ -483,7 +486,7 @@ public class MallSetupWindow : EditorWindow
             // Checked against what's really above the wall: rays up from head height along it. Something lower than
             // the areas (a floor above that Fit went through): the wall stops there, and says so. Nothing at all
             // and a very tall store: everything the ray passes is logged, to show what the ceiling is missing.
-            float lowest = RayCeiling(b, b.min.y + 2f, ceiling + 0.5f, own, out Vector3 probe);
+            float lowest = RayCeiling(b, b.min.y + 2f, ceiling + 0.5f, own, plot, out Vector3 probe);
             if (lowest < ceiling - 0.3f)
             {
                 Debug.LogWarning($"[Mall Setup] '{wall.name}': the store's areas go up to {ceiling:0.00} m, past something above " +
@@ -500,7 +503,7 @@ public class MallSetupWindow : EditorWindow
             // No areas: rays up from along the top of the wall; the lowest hit wins. (Not other walls, and not
             // anything a ray starts inside: a wall it meets at a corner would read as a ceiling at its own top.)
             from = "rays";
-            ceiling = RayCeiling(b, b.max.y - 0.05f, b.max.y + 30f, own, out _);
+            ceiling = RayCeiling(b, b.max.y - 0.05f, b.max.y + 30f, own, plot, out _);
             if (ceiling == float.MaxValue) { ceiling = b.min.y + defaultHeight; from = "Height if no ceiling"; }
         }
         Debug.Log($"[Mall Setup] '{wall.name}': ceiling at {ceiling:0.00} m ({from}), wall {b.min.y:0.00} to {b.max.y:0.00} m.", wall);
@@ -522,7 +525,7 @@ public class MallSetupWindow : EditorWindow
 
     // The lowest thing above a wall that counts as a ceiling, from rays up at height Y along it (not walls, nothing
     // the ray starts inside). float.MaxValue: nothing below Max. Probe: the middle ray's start.
-    private float RayCeiling(Bounds b, float y, float max, HashSet<Collider> skip, out Vector3 probe)
+    private float RayCeiling(Bounds b, float y, float max, HashSet<Collider> skip, StorePlot mine, out Vector3 probe)
     {
         bool alongX = b.size.x >= b.size.z;
         float half = (alongX ? b.extents.x : b.extents.z) * 0.5f;
@@ -536,6 +539,10 @@ public class MallSetupWindow : EditorWindow
             var startsIn = new HashSet<Collider>(Physics.OverlapSphere(start, 0.02f, wallMask, QueryTriggerInteraction.Ignore));
             foreach (var h in Physics.RaycastAll(start, Vector3.up, Mathf.Max(0.1f, max - y), wallMask, QueryTriggerInteraction.Ignore))
                 if (!skip.Contains(h.collider) && !startsIn.Contains(h.collider) && h.distance > 0.01f) lowest = Mathf.Min(lowest, h.point.y);
+            // A store above (its area's bottom), even where its floor has no collider.
+            float up = Mathf.Max(0.1f, max - y);
+            float above = StoreAbove(start, up, mine, out var store);
+            if (store != null) lowest = Mathf.Min(lowest, start.y + above);
         }
         return lowest;
     }
@@ -594,13 +601,30 @@ public class MallSetupWindow : EditorWindow
 
     // What doesn't stop a box growing: shapes only (store areas, segments, docks, shipment areas), things
     // for sale and placed items, for-sale and renovation walls.
+    // Every store's area boxes, by store (filled by Ignored). Going up, another store's area is a ceiling: the store
+    // above starts there, even where its floor has no collider.
+    private static readonly Dictionary<Collider, StorePlot> areaPlot = new();
+
+    // Up from here (not beyond Max): how far to the bottom of another store's area (a store above). Max if none.
+    private static float StoreAbove(Vector3 from, float max, StorePlot mine, out Collider hit)
+    {
+        hit = null;
+        float best = max;
+        foreach (var h in Physics.RaycastAll(from, Vector3.up, max, ~0, QueryTriggerInteraction.Collide))
+            if (h.distance > 0.01f && h.distance < best && areaPlot.TryGetValue(h.collider, out var p) && p != mine &&
+                !h.collider.bounds.Contains(from)) // (a box: its bounds are it)
+            { best = h.distance; hit = h.collider; }
+        return best;
+    }
+
     private static HashSet<Collider> Ignored()
     {
         var set = new HashSet<Collider>();
+        areaPlot.Clear();
         foreach (var plot in Object.FindObjectsByType<StorePlot>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             var so = new SerializedObject(plot);
-            foreach (var b in AreasOf(plot)) set.Add(b);
+            foreach (var b in AreasOf(plot)) { set.Add(b); if (b != null) areaPlot[b] = plot; }
             foreach (var b in Objects<BoxCollider>(so.FindProperty("shipmentZones"))) set.Add(b);
             foreach (var g in Objects<GameObject>(so.FindProperty("forSaleWalls"))) foreach (var c in g.GetComponentsInChildren<Collider>(true)) set.Add(c);
             foreach (var g in Objects<GameObject>(so.FindProperty("renovationWalls"))) foreach (var c in g.GetComponentsInChildren<Collider>(true)) set.Add(c);
@@ -1003,6 +1027,13 @@ public class MallSetupWindow : EditorWindow
         hit = null;
         foreach (var h in hits)
             if (h.collider != self && !ignored.Contains(h.collider) && h.distance < best) { best = h.distance; hit = h.collider; }
+        if (dir.y > 0.7f)
+        {
+            // Going up: a store above is the ceiling (its area starts at its floor), even with no collider for that floor.
+            var mine = self != null && areaPlot.TryGetValue(self, out var m) ? m : null;
+            float above = StoreAbove(from, best, mine, out var store);
+            if (store != null) { best = above; hit = store; }
+        }
         return best;
     }
 
