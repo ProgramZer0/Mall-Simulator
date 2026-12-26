@@ -330,7 +330,8 @@ public class MallSetupWindow : EditorWindow
             "Negative: a gap. (Segment walls: to their middle, or right through for the segment's own areas, plus 5 cm so " +
             "the boxes either side overlap.)"), wallBuffer);
         ceilingBuffer = EditorGUILayout.FloatField(new GUIContent("Ceiling buffer",
-            "How far the box goes past the ceiling (meters), so ceiling lights and signs are inside."), ceilingBuffer);
+            "How far the boxes go past the ceiling (meters), so ceiling lights and signs are inside. Raised walls go " +
+            "this far past it too, so no gap shows."), ceilingBuffer);
         fillShape = EditorGUILayout.Toggle(new GUIContent("Fill L shapes",
             "After fitting, find any part of the room the box doesn't reach (an L, a side room) and add more boxes " +
             "until it's covered."), fillShape);
@@ -506,8 +507,11 @@ public class MallSetupWindow : EditorWindow
             ceiling = RayCeiling(b, b.max.y - 0.05f, b.max.y + 30f, own, plot, out _);
             if (ceiling == float.MaxValue) { ceiling = b.min.y + defaultHeight; from = "Height if no ceiling"; }
         }
-        Debug.Log($"[Mall Setup] '{wall.name}': ceiling at {ceiling:0.00} m ({from}), wall {b.min.y:0.00} to {b.max.y:0.00} m.", wall);
-        float height = b.size.y, want = ceiling - b.min.y;
+        // Into the ceiling by the Ceiling Buffer, like the store's areas, so no gap shows between wall and ceiling.
+        float top = ceiling + Mathf.Max(0f, ceilingBuffer);
+        Debug.Log($"[Mall Setup] '{wall.name}': ceiling at {ceiling:0.00} m ({from}), wall {b.min.y:0.00} to {b.max.y:0.00} m, " +
+                  $"raised to {top:0.00} m (Ceiling Buffer {ceilingBuffer:0.00} m past it).", wall);
+        float height = b.size.y, want = top - b.min.y;
         if (height <= 0.01f || want <= 0.05f) return "can't measure its height";
         if (Mathf.Abs(want - height) < 0.005f) return "";
 
