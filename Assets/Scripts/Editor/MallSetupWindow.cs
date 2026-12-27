@@ -1075,6 +1075,14 @@ public class MallSetupWindow : EditorWindow
         right.y = 0f; forward.y = 0f;
         if (right.sqrMagnitude < 0.01f || forward.sqrMagnitude < 0.01f) { why = "it's tipped over (it must stand upright)"; return false; }
         right.Normalize(); forward.Normalize();
+        Vector3 oldSize = Vector3.Scale(box.size, new Vector3(Mathf.Abs(t.lossyScale.x), Mathf.Abs(t.lossyScale.y), Mathf.Abs(t.lossyScale.z)));
+
+        // Start low in the box, not in its middle: a box once fitted too tall (through the floor above) has its middle
+        // up there, and fitting again from there fitted it into the floor above instead of the store.
+        if (oldSize.y > 2f) seed.y = Mathf.Min(seed.y, seed.y - oldSize.y * 0.5f + 1f);
+        // And at the store's own floor (its storefront walls stand on it), if the box is well away from it.
+        if (StoreFloorOf(box, out float storeFloor) && (seed.y < storeFloor + 0.1f || seed.y > storeFloor + 2.5f))
+            seed.y = storeFloor + 1f;
 
         // Floor and ceiling.
         float down = Cast(seed, Vector3.down, 20f, box, ignored);
@@ -1123,6 +1131,21 @@ public class MallSetupWindow : EditorWindow
                   $"forward {Stopper(walls[2], pf)}, back {Stopper(walls[3], nf)}.", box);
         pr = Edge(pr, walls[0], right); nr = Edge(nr, walls[1], -right);
         pf = Edge(pf, walls[2], forward); nf = Edge(nf, walls[3], -forward);
+        // Sanity: a store is never this short, and a box already fitted doesn't suddenly cover more than twice the floor
+        // (a side ran out through an opening, or the box was off in the corridor). Left as it was.
+        if (ceiling - floor < 1.5f)
+        {
+            why = $"it came out only {ceiling - floor:0.0} m tall (floor at {floor:0.00} m, ceiling at {ceiling:0.00} m): it's probably " +
+                  "between floors. Move it down into the store and Fit again";
+            return false;
+        }
+        float oldArea = oldSize.x * oldSize.z, newArea = (pr + nr + 2f * wallBuffer) * (pf + nf + 2f * wallBuffer);
+        if (oldSize.x > 1f && oldSize.z > 1f && newArea > oldArea * 2f)
+        {
+            why = $"it would grow from {oldArea:0} m² to {newArea:0} m² of floor (a side through an opening, or the box is " +
+                  "outside the store?), so it's left as it was. If that's right, scale the box down small and Fit again";
+            return false;
+        }
         ceiling += ceilingBuffer;
         Vector3 centerWorld = seed + right * (pr - nr) * 0.5f + forward * (pf - nf) * 0.5f;
         centerWorld.y = (floor + ceiling) * 0.5f;
@@ -1131,6 +1154,17 @@ public class MallSetupWindow : EditorWindow
         box.size = new Vector3((pr + nr) / Mathf.Max(1e-4f, Mathf.Abs(scale.x)), (ceiling - floor) / Mathf.Max(1e-4f, Mathf.Abs(scale.y)),
                                (pf + nf) / Mathf.Max(1e-4f, Mathf.Abs(scale.z)));
         return true;
+    }
+
+    // The floor of the store a box is an area of: the bottom of its storefront walls (they stand on it). False if
+    // the box isn't in a store's areas or the store has no storefront walls.
+    private static bool StoreFloorOf(BoxCollider box, out float storeFloor)
+    {
+        storeFloor = float.MaxValue;
+        if (!TryFindList(box, out var plot, out _) || plot == null) return false;
+        foreach (var w in Objects<CuttableWall>(new SerializedObject(plot).FindProperty("storefrontWalls")))
+            if (w != null && TryWallBounds(w.gameObject, out Bounds wb)) storeFloor = Mathf.Min(storeFloor, wb.min.y);
+        return storeFloor < float.MaxValue;
     }
 
     // For the log: what a side stopped at, and how far out (so a side that's short shows what's in the way).
