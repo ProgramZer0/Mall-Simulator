@@ -44,6 +44,7 @@ public static class StoreWallPanelMaker
         Undo.IncrementCurrentGroup();
         int group = Undo.GetCurrentGroup();
         int total = 0;
+        RefreshMeshColliders();
         Physics.SyncTransforms();
         foreach (var plot in plots) total += Make(plot);
         Undo.CollapseUndoOperations(group);
@@ -814,7 +815,28 @@ public static class StoreWallPanelMaker
         System.Array.Sort(hits, (x, y) => x.distance.CompareTo(y.distance));
         var sb = new System.Text.StringBuilder($"[WallPanels] {plot.name}: a ray that found no wall, from {from} going {dir} " +
                                                $"(it looks {distance:0.0} m; shown to {distance + 3f:0.0} m) passes ");
-        if (hits.Length == 0) sb.Append("nothing at all (no colliders there: are the walls' Mesh Colliders missing, or their meshes?)");
+        if (hits.Length == 0) sb.Append("nothing at all");
+        // Each Mesh Collider tested on its own (not through the physics scene): one that's hit this way but not above
+        // isn't in the physics scene; one with no mesh, or an empty one, can't be hit at all.
+        var ray = new Ray(from, dir);
+        foreach (var mc in Object.FindObjectsByType<MeshCollider>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (mc == null) continue;
+            Bounds near = mc.bounds; // (none for a collider with no mesh or turned off: its renderer's)
+            if (near.size == Vector3.zero && mc.TryGetComponent(out Renderer rend)) near = rend.bounds;
+            if (!near.IntersectRay(ray, out float enter) || enter > distance + 3f) continue;
+            if (System.Array.Exists(hits, h => h.collider == mc)) continue;
+            var mesh = mc.sharedMesh;
+            var filter = mc.GetComponent<MeshFilter>();
+            string state = !mc.gameObject.activeInHierarchy ? "its object is turned off"
+                         : !mc.enabled ? "it's disabled"
+                         : mesh == null ? $"its Mesh is None{(filter != null && filter.sharedMesh != null ? $" (the Mesh Filter has '{filter.sharedMesh.name}')" : "")}"
+                         : mesh.vertexCount == 0 ? $"its mesh '{mesh.name}' is empty"
+                         : $"mesh '{mesh.name}' ({mesh.vertexCount} verts, readable {mesh.isReadable})";
+            bool direct = mc.enabled && mc.gameObject.activeInHierarchy && mesh != null && mc.Raycast(ray, out RaycastHit dh, distance + 3f);
+            sb.Append($"\n  NOT HIT: Mesh Collider '{mc.name}' (layer '{LayerMask.LayerToName(mc.gameObject.layer)}'): {state}" +
+                      (direct ? $"; tested on its own it IS hit at {dh.distance:0.00} m, so the physics scene doesn't have it" : "; tested on its own: no hit either"));
+        }
         foreach (var h in hits)
         {
             var c = h.collider;
@@ -829,6 +851,36 @@ public static class StoreWallPanelMaker
                       $"{(behind ? " FROM BEHIND (its faces point away from the store)" : "")}: {why}");
         }
         Debug.LogWarning(sb.ToString(), plot);
+    }
+
+    // Mesh Colliders keep the shape they were built with: after the model's re-imported (the map .blend updated), one
+    // can be left with stale or no shape in the physics scene until its mesh is set again. Sets every scene Mesh
+    // Collider's mesh again (the same mesh: nothing in the scene changes), and fills in a missing one from its Mesh
+    // Filter. Used by the wall panel maker and Mall Setup before they cast rays.
+    public static void RefreshMeshColliders()
+    {
+        int refreshed = 0, filled = 0;
+        foreach (var mc in Object.FindObjectsByType<MeshCollider>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        {
+            if (mc == null || EditorUtility.IsPersistent(mc) || mc.GetComponentInParent<NetworkObject>() != null) continue;
+            var mesh = mc.sharedMesh;
+            if (mesh == null)
+            {
+                var filter = mc.GetComponent<MeshFilter>();
+                if (filter == null || filter.sharedMesh == null) continue;
+                Undo.RecordObject(mc, "Fill in Mesh Collider mesh");
+                mc.sharedMesh = filter.sharedMesh;
+                EditorUtility.SetDirty(mc);
+                Debug.Log($"[WallPanels] Mesh Collider on '{mc.name}' had no mesh: set to its Mesh Filter's '{filter.sharedMesh.name}'.", mc);
+                filled++;
+                continue;
+            }
+            mc.sharedMesh = null;
+            mc.sharedMesh = mesh;
+            refreshed++;
+        }
+        if (filled > 0) Debug.Log($"[WallPanels] Filled in {filled} Mesh Collider(s) with no mesh (save the scene).");
+        if (refreshed > 0) Debug.Log($"[WallPanels] Rebuilt {refreshed} Mesh Collider(s) in the physics scene.");
     }
 
     // Shelves, items and other networked things (not the store's own object: walls under the StorePlot are
