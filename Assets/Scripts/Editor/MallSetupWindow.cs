@@ -508,10 +508,10 @@ public class MallSetupWindow : EditorWindow
             if (ceiling == float.MaxValue) { ceiling = b.min.y + defaultHeight; from = "Height if no ceiling"; }
         }
         // Into the ceiling by the Ceiling Buffer, like the store's areas, so no gap shows between wall and ceiling.
-        float top = ceiling + Mathf.Max(0f, ceilingBuffer);
+        float wallTop = ceiling + Mathf.Max(0f, ceilingBuffer);
         Debug.Log($"[Mall Setup] '{wall.name}': ceiling at {ceiling:0.00} m ({from}), wall {b.min.y:0.00} to {b.max.y:0.00} m, " +
-                  $"raised to {top:0.00} m (Ceiling Buffer {ceilingBuffer:0.00} m past it).", wall);
-        float height = b.size.y, want = top - b.min.y;
+                  $"raised to {wallTop:0.00} m (Ceiling Buffer {ceilingBuffer:0.00} m past it).", wall);
+        float height = b.size.y, want = wallTop - b.min.y;
         if (height <= 0.01f || want <= 0.05f) return "can't measure its height";
         if (Mathf.Abs(want - height) < 0.005f) return "";
 
