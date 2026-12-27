@@ -44,6 +44,7 @@ public static class StoreWallPanelMaker
         Undo.IncrementCurrentGroup();
         int group = Undo.GetCurrentGroup();
         int total = 0;
+        Physics.SyncTransforms();
         foreach (var plot in plots) total += Make(plot);
         Undo.CollapseUndoOperations(group);
         Debug.Log($"[WallPanels] Made {total} panel(s) in {plots.Count} store(s).");
@@ -115,6 +116,7 @@ public static class StoreWallPanelMaker
 
         var misses = new Dictionary<string, int>(); // why rays found no wall (for the log)
         void Miss(string why) => misses[why] = misses.TryGetValue(why, out int n) ? n + 1 : 1;
+        Vector3? firstMissFrom = null, firstMissDir = null; // one ray that found nothing, to show what's along it
         var specs = new List<Spec>();
         var doors = new List<Spec>(); // headers to go over doors
         foreach (var (box, falseWalls) in boxes)
@@ -167,6 +169,7 @@ public static class StoreWallPanelMaker
                     if (!Cast(plot, p - outward * Inset, outward, Inset + Reach, areaColliders, storefront, out RaycastHit hit, out string why))
                     {
                         if (why == DoorWhy && !inner) doorSamples.Add(new Sample { side = s, t = t, dist = hit.distance - Inset, collider = hit.collider });
+                        if (firstMissFrom == null && !inner && why.StartsWith("nothing hit")) { firstMissFrom = p - outward * Inset; firstMissDir = outward; }
                         Miss(why);
                         continue;
                     }
@@ -355,8 +358,10 @@ public static class StoreWallPanelMaker
         string missText = misses.Count == 0 ? "" :
             " Rays that found no wall: " + string.Join(", ", misses.OrderByDescending(m => m.Value).Select(m => $"{m.Value} {m.Key}")) + ".";
         if (boxes.Count == 0) missText = " It has no floor boxes (Base Areas / segment Areas) to search from.";
-        string msg = $"[WallPanels] {plot.name}: {made.Count} panel(s) made ({headers} over doors), {keep.Count} kept.{missText}";
+        string msg = $"[WallPanels] {plot.name}: {made.Count} panel(s) made ({headers} over doors), {keep.Count} kept.{missText}" +
+                     $" (Floor at {floorY:0.00} m from its floor boxes; rays at {floorY + ChestHeight:0.00} m.)";
         if (made.Count + keep.Count == 0) Debug.LogWarning(msg, plot); else Debug.Log(msg, plot);
+        if (firstMissFrom is Vector3 mf && firstMissDir is Vector3 md) LogAlongRay(plot, mf, md, Inset + Reach, areaColliders);
         return made.Count;
     }
 
@@ -772,7 +777,14 @@ public static class StoreWallPanelMaker
     {
         wall = default;
         why = "nothing hit within reach (an opening, or the wall's further than 1.2 m out from the floor box)";
-        foreach (var hit in Physics.RaycastAll(from, dir, distance, ~0, QueryTriggerInteraction.Ignore).OrderBy(x => x.distance))
+        // Faces hit from behind count too (a wall whose faces point the wrong way, a mirrored scale in Blender): its
+        // hit is turned to face into the store.
+        bool backfaces = Physics.queriesHitBackfaces;
+        Physics.queriesHitBackfaces = true;
+        RaycastHit[] found;
+        try { found = Physics.RaycastAll(from, dir, distance, ~0, QueryTriggerInteraction.Ignore); }
+        finally { Physics.queriesHitBackfaces = backfaces; }
+        foreach (var hit in found.OrderBy(x => x.distance))
         {
             var col = hit.collider;
             if (areas.Contains(col)) continue;
@@ -782,11 +794,41 @@ public static class StoreWallPanelMaker
             if (col.GetComponentInParent<DoorMotion>() != null) { why = DoorWhy; wall = hit; return false; }
             if (col.GetComponentInParent<BuiltWallPiece>() != null) { why = "a built wall"; return false; }
             if (IsThingInStore(col, plot)) continue; // shelves and things in front of the wall: look past them
-            if (Vector3.Dot(hit.normal, dir) > -0.7f) { why = "a surface not facing into the store"; continue; }
-            wall = hit;
+            var faced = hit;
+            if (Vector3.Dot(hit.normal, dir) > 0.7f) faced.normal = -hit.normal; // hit from behind: its face points out
+            if (Vector3.Dot(faced.normal, dir) > -0.7f) { why = "a surface not facing into the store"; continue; }
+            wall = faced;
             return true;
         }
         return false;
+    }
+
+    // One ray that found no wall: everything along it (any layer, triggers too) and why each didn't count.
+    private static void LogAlongRay(StorePlot plot, Vector3 from, Vector3 dir, float distance, HashSet<Collider> areas)
+    {
+        bool backfaces = Physics.queriesHitBackfaces;
+        Physics.queriesHitBackfaces = true;
+        RaycastHit[] hits;
+        try { hits = Physics.RaycastAll(from, dir, distance + 3f, ~0, QueryTriggerInteraction.Collide); }
+        finally { Physics.queriesHitBackfaces = backfaces; }
+        System.Array.Sort(hits, (x, y) => x.distance.CompareTo(y.distance));
+        var sb = new System.Text.StringBuilder($"[WallPanels] {plot.name}: a ray that found no wall, from {from} going {dir} " +
+                                               $"(it looks {distance:0.0} m; shown to {distance + 3f:0.0} m) passes ");
+        if (hits.Length == 0) sb.Append("nothing at all (no colliders there: are the walls' Mesh Colliders missing, or their meshes?)");
+        foreach (var h in hits)
+        {
+            var c = h.collider;
+            string why = h.distance > distance ? "past where it looks (the wall's too far out from the floor box)"
+                       : c.isTrigger ? "a trigger" : areas.Contains(c) ? "a store's area box"
+                       : c.GetComponentInParent<StoreWallPanel>() != null ? "a wall panel"
+                       : IsThingInStore(c, plot) ? "something in the store (looked past)"
+                       : Mathf.Abs(Vector3.Dot(h.normal, dir)) < 0.7f ? "a surface not facing into the store"
+                       : "should count";
+            bool behind = Vector3.Dot(h.normal, dir) > 0f;
+            sb.Append($"\n  {h.distance:0.00} m: '{c.name}' ({c.GetType().Name}, layer '{LayerMask.LayerToName(c.gameObject.layer)}')" +
+                      $"{(behind ? " FROM BEHIND (its faces point away from the store)" : "")}: {why}");
+        }
+        Debug.LogWarning(sb.ToString(), plot);
     }
 
     // Shelves, items and other networked things (not the store's own object: walls under the StorePlot are
