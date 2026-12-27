@@ -833,7 +833,8 @@ public static class StoreWallPanelMaker
                          : mesh == null ? $"its Mesh is None{(filter != null && filter.sharedMesh != null ? $" (the Mesh Filter has '{filter.sharedMesh.name}')" : "")}"
                          : mesh.vertexCount == 0 ? $"its mesh '{mesh.name}' is empty"
                          : $"mesh '{mesh.name}' ({mesh.vertexCount} verts, readable {mesh.isReadable})";
-            bool direct = mc.enabled && mc.gameObject.activeInHierarchy && mesh != null && mc.Raycast(ray, out RaycastHit dh, distance + 3f);
+            RaycastHit dh = default;
+            bool direct = mc.enabled && mc.gameObject.activeInHierarchy && mesh != null && mc.Raycast(ray, out dh, distance + 3f);
             sb.Append($"\n  NOT HIT: Mesh Collider '{mc.name}' (layer '{LayerMask.LayerToName(mc.gameObject.layer)}'): {state}" +
                       (direct ? $"; tested on its own it IS hit at {dh.distance:0.00} m, so the physics scene doesn't have it" : "; tested on its own: no hit either"));
         }
