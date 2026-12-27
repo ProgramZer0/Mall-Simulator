@@ -398,6 +398,7 @@ public class MallSetupWindow : EditorWindow
 
     private void RaiseWalls(List<StorePlot> plots)
     {
+        StoreWallPanelMaker.RefreshMeshColliders();
         Physics.SyncTransforms();
         var ignored = Ignored();
         var walls = new List<(GameObject wall, StorePlot plot)>();
@@ -698,6 +699,7 @@ public class MallSetupWindow : EditorWindow
     {
         // Filling again: the boxes an earlier fill added go first (the room's filled afresh), so they don't pile up.
         int removed = fillShape ? RemoveAutoBoxes(boxes) : 0;
+        StoreWallPanelMaker.RefreshMeshColliders();
         Physics.SyncTransforms();
         var ignored = Ignored();
         segmentWalls = SegmentWalls();
