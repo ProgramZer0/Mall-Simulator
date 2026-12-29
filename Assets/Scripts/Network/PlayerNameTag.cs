@@ -19,6 +19,7 @@ public class PlayerNameTag : NetworkBehaviour
         new(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
     private TextMeshPro label;
+    private static readonly System.Collections.Generic.Dictionary<ulong, PlayerNameTag> byOwner = new();
 
     /// <summary>This player's name (every machine).</summary>
     public string PlayerName => playerName.Value.ToString();
@@ -26,12 +27,8 @@ public class PlayerNameTag : NetworkBehaviour
     /// <summary>A player's name by client id, on any machine ("Player 2" if unknown).</summary>
     public static string NameOf(ulong clientId)
     {
-        var nm = NetworkManager.Singleton;
-        if (nm != null && nm.SpawnManager != null)
-        {
-            var po = nm.SpawnManager.GetPlayerNetworkObject(clientId);
-            if (po != null && po.TryGetComponent<PlayerNameTag>(out var t) && t.PlayerName.Length > 0) return t.PlayerName;
-        }
+        // (Kept by owner as tags spawn: GetPlayerNetworkObject only works on the host.)
+        if (byOwner.TryGetValue(clientId, out var t) && t != null && t.PlayerName.Length > 0) return t.PlayerName;
         return $"Player {clientId + 1}";
     }
 
@@ -44,6 +41,7 @@ public class PlayerNameTag : NetworkBehaviour
             playerName.Value = new FixedString64Bytes(n.Length > 30 ? n.Substring(0, 30) : n);
         }
         playerName.OnValueChanged += OnNameChanged;
+        byOwner[OwnerClientId] = this;
         if (IsOwner) Local = this;
         if (!IsOwner) Build();
     }
@@ -70,6 +68,7 @@ public class PlayerNameTag : NetworkBehaviour
     public override void OnNetworkDespawn()
     {
         if (Local == this) Local = null;
+        if (byOwner.TryGetValue(OwnerClientId, out var mine) && mine == this) byOwner.Remove(OwnerClientId);
         playerName.OnValueChanged -= OnNameChanged;
         if (label != null) Destroy(label.gameObject);
     }
