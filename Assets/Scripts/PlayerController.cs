@@ -226,6 +226,7 @@ public class PlayerController3D : NetworkBehaviour
     /// </summary>
     private IEnumerator MoveToOwnStoreWhenAssigned()
     {
+        while (!MallManager.PlayReady) yield return null; // (the host sends everyone to their store as play starts)
         float giveUpAt = Time.time + storeWaitTimeout;
         while (Time.time < giveUpAt)
         {
@@ -310,6 +311,10 @@ public class PlayerController3D : NetworkBehaviour
 
         // Store edit mode takes over the mouse and keyboard with its own camera.
         if (storeEdit != null && storeEdit.IsEditing) return;
+
+        // The mall's still loading (behind the loading screen): no looking or walking yet (gravity still applies).
+        LoadingScreen.Show(!MallManager.PlayReady);
+        if (!MallManager.PlayReady) { HandleMove(allowInput: false); return; }
 
         // A menu is open: free the cursor and stop looking/walking (gravity still applies).
         bool menuOpen = UIState.IsMenuOpen;
