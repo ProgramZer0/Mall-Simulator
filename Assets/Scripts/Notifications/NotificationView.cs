@@ -35,4 +35,16 @@ public class NotificationView : MonoBehaviour
         if (alarmMark != null) alarmMark.SetActive(note.alarm);
         if (unreadMark != null) unreadMark.SetActive(!note.read);
     }
+
+    /// <summary>Texts in the phone's text color (the time a little dimmer), outlined over a wallpaper.</summary>
+    public void Tint(Color text)
+    {
+        var dim = new Color(text.r, text.g, text.b, text.a * 0.7f);
+        foreach (var t in new[] { titleText, bodyText, timeText })
+        {
+            if (t == null) continue;
+            t.color = t == timeText ? dim : text;
+            PhoneTheme.ApplyOutline(t);
+        }
+    }
 }

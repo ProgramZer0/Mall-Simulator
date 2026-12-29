@@ -86,6 +86,7 @@ public class NotificationsApp : MonoBehaviour, IPhoneApp
             var note = all[all.Count - 1 - i]; // newest first
             bool full = expanded.Contains(note);
             rows[i].Show(note, full);
+            rows[i].Tint(PhoneScreen.TextColorNow); // (readable on the phone's background, any theme)
 
             // Opened: tall enough for the body text too.
             float height = rowHeight;
