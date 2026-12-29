@@ -422,6 +422,17 @@ public class MallManager : NetworkBehaviour
         return plot != null && plot.HasOwner && plot.OwnerTeamId == heldFromTeam;
     }
 
+    /// <summary>
+    /// Set down on a checkout counter (its belt or top): never. The counter's belt only holds customers'
+    /// things, and something put there got stuck (no collider, no prompt).
+    /// </summary>
+    public static bool IsOnCheckoutCounter(Vector3 targetPosition)
+    {
+        var hits = Physics.RaycastAll(targetPosition + Vector3.up * 0.3f, Vector3.down, 0.6f, ~0, QueryTriggerInteraction.Ignore);
+        foreach (var h in hits) if (h.collider.GetComponentInParent<CheckoutCounter>() != null) return true;
+        return false;
+    }
+
     /// <summary>In a delivery truck's cargo space: things only come out of a truck, never go back in.</summary>
     public static bool IsInTruck(Vector3 targetPosition)
     {

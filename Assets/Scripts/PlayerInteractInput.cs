@@ -1679,6 +1679,7 @@ public class PlayerInteractInput : NetworkBehaviour
         if (!dropOff && !MallManager.CanPickupOrPlace(OwnerClientId, transform.position, at)) return "store rules (not your store)";
         if (!dropOff && MallManager.IsOthersShipmentArea(OwnerClientId, at)) return "another store's shipment area";
         if (MallManager.IsInTruck(at)) return "in a delivery truck (things only come out)";
+        if (!placingOnCart && MallManager.IsOnCheckoutCounter(at)) return "on a checkout counter";
         if (!placingOnWall && !placingOnCart && ItemCatalog.Instance != null && ItemCatalog.Instance.TryGet(inventory.HeldItemId.Value, out var noStack) &&
             PlacementCheck.StacksOnSame(noStack, at, ghost.transform.rotation)) return "No Stacking: not on top of another one";
         if (MallManager.IsNoPlaceZone(OwnerClientId, at)) return "no-place zone (docks: only your store's dock storage or a cart)";
@@ -1714,6 +1715,7 @@ public class PlayerInteractInput : NetworkBehaviour
             return false;
         if (StickingOutOfStorage(ghost)) return false; // all of it in your dock storage, not just where it's aimed
         if (MallManager.IsInTruck(ghost.transform.position)) return false; // trucks: things only come out
+        if (!placingOnCart && MallManager.IsOnCheckoutCounter(ghost.transform.position)) return false; // not on the counter
 
         // Packed into its box on your cart, or a wall piece in its box.
         if ((placingOnCart || placingBoxed) && cartBoxPrefab != null)

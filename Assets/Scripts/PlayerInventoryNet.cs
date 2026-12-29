@@ -552,6 +552,7 @@ public class PlayerInventoryNet : NetworkBehaviour
                 backInBox || PlacementCheck.StaysBoxed(def) ? PlacementCheck.CartBoxOf(def)?.gameObject : null, position, rotation))
         { ItemDebug.Log("Place refused: hanging out of your dock storage."); return; }
         if (MallManager.IsInTruck(position)) { ItemDebug.Log("Place refused: in a delivery truck (things only come out)."); return; }
+        if (!onCart && MallManager.IsOnCheckoutCounter(position)) { ItemDebug.Log("Place refused: on a checkout counter."); return; }
         if (!onWall && !onCart && PlacementCheck.StacksOnSame(def, position, rotation)) { ItemDebug.Log("Place refused: No Stacking (on top of another one)."); return; }
         // A store being cleared for edit mode: nothing goes down in it until everyone's out.
         if (MallManager.Instance != null && MallManager.Instance.IsClearingAt(position)) { ItemDebug.Log("Place refused: the store is being cleared for edit mode."); return; }
