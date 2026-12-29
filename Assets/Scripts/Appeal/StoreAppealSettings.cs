@@ -59,6 +59,11 @@ public class StoreAppealSettings : MonoBehaviour
     [Min(1f)] public float halfPriceScoreAtSensitivity0 = 1.5f;
     [Tooltip("Price score at half price (or less) with Price Sensitivity 2. Sensitivity 1 gets the middle.")]
     [Min(1f)] public float halfPriceScoreAtSensitivity2 = 2f;
+    [Tooltip("Nobody buys at more than this many times the market price, however little price bothers them " +
+             "(the least price-sensitive customer's limit). More sensitive customers stop sooner (Limit At Sensitivity 2).")]
+    [Min(1f)] public float maxPriceOverMarket = 3f;
+    [Tooltip("The limit for the most price-sensitive customers (sensitivity 2 and up).")]
+    [Min(1f)] public float maxPriceOverMarketAtSensitivity2 = 1.5f;
 
     [Header("Rarity")]
     [Tooltip("How much each rarity is worth to a customer, by their Exotic Love (in between is in between). " +
@@ -226,7 +231,13 @@ public class StoreAppealSettings : MonoBehaviour
     /// </summary>
     public float PriceScore(float priceOverMarket, float sensitivity)
     {
-        if (priceOverMarket >= 1f) return Mathf.Max(0f, 1f - sensitivity * (priceOverMarket - 1f));
+        if (priceOverMarket >= 1f)
+        {
+            float limit = Mathf.Lerp(maxPriceOverMarket, Mathf.Min(maxPriceOverMarket, maxPriceOverMarketAtSensitivity2),
+                                     Mathf.Clamp01(sensitivity / 2f));
+            if (priceOverMarket >= limit) return 0f; // a rip-off: not at any price
+            return Mathf.Max(0f, 1f - sensitivity * (priceOverMarket - 1f));
+        }
         float halfScore = Mathf.Lerp(halfPriceScoreAtSensitivity0, halfPriceScoreAtSensitivity2, Mathf.Clamp01(sensitivity / 2f));
         float discount = Mathf.Clamp01((1f - priceOverMarket) / 0.5f); // 0 at market, 1 at half price or less
         return 1f + (halfScore - 1f) * discount;
