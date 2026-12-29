@@ -157,7 +157,13 @@ public class MainMenu : MonoBehaviour
         if (status != null) statusColor = status.color;
         Wire(hostButton, () => ShowPage(Page.Host));
         Wire(joinButton, () => ShowPage(Page.Join));
-        Wire(copyCodeButton, () => { if (Conn != null && !string.IsNullOrEmpty(Conn.JoinCode)) GUIUtility.systemCopyBuffer = Conn.JoinCode; });
+        Wire(copyCodeButton, () =>
+        {
+            string code = ShareCode();
+            if (string.IsNullOrEmpty(code)) return;
+            GUIUtility.systemCopyBuffer = code;
+            SetStatus("Code copied.", false);
+        });
         Wire(closeLobbyButton, () => { Close(); Conn?.Leave(); });
         Wire(leaveLobbyButton, () => { Close(); Conn?.Leave(); });
         Wire(quitButton, Quit);
@@ -229,11 +235,14 @@ public class MainMenu : MonoBehaviour
                 SetActive(aloneGroup, mode == MallConnection.Mode.Solo);
                 SetActive(hostingGroup, mode == MallConnection.Mode.Hosting);
                 SetActive(inFriendsLobbyGroup, mode == MallConnection.Mode.Client);
-                if (mode == MallConnection.Mode.Hosting)
+                // The code (or address) and player count: hosting, and in a friend's lobby (to pass the code on).
+                if (mode == MallConnection.Mode.Hosting || mode == MallConnection.Mode.Client)
                 {
-                    SetText(joinInfoText, !string.IsNullOrEmpty(Conn.JoinCode) ? $"Join code: <b>{Conn.JoinCode}</b>"
-                        : $"Join at: <b>{MallConnection.LocalAddresses()} : {Conn.Port}</b>");
-                    if (copyCodeButton != null) copyCodeButton.gameObject.SetActive(!string.IsNullOrEmpty(Conn.JoinCode));
+                    string code = ShareCode();
+                    SetText(joinInfoText, !string.IsNullOrEmpty(code) ? $"Join code: <b>{code}</b>"
+                        : mode == MallConnection.Mode.Hosting ? $"Join at: <b>{MallConnection.LocalAddresses()} : {Conn.Port}</b>"
+                        : $"Joined at: <b>{Conn.JoinedAddress}</b>");
+                    if (copyCodeButton != null) copyCodeButton.gameObject.SetActive(!string.IsNullOrEmpty(code));
                     RefreshPlayers();
                 }
                 if (quitButton != null) quitButton.gameObject.SetActive(computer == null);
@@ -271,7 +280,19 @@ public class MainMenu : MonoBehaviour
     private void RefreshPlayers()
     {
         var nm = Unity.Netcode.NetworkManager.Singleton;
-        if (Conn != null && nm != null && nm.IsServer) SetText(playersText, $"Players: {nm.ConnectedClientsIds.Count} / {Conn.MaxPlayers}");
+        if (Conn == null || nm == null || !nm.IsListening) return;
+        if (nm.IsServer) { SetText(playersText, $"Players: {nm.ConnectedClientsIds.Count} / {Conn.MaxPlayers}"); return; }
+        int players = 0; // (a joining player can't see the client list: count the players here)
+        if (nm.SpawnManager != null) foreach (var o in nm.SpawnManager.SpawnedObjectsList) if (o.IsPlayerObject) players++;
+        SetText(playersText, $"Players: {players}");
+    }
+
+    // The join code to show and copy: the host's, or the one a joining player came in with.
+    private string ShareCode()
+    {
+        if (Conn == null) return null;
+        return Conn.CurrentMode == MallConnection.Mode.Hosting ? Conn.JoinCode
+             : Conn.CurrentMode == MallConnection.Mode.Client ? Conn.JoinedCode : null;
     }
 
     // A page (yours or the built one's).
@@ -304,7 +325,8 @@ public class MainMenu : MonoBehaviour
             }
         }
         if (!IsOpen) return;
-        if (Own && hostingGroup != null && hostingGroup.activeInHierarchy && Time.unscaledTime >= nextPlayersRefresh)
+        if (Own && Time.unscaledTime >= nextPlayersRefresh &&
+            ((hostingGroup != null && hostingGroup.activeInHierarchy) || (inFriendsLobbyGroup != null && inFriendsLobbyGroup.activeInHierarchy)))
         {
             nextPlayersRefresh = Time.unscaledTime + 0.5f;
             RefreshPlayers();
@@ -660,9 +682,16 @@ public class MainMenu : MonoBehaviour
 #endif
     }
 
+    private bool warnedNoStatus;
+
     private void SetStatus(string text, bool error)
     {
-        if (status == null) return;
+        if (status == null)
+        {
+            if (error || !warnedNoStatus) Debug.LogWarning($"[MainMenu] \"{text}\" isn't shown: set Status Text on the MainMenu (a TMP text outside the pages).", this);
+            warnedNoStatus = true;
+            return;
+        }
         status.text = text;
         status.color = error ? new Color(1f, 0.55f, 0.5f) : Own ? statusColor : textColor;
     }
