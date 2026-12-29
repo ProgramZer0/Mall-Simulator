@@ -814,15 +814,29 @@ public class CheckoutCounter : NetworkBehaviour
     {
         if (total <= 0) return 0;
         if (UnityEngine.Random.value < 0.1f) return total;
+        // Like a person paying: rounded up to the next 1, 5, 10, 20, 50 or 100, or one bill that covers it. Never
+        // with a bill they didn't need (a $5 and a $50 for $40: the $50 alone does it), unless it's just one bill.
         var options = new List<int>();
-        foreach (int bill in new[] { 500, 1000, 2000, 5000, 10000 })
+        foreach (int step in new[] { 100, 500, 1000, 2000, 5000, 10000 })
         {
-            int amount = (total + bill - 1) / bill * bill;
-            if (amount == total) amount += bill;
-            if (!options.Contains(amount)) options.Add(amount);
+            int amount = (total + step - 1) / step * step;
+            if (amount == total) continue; // (exact is the 10% above)
+            if (!options.Contains(amount) && NoSpareBill(amount, total)) options.Add(amount);
             if (options.Count == 3) break;
         }
+        foreach (int bill in new[] { 500, 1000, 2000, 5000, 10000 })
+            if (bill > total) { if (!options.Contains(bill)) options.Add(bill); break; } // one bill that covers it
+        if (options.Count == 0) return total;
         return options[UnityEngine.Random.Range(0, options.Count)];
+    }
+
+    // Every bill and coin in it is needed: taking any one out leaves less than the total.
+    private static bool NoSpareBill(int amount, int total)
+    {
+        var parts = Breakdown(amount);
+        if (parts.Count <= 1) return true;
+        foreach (int part in parts) if (amount - part >= total) return false;
+        return true;
     }
 
     // The player who clicked last (for their animation), and a counter sound for everyone.
