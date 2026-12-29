@@ -121,6 +121,8 @@ public class DoorNet : NetworkBehaviour
 
     private bool openedForCustomer; // a public manual door a customer opened (they close it behind them)
     private bool StoreIsOwned => ownerStore != null && ownerStore.HasOwner;
+    /// <summary>The store this door belongs to (null: a mall door).</summary>
+    public StorePlot OwnerStore => ownerStore;
 
     private void Awake() => motion = GetComponent<DoorMotion>();
 
