@@ -35,6 +35,33 @@ public class PlayerController3D : NetworkBehaviour
     [SerializeField] private Transform[] lowerWhenCrouching;
 
     // Synced so other players see you crouch (and bump into a shorter you).
+    // In the mall and at their spot (the host sets it): until then hidden from everyone else, and behind the
+    // loading screen, unable to move, on their own screen.
+    private readonly NetworkVariable<bool> arrived =
+        new(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+    /// <summary>The host has put this player at their spot in the mall (or there's no mall: the lobby).</summary>
+    public bool HasArrived => arrived.Value || MallManager.Instance == null;
+    /// <summary>Host: this player's in, at their spot.</summary>
+    public void ServerSetArrived() { if (IsServer) arrived.Value = true; }
+
+    /// <summary>Where the player's feet are (what Teleport takes).</summary>
+    public Vector3 FeetPosition => controller != null
+        ? transform.position + transform.rotation * controller.center - Vector3.up * (controller.height * 0.5f * transform.lossyScale.y)
+        : transform.position;
+
+    /// <summary>Room to stand here: floor under it, and nothing in the way of a standing player.</summary>
+    public bool CanStandAt(Vector3 feet)
+    {
+        float radius = controller != null ? controller.radius * 0.9f : 0.3f;
+        float height = controller != null ? controller.height : 1.8f;
+        if (!Physics.Raycast(feet + Vector3.up * 0.5f, Vector3.down, 1.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            return false; // nothing to stand on
+        var hits = Physics.OverlapCapsule(feet + Vector3.up * (radius + 0.1f), feet + Vector3.up * (height - radius), radius,
+                                          Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        foreach (var h in hits) if (!h.transform.IsChildOf(transform)) return false;
+        return true;
+    }
+
     private readonly NetworkVariable<bool> crouching =
         new(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
     /// <summary>Crouched right now (synced: true on every machine).</summary>
@@ -192,6 +219,9 @@ public class PlayerController3D : NetworkBehaviour
     {
         base.OnNetworkSpawn();
 
+        arrived.OnValueChanged += OnArrivedChanged;
+        if (!HasArrived) StartCoroutine(HideUntilArrived());
+
         if (!IsOwner)
         {
             // This component switches itself off for other players, so their crouch is applied from
@@ -226,7 +256,8 @@ public class PlayerController3D : NetworkBehaviour
     /// </summary>
     private IEnumerator MoveToOwnStoreWhenAssigned()
     {
-        while (!MallManager.PlayReady) yield return null; // (the host sends everyone to their store as play starts)
+        // In the mall the host puts each player at their spot (last saved spot, or their store) as they arrive.
+        if (MallManager.Instance != null) yield break;
         float giveUpAt = Time.time + storeWaitTimeout;
         while (Time.time < giveUpAt)
         {
@@ -293,6 +324,8 @@ public class PlayerController3D : NetworkBehaviour
     // This machine's own player. Starting the mall swaps it for a fresh one, and the old one can go
     // after the new one has locked the cursor: only the one still ours frees it.
     private static PlayerController3D localOwner;
+    /// <summary>Your own player (null until it spawns).</summary>
+    public static PlayerController3D Local => localOwner;
 
     public override void OnDestroy()
     {
@@ -313,8 +346,9 @@ public class PlayerController3D : NetworkBehaviour
         if (storeEdit != null && storeEdit.IsEditing) return;
 
         // The mall's still loading (behind the loading screen): no looking or walking yet (gravity still applies).
-        LoadingScreen.Show(!MallManager.PlayReady);
-        if (!MallManager.PlayReady) { HandleMove(allowInput: false); return; }
+        bool loading = !MallManager.PlayReady || !HasArrived;
+        LoadingScreen.Show(loading);
+        if (loading) { HandleMove(allowInput: false); return; }
 
         // A menu is open: free the cursor and stop looking/walking (gravity still applies).
         bool menuOpen = UIState.IsMenuOpen;
@@ -449,8 +483,31 @@ public class PlayerController3D : NetworkBehaviour
         ApplyCrouch();
     }
 
+    // Others don't see a player who's still arriving (hidden every half second: things they're given meanwhile too).
+    private System.Collections.IEnumerator HideUntilArrived()
+    {
+        if (IsOwner) yield break; // (the loading screen covers your own)
+        while (!HasArrived)
+        {
+            SetSeen(false);
+            yield return new WaitForSecondsRealtime(0.5f);
+        }
+        SetSeen(true);
+    }
+
+    private void OnArrivedChanged(bool was, bool now)
+    {
+        if (now && !IsOwner) SetSeen(true);
+    }
+
+    private void SetSeen(bool seen)
+    {
+        foreach (var r in GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = !seen;
+    }
+
     public override void OnNetworkDespawn()
     {
+        arrived.OnValueChanged -= OnArrivedChanged;
         crouching.OnValueChanged -= OnRemoteCrouchChanged;
         base.OnNetworkDespawn();
     }
