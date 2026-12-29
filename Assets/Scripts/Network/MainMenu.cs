@@ -55,6 +55,7 @@ public class MainMenu : MonoBehaviour
     [SerializeField] private GameObject screen;
     [Tooltip("Messages: why you came back to the menu, errors, \"Connecting...\".")]
     [SerializeField] private TMP_Text statusText;
+    [Tooltip("Name Page: always shown, beside whichever page is open (never hidden).")]
     [SerializeField] private GameObject mainPage, namePage, hostPage, joinPage;
 
     [Header("Main page")]
@@ -160,7 +161,7 @@ public class MainMenu : MonoBehaviour
         Wire(closeLobbyButton, () => { Close(); Conn?.Leave(); });
         Wire(leaveLobbyButton, () => { Close(); Conn?.Leave(); });
         Wire(quitButton, Quit);
-        Wire(saveNameButton, () => { if (SaveName()) Close(); });
+        Wire(saveNameButton, () => { if (SaveName() && namePage == null) Close(); }); // (the Name page stays: Save just saves)
         Wire(onlineButton, () => { online = true; ShowPage(Page.Host); });
         Wire(directButton, () => { online = false; ShowPage(Page.Host); });
         Wire(openLobbyButton, StartHost);
@@ -208,7 +209,8 @@ public class MainMenu : MonoBehaviour
             else if (!Solo) page = Page.Main;
         }
         SetActive(mainPage, page == Page.Main);
-        SetActive(namePage, page == Page.Name);
+        SetActive(namePage, true); // (always shown)
+        if (namePageField != null && !namePageField.isFocused) namePageField.SetTextWithoutNotify(MallConnection.PlayerName);
         SetActive(hostPage, page == Page.Host);
         SetActive(joinPage, page == Page.Join);
         if (status != null && !busy) status.text = "";
@@ -221,7 +223,7 @@ public class MainMenu : MonoBehaviour
         switch (page)
         {
             case Page.Main:
-                nameField = mainNameField;
+                nameField = mainNameField != null ? mainNameField : namePageField;
                 if (nameField != null) nameField.SetTextWithoutNotify(MallConnection.PlayerName);
                 var mode = Conn != null ? Conn.CurrentMode : MallConnection.Mode.Off;
                 SetActive(aloneGroup, mode == MallConnection.Mode.Solo);
