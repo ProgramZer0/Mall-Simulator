@@ -116,6 +116,7 @@ public class PriceScanner : NetworkBehaviour
     }
 
     private float shift; // 0 resting .. 1 shifted for reading while typing
+    private Vector3 restLocal; // where Attach put it in the hand (its parent's space)
 
     // Slide the scanner toward the middle while typing, and back after.
     private void LateUpdate()
@@ -125,7 +126,13 @@ public class PriceScanner : NetworkBehaviour
         if (Mathf.Approximately(shift, target)) return;
         shift = Mathf.MoveTowards(shift, target, typingShiftSpeed * Time.deltaTime);
         float eased = shift * shift * (3f - 2f * shift);
-        handVisual.transform.localPosition = handOffset + typingShift * eased;
+        // The typing shift is meters along your view (right, up, forward), turned into the hand's own space and
+        // size (it can be on a turned or scaled hand bone), from where it rests in the hand.
+        var parent = handVisual.transform.parent;
+        Transform view = cam != null ? cam.transform : transform;
+        Vector3 shiftBy = view.right * typingShift.x + view.up * typingShift.y + view.forward * typingShift.z;
+        handVisual.transform.localPosition = parent != null
+            ? restLocal + parent.InverseTransformVector(shiftBy * eased) : handOffset + typingShift * eased;
     }
 
     private void Update()
@@ -164,6 +171,8 @@ public class PriceScanner : NetworkBehaviour
         {
             handVisual = Instantiate(handVisualPrefab);
             Attach.To(handVisual.transform, holdAt, handOffset, Quaternion.Euler(handRotation)); // its own size
+            restLocal = handVisual.transform.localPosition;
+            shift = 0f;
             shift = 0f;
             if (IsOwner) HeldItemBlocker.Add(handVisual, transform, inventory.HeldItemBlockedBy);
             display = FindDisplay(handVisual);
