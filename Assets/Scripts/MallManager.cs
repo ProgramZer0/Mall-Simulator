@@ -504,14 +504,18 @@ public class MallManager : NetworkBehaviour
 
     /// <summary>
     /// Dropping off another team's delivery: holding something from a box that team ordered and setting
-    /// it down in one of that team's stores. Allowed even though it's not your store (it earns a help
-    /// point and tells them).
+    /// it down in one of that team's stores, or on one of their stores' shipment areas (their dock storage).
+    /// Allowed even though it's not your store (it earns a help point and tells them). Only their own
+    /// delivery: anything else still can't go in another team's store.
     /// </summary>
     public static bool IsDeliveringTo(ulong clientId, ulong heldFromTeam, Vector3 playerPosition, Vector3 targetPosition)
     {
         if (Instance == null || heldFromTeam == ulong.MaxValue || heldFromTeam == GetTeamOf(clientId)) return false;
         var plot = Instance.GetPlotAt(targetPosition);
-        return plot != null && plot.HasOwner && plot.OwnerTeamId == heldFromTeam;
+        if (plot != null) return plot.HasOwner && plot.OwnerTeamId == heldFromTeam;
+        foreach (var p in Instance.plots.Values)
+            if (p != null && p.HasOwner && p.OwnerTeamId == heldFromTeam && p.IsOnShipmentArea(targetPosition)) return true;
+        return false;
     }
 
     /// <summary>In a delivery truck's cargo space: things only come out of a truck, never go back in.</summary>
@@ -526,9 +530,10 @@ public class MallManager : NetworkBehaviour
     /// Nobody may set things down here: the loading docks (deliveries are only picked up there), except onto a
     /// cart standing at the dock, or in the player's own store's dock storage (StorePlot → Dock Storage).
     /// </summary>
-    public static bool IsNoPlaceZone(ulong clientId, Vector3 targetPosition) =>
+    public static bool IsNoPlaceZone(ulong clientId, Vector3 targetPosition, ulong heldFromTeam = ulong.MaxValue) =>
         LoadingDockZone.GetDockAt(targetPosition) != null && CartNet.FindCartAt(targetPosition) == null &&
-        !IsOwnShipmentArea(clientId, targetPosition);
+        !IsOwnShipmentArea(clientId, targetPosition) &&
+        !IsDeliveringTo(clientId, heldFromTeam, targetPosition, targetPosition); // (their delivery into their dock storage)
 
     /// <summary>
     /// Where deliveries go: a loading dock or any store's shipment area. Something picked up out of a

@@ -1690,7 +1690,7 @@ public class PlayerInteractInput : NetworkBehaviour
         if (MallManager.IsInTruck(at)) return "in a delivery truck (things only come out)";
         if (!placingOnWall && !placingOnCart && ItemCatalog.Instance != null && ItemCatalog.Instance.TryGet(inventory.HeldItemId.Value, out var noStack) &&
             PlacementCheck.StacksOnSame(noStack, at, ghost.transform.rotation)) return "No Stacking: not on top of another one";
-        if (MallManager.IsNoPlaceZone(OwnerClientId, at)) return "no-place zone (docks: only your store's dock storage or a cart)";
+        if (MallManager.IsNoPlaceZone(OwnerClientId, at, inventory.HeldFromTeam.Value)) return "no-place zone (docks: only your store's dock storage or a cart)";
         if (StickingOutOfStorage(ghost)) return "hanging out of your dock storage";
         if ((placingOnCart || placingBoxed) && cartBoxPrefab != null)
             return FitsBoxAt(cartBoxPrefab, at, ghost.transform.rotation) ? "ok" : $"its box '{cartBoxPrefab.name}' doesn't fit";
@@ -1719,7 +1719,7 @@ public class PlayerInteractInput : NetworkBehaviour
             return false;
         if (!dropOff && MallManager.IsOthersShipmentArea(OwnerClientId, ghost.transform.position))
             return false;
-        if (MallManager.IsNoPlaceZone(OwnerClientId, ghost.transform.position)) // the docks: only your dock storage (or a cart)
+        if (MallManager.IsNoPlaceZone(OwnerClientId, ghost.transform.position, inventory.HeldFromTeam.Value)) // the docks: only your dock storage (or a cart)
             return false;
         if (StickingOutOfStorage(ghost)) return false; // all of it in your dock storage, not just where it's aimed
         if (MallManager.IsInTruck(ghost.transform.position)) return false; // trucks: things only come out

@@ -547,7 +547,7 @@ public class PlayerInventoryNet : NetworkBehaviour
 
         // Can't park things on another store's dock storage, or anywhere else at the docks (except on a cart).
         if (!dropOff && MallManager.IsOthersShipmentArea(sender, position)) { ItemDebug.Log("Place refused: another store's shipment area."); return; }
-        if (MallManager.IsNoPlaceZone(sender, position)) { ItemDebug.Log("Place refused: no-place zone (docks: only your store's dock storage or a cart)."); return; }
+        if (MallManager.IsNoPlaceZone(sender, position, HeldFromTeam.Value)) { ItemDebug.Log("Place refused: no-place zone (docks: only your store's dock storage or a cart)."); return; }
         if (!onCart && MallManager.SticksOutOfDockStorage(sender, def,
                 backInBox || PlacementCheck.StaysBoxed(def) ? PlacementCheck.CartBoxOf(def)?.gameObject : null, position, rotation))
         { ItemDebug.Log("Place refused: hanging out of your dock storage."); return; }
@@ -562,8 +562,9 @@ public class PlayerInventoryNet : NetworkBehaviour
         if (boxPrefab != null)
         {
             ItemDebug.Log($"Placing it in its box '{boxPrefab.name}' ({(onCart ? "on a cart" : "stays boxed")}).");
-            ServerPlaceBox(def, boxPrefab, position, rotation, rpcParams.Receive.SenderClientId, onCart);
-            if (dropOff && HeldItemId.Value == 0) ServerDroppedOff(sender, def, position);
+            ulong deliveredTo = HeldFromTeam.Value; // (cleared with the hands)
+            ServerPlaceBox(def, boxPrefab, position, rotation, rpcParams.Receive.SenderClientId, onCart, dropOff);
+            if (dropOff && HeldItemId.Value == 0) ServerDroppedOff(sender, def, position, deliveredTo);
             return;
         }
 
@@ -619,7 +620,12 @@ public class PlayerInventoryNet : NetworkBehaviour
     {
         if (team == ulong.MaxValue) team = HeldFromTeam.Value;
         HeldFromTeam.Value = ulong.MaxValue;
-        var plot = MallManager.Instance != null ? MallManager.Instance.GetPlotAt(position) : null;
+        var mall = MallManager.Instance;
+        var plot = mall != null ? mall.GetPlotAt(position) : null;
+        // In their dock storage (not in the store): the store of theirs whose shipment area it is.
+        if (plot == null && mall != null)
+            foreach (var p in mall.Plots)
+                if (p != null && p.HasOwner && p.OwnerTeamId == team && p.IsOnShipmentArea(position)) { plot = p; break; }
         if (plot == null || !plot.HasOwner) return;
         if (HelpPoints.Instance != null) HelpPoints.Instance.ServerAward(helper, HelpPoints.HelpAction.DeliveredForOthers);
         if (NotificationManager.Instance != null)
@@ -663,7 +669,7 @@ public class PlayerInventoryNet : NetworkBehaviour
     }
 
     private void ServerPlaceBox(ItemDef def, NetworkObject boxPrefab, Vector3 position, Quaternion rotation, ulong sender,
-                                bool onCart)
+                                bool onCart, bool dropOff = false)
     {
         var cart = CartNet.FindCartAt(PlacementCheck.PrefabCenter(boxPrefab.gameObject, position, rotation));
         if (cart != null && !cart.CanUse(sender)) return;
@@ -685,11 +691,14 @@ public class PlayerInventoryNet : NetworkBehaviour
         if (cart != null) cart.ServerLoad(spawned); // on the floor it settles like anything else
         // Left on the dock floor, not on one of the placer's own shipment spots: anyone's now (whoever picks
         // it up owns it), so a box can't be parked at the dock to get in others' way.
-        bool leftAtDock = cart == null && box != null && LoadingDockZone.GetDockAt(position) != null &&
+        bool leftAtDock = cart == null && box != null && !dropOff && LoadingDockZone.GetDockAt(position) != null &&
                           !MallManager.IsOwnShipmentArea(sender, position);
-        // In the placer's own storage spot at the dock: held for their team (the usual delivery hold).
         var spot = cart == null && box != null ? DockStorageSpot.At(position) : null;
-        if (spot != null && spot.Owner == sender && EconomyManager.Instance != null)
+        // Dropped off for the team it's for, in their store or dock storage: held for them again (a full hold).
+        if (dropOff && cart == null && box != null && EconomyManager.Instance != null)
+            box.ServerReserve(HeldFromTeam.Value, EconomyManager.Instance.ReservationSeconds);
+        // In the placer's own storage spot at the dock: held for their team (the usual delivery hold).
+        else if (spot != null && spot.Owner == sender && EconomyManager.Instance != null)
             box.ServerReserve(MallManager.GetTeamOf(sender), EconomyManager.Instance.ReservationSeconds);
         // Unloaded off a truck onto one of the placer's own store's shipment spots: held for their team,
         // the full hold counted from now (when it was set down).
