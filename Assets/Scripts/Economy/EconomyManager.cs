@@ -243,6 +243,7 @@ public partial class EconomyManager : NetworkBehaviour, ISaveable
         money = new NetworkList<TeamMoney>(null, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         orders = new NetworkList<OrderInfo>(null, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         orderLines = new NetworkList<OrderLine>(null, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        CreateLoanLists();
 
         if (Instance != null && Instance != this)
         {
@@ -256,6 +257,7 @@ public partial class EconomyManager : NetworkBehaviour, ISaveable
     {
         money.OnListChanged += OnMoneyListChanged;
         orders.OnListChanged += OnOrderListChanged;
+        HookLoans(true);
 
         // Starting money handed out before we were ready (the host's own team, usually).
         if (IsServer)
@@ -269,6 +271,7 @@ public partial class EconomyManager : NetworkBehaviour, ISaveable
     {
         money.OnListChanged -= OnMoneyListChanged;
         orders.OnListChanged -= OnOrderListChanged;
+        HookLoans(false);
     }
 
     public override void OnDestroy()
@@ -714,7 +717,7 @@ public partial class EconomyManager : NetworkBehaviour, ISaveable
     private void Update()
     {
         ImGuiHost.Set(this, showDebugHud && Debug.isDebugBuild && IsSpawned ? drawHud ??= DrawHud : null);
-        if (IsServer && IsSpawned) { ServerSpawnQueued(); ServerUpdateOrders(); ServerDespawnGoneTrucks(); }
+        if (IsServer && IsSpawned) { ServerSpawnQueued(); ServerUpdateOrders(); ServerDespawnGoneTrucks(); UpdateLoans(); }
         if (devHotkeys && IsSpawned && !UIState.IsMenuOpen) DevKeys();
     }
 

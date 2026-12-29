@@ -25,6 +25,8 @@ public partial class EconomyManager
         public List<SavedOrder> orders = new();
         public List<SavedOrderLine> lines = new();
         public List<SavedQueuedBox> queued = new();
+        public List<SavedLoan> loans = new();
+        public List<SavedBank> bank = new();
     }
 
     [Serializable] private struct TeamAmount { public ulong team; public int money; }
@@ -59,6 +61,7 @@ public partial class EconomyManager
     {
         double now = NetworkManager.ServerTime.Time;
         var s = new EconomySave { nextOrderId = nextOrderId };
+        CaptureLoans(teams, s.loans, s.bank);
         foreach (var m in money) s.money.Add(new TeamAmount { team = teams.Note(m.teamId), money = m.money });
         foreach (var t in startingMoneyGiven) s.startingMoneyGiven.Add(teams.Note(t));
         foreach (var kv in centsLeftOver) if (kv.Value != 0) s.centsLeftOver.Add(new TeamAmount { team = teams.Note(kv.Key), money = kv.Value });
@@ -100,6 +103,7 @@ public partial class EconomyManager
         foreach (var t in s.startingMoneyGiven) startingMoneyGiven.Add(teams.Map(t));
         centsLeftOver.Clear();
         foreach (var c in s.centsLeftOver) centsLeftOver[teams.Map(c.team)] = c.money;
+        RestoreLoans(teams, s.loans, s.bank);
 
         // Saves from before orders were saved have none (and nextOrderId 1): nothing changes.
         if (s.orders.Count == 0 && s.queued.Count == 0) { nextOrderId = Mathf.Max(nextOrderId, s.nextOrderId); return; }
