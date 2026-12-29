@@ -35000,7 +35000,7 @@ MonoBehaviour:
   cornerClearance: 0.5
   roamChance: 0.96
   lingerSeconds: {x: 5, y: 25}
-  escalatorGap: 1.2
+  escalatorGap: 0.6
   browseSamples: 60
   maxLooksPerStore: 10
   lookSeconds: {x: 5, y: 30}

@@ -140,7 +140,7 @@ public partial class CustomerManager : NetworkBehaviour
     [Header("Escalators")]
     [Tooltip("Customers get on an escalator only once the one ahead of them is this far up it (meters), so riders " +
              "are spaced out. Customers pushing a stroller (and their group) never ride escalators.")]
-    [SerializeField, Min(0f)] private float escalatorGap = 1.2f;
+    [SerializeField, Min(0f)] private float escalatorGap = 0.6f;
 
     [Header("Shopping")]
     [Tooltip("How many things for sale a customer looks over when deciding what to go and see next.")]
