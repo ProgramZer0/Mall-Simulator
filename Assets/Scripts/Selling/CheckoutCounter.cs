@@ -838,7 +838,11 @@ public class CheckoutCounter : NetworkBehaviour
         var econ = EconomyManager.Instance;
         if (plot != null && plot.HasOwner && econ != null)
         {
-            if (receivedCents >= 0) econ.ServerAddCents(plot.OwnerTeamId, receivedCents);
+            if (receivedCents >= 0)
+            {
+                econ.ServerAddCents(plot.OwnerTeamId, receivedCents);
+                econ.ServerRepayFromSale(plot.OwnerTeamId, receivedCents); // a loan: its share of the sale
+            }
             else econ.ServerTakeCents(plot.OwnerTeamId, -receivedCents); // gave back more than they were paid
         }
         if (plot != null && ProgressionManager.Instance != null) ProgressionManager.Instance.ServerRecordSale(plot, sale, receivedCents);
