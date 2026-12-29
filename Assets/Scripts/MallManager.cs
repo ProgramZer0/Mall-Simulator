@@ -22,6 +22,19 @@ public class MallManager : NetworkBehaviour
 {
     public static MallManager Instance { get; private set; }
 
+    // Everyone's in, has a store and is in it: play starts (the loading screen goes, players can move).
+    private readonly NetworkVariable<bool> playReady =
+        new(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+    /// <summary>
+    /// The mall's ready to play: true outside the mall (no MallManager, e.g. the lobby). False while it's
+    /// loading (the save, giving out stores, everyone arriving): players wait behind the loading screen.
+    /// </summary>
+    public static bool PlayReady => Instance == null || !Instance.IsSpawned || Instance.playReady.Value;
+
+    [Tooltip("Loading: start play anyway after this long (seconds), if someone still isn't in.")]
+    [SerializeField, Min(1f)] private float readyTimeout = 30f;
+
     [Header("Ownership")]
     [Tooltip("Give every player a free starter store when they join.")]
     [SerializeField] private bool assignStarterPlots = true;
@@ -139,6 +152,45 @@ public class MallManager : NetworkBehaviour
         waitingForStores = false;
         foreach (ulong id in new List<ulong>(NetworkManager.ConnectedClientsIds))
             OnClientConnected(id);
+
+        // Everyone from the lobby here with their player, each on a team with a store: then each is sent to
+        // their store's front (here, by the host, so nobody's left where they appeared), and play starts.
+        float giveUp = Time.realtimeSinceStartup + readyTimeout;
+        while (Time.realtimeSinceStartup < giveUp && !EveryoneIn()) yield return null;
+        if (!EveryoneIn()) Debug.LogWarning($"[MallManager] Not everyone was in after {readyTimeout:0} s: starting anyway.", this);
+        foreach (var client in NetworkManager.ConnectedClientsList)
+        {
+            if (client.PlayerObject == null || !client.PlayerObject.TryGetComponent<PlayerController3D>(out var pc)) continue;
+            var store = OwnStoreOf(client.ClientId);
+            if (store == null) continue;
+            store.GetSpawnPose(out Vector3 pos, out Quaternion rot);
+            pc.TeleportOwnerRpc(pos, rot);
+        }
+        yield return new WaitForSecondsRealtime(0.5f); // (the moves land before anyone can walk)
+        playReady.Value = true;
+        Debug.Log($"[MallManager] Mall ready: {NetworkManager.ConnectedClientsIds.Count} player(s) in.", this);
+    }
+
+    private bool EveryoneIn()
+    {
+        var conn = MallConnection.Instance;
+        if (conn != null && conn.IsStartingGame) return false;
+        foreach (var client in NetworkManager.ConnectedClientsList)
+            if (client.PlayerObject == null || !client.PlayerObject.IsSpawned || OwnStoreOf(client.ClientId) == null) return false;
+        return true;
+    }
+
+    // A player's team's store, the starter one first.
+    private StorePlot OwnStoreOf(ulong clientId)
+    {
+        StorePlot any = null;
+        foreach (var plot in plots.Values)
+        {
+            if (plot == null || !plot.IsAuthorized(clientId)) continue;
+            if (plot.IsStarterPlot) return plot;
+            any ??= plot;
+        }
+        return any;
     }
 
     private bool waitingForStores; // anyone joining meanwhile is given a store when the wait's over

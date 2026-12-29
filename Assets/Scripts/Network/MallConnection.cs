@@ -141,6 +141,8 @@ public class MallConnection : MonoBehaviour
     private Mode mode;      // as host: Solo or Hosting
     private bool hostAfterLoad; // the lobby is reloading to host for friends
     private bool starting;  // the game scene is loading
+    /// <summary>Host: everyone's still on their way from the lobby to the mall (the game scene loading).</summary>
+    public bool IsStartingGame => starting;
 
     private void Awake()
     {

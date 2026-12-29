@@ -109,6 +109,7 @@ public class PlayerInteractInput : NetworkBehaviour
         // Fallback prompt (only when there's no InteractPromptUI on the HUD).
         ImGuiHost.Set(this, IsOwner && InteractPromptUI.Instance == null ? drawPrompt ??= DrawPrompt : null);
         if (!IsOwner || cam == null) return;
+        if (!MallManager.PlayReady) return; // the mall's still loading
 
         // Store edit mode, an open menu, or a hand tool out (the paint brush or price scanner has the
         // clicks and keys to itself): drop any placement preview and stand by.
