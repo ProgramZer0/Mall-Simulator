@@ -223,7 +223,7 @@ MonoBehaviour:
   screen: {fileID: 430500061}
   statusText: {fileID: 0}
   mainPage: {fileID: 556847745}
-  namePage: {fileID: 982480201}
+  namePage: {fileID: 1639693912}
   hostPage: {fileID: 800206874}
   joinPage: {fileID: 1062292111}
   mainNameField: {fileID: 982480203}
@@ -3250,10 +3250,10 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 1
   m_fontSizeMin: 18
-  m_fontSizeMax: 20
+  m_fontSizeMax: 72
   m_fontStyle: 0
-  m_HorizontalAlignment: 1
-  m_VerticalAlignment: 256
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
@@ -10024,10 +10024,10 @@ RectTransform:
   - {fileID: 1598270848}
   m_Father: {fileID: 800206875}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5328072, y: 0.54062974}
-  m_AnchorMax: {x: 0.7445381, y: 0.61300004}
-  m_AnchoredPosition: {x: -1, y: 1}
-  m_SizeDelta: {x: -8, y: -6}
+  m_AnchorMin: {x: 0.5302691, y: 0.5446927}
+  m_AnchorMax: {x: 0.58573097, y: 0.609}
+  m_AnchoredPosition: {x: 0.6875, y: -0.007003784}
+  m_SizeDelta: {x: -2.625, y: -2}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1543701544
 MonoBehaviour:
@@ -11996,7 +11996,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: max players
+  m_text: 1-8
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 52f8877ef5961d443a47c49319039e0b, type: 2}
   m_sharedMaterial: {fileID: 5730939473023418694, guid: 52f8877ef5961d443a47c49319039e0b, type: 2}
@@ -12028,10 +12028,10 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 1
   m_fontSizeMin: 18
-  m_fontSizeMax: 20
+  m_fontSizeMax: 72
   m_fontStyle: 2
-  m_HorizontalAlignment: 1
-  m_VerticalAlignment: 256
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
