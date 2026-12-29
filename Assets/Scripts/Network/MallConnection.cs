@@ -87,6 +87,9 @@ public class MallConnection : MonoBehaviour
 
     /// <summary>Host: the join code friends type (online), or null.</summary>
     public string JoinCode { get; private set; }
+    /// <summary>A joining player: the join code they joined with (null: by IP), and the "ip : port" otherwise.</summary>
+    public string JoinedCode { get; private set; }
+    public string JoinedAddress { get; private set; }
     /// <summary>Host: the port it's listening on (Direct IP).</summary>
     public ushort Port { get; private set; }
     /// <summary>Host: how many players may be in the mall.</summary>
@@ -244,6 +247,8 @@ public class MallConnection : MonoBehaviour
         string error = await StopSolo();
         if (error != null) return error;
         t.SetRelayServerData(AllocationUtils.ToRelayServerData(allocation, "dtls"));
+        JoinedCode = code;
+        JoinedAddress = null;
         return StartJoining();
     }
 
@@ -448,6 +453,8 @@ public class MallConnection : MonoBehaviour
         if (error != null) return error;
         t.SetConnectionData(ip, port);
         JoinCode = null;
+        JoinedCode = null;
+        JoinedAddress = $"{ip} : {port}";
         return StartJoining();
     }
 
