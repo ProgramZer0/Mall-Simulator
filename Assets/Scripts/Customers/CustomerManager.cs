@@ -167,6 +167,8 @@ public partial class CustomerManager : NetworkBehaviour
     [SerializeField] private float frontSettleSeconds = 3f;
     [Tooltip("Seconds a customer waits in line before giving up (Patience perks add to it).")]
     [SerializeField] private float patienceSeconds = 120f;
+    [Tooltip("Once everything of theirs is scanned, they'll wait this much longer to pay (seconds, once).")]
+    [SerializeField, Min(0f)] private float scannedWaitBonus = 60f;
     [Tooltip("First guess at seconds per item to get through a checkout (scanning plus paying, spread over the " +
              "items). Each counter learns its real pace from then on.")]
     [SerializeField] private float secondsPerItemGuess = 6f;
@@ -634,6 +636,7 @@ public partial class CustomerManager : NetworkBehaviour
         public Vector3 queueSpot;  // the place in line they're walking to
         public int ticket;         // the counter's customer number once their things are on the belt
         public bool paid;
+        public bool scanBonus;     // got the extra wait for having everything scanned
     }
 
     private struct Entrance
@@ -2252,6 +2255,7 @@ public partial class CustomerManager : NetworkBehaviour
         c.waitFor = null;
         c.counter = null;
         c.ticket = 0;
+        c.scanBonus = false;
         c.paid = false;
         inside[plot] = InsideCount(plot) + 1;
         c.counted = true;
@@ -2715,7 +2719,15 @@ public partial class CustomerManager : NetworkBehaviour
             return;
         }
 
-        // Waited too long (and not being served yet): give up.
+        // Everything of theirs scanned: they'll wait longer to pay (once).
+        if (c.ticket != 0 && !c.scanBonus && counter.AllScannedFor(c.ticket))
+        {
+            c.scanBonus = true;
+            c.until = Mathf.Max(c.until, Time.time) + scannedWaitBonus;
+            Log(c, $"everything scanned: waiting {scannedWaitBonus:0} s longer to pay");
+        }
+
+        // Waited too long: give up (anything scanned goes back on the counter, left behind).
         if (Time.time >= c.until)
         {
             Log(c, "waited too long in line: left their things on the counter");
@@ -2777,6 +2789,7 @@ public partial class CustomerManager : NetworkBehaviour
             if (c.ticket != 0 || c.basket.Count > 0) c.basket.Clear();
         }
         c.ticket = 0;
+        c.scanBonus = false;
         c.counter = null;
         foreach (var t in c.basket)
             if (t.container != null && t.container.IsSpawned)

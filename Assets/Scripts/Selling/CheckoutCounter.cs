@@ -250,6 +250,10 @@ public class CheckoutCounter : NetworkBehaviour
     /// <summary>Anyone still being served or waiting (edit mode waits until it's done).</summary>
     public bool IsBusy => IsSpawned && (items.Count > 0 || lines.Count > 0 || waiting.Count > 0);
 
+    /// <summary>This customer (ServerAddCustomer's number) has had everything scanned and is at paying.</summary>
+    public bool AllScannedFor(int customer) =>
+        IsSpawned && customer > 0 && state.Value.customer == customer && state.Value.phase == Phase.AwaitingPayment;
+
     private void Awake()
     {
         items = new NetworkList<BeltItem>(null, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
