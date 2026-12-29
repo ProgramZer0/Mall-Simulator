@@ -171,7 +171,12 @@ public class PhoneScreen : MonoBehaviour
             if (!titleRemembered) { titleRemembered = true; titleStartColor = titleText.color; }
             titleText.color = PhoneTheme.Current != null ? PhoneTheme.Current.text : titleStartColor;
         }
+        TextColorNow = PhoneTheme.Current != null ? PhoneTheme.Current.text
+                     : titleText != null ? titleStartColor : new PhoneTheme.Colors().text;
     }
+
+    /// <summary>The phone's text color right now: the theme's, or (the default look) the screen title's.</summary>
+    public static Color TextColorNow { get; private set; } = new PhoneTheme.Colors().text;
 
     public void Init(Camera cam)
     {
