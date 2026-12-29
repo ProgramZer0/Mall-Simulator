@@ -554,8 +554,22 @@ public class MallManager : NetworkBehaviour
         // A team keeps its stores while any teammate is still connected (and, with saving on, while they're
         // away: theirs again when one comes back).
         bool keep = SaveSystem.Instance != null && SaveSystem.Instance.KeepAbsentTeams;
-        if (releaseOnDisconnect && !keep && GetTeamMembers(team).Count == 0)
-            ServerReleaseTeam(team);
+        if (GetTeamMembers(team).Count > 0) return; // teammates still here: they keep running it
+        if (releaseOnDisconnect && !keep) { ServerReleaseTeam(team); return; }
+        ServerCloseUpTeam(team);
+    }
+
+    // The last of a team left and their stores stay theirs: shut every door of theirs (front, dock, staff)
+    // and close the stores to customers, so nobody walks in or takes things while they're away.
+    private void ServerCloseUpTeam(ulong team)
+    {
+        foreach (var plot in plots.Values)
+        {
+            if (plot == null || !plot.HasOwner || plot.OwnerTeamId != team) continue;
+            plot.ServerSetClosed(true);
+            foreach (var door in DoorNet.All)
+                if (door != null && door.IsSpawned && door.OwnerStore == plot && door.IsOpen) door.ServerSetOpen(false);
+        }
     }
 
     /// <summary>
