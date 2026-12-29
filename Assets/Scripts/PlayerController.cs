@@ -76,7 +76,9 @@ public class PlayerController3D : NetworkBehaviour
     private float crouchAmount; // 0 standing .. 1 crouched
     private bool crouchToggled; // Crouch set to Toggle in the settings: crouched until pressed again
     private Transform[] lowered;        // what drops with the camera (hand anchor + Lower When Crouching)
-    private Vector3[] loweredStandPos;
+    private Vector3[] loweredStandPos; // (unused now: kept moves are relative, see ApplyCrouch)
+    private Vector3[] loweredBy;       // how far down each one has been moved, in its parent's space
+    private Transform[] loweredParent; // ...and which parent that was in
 
     [Header("Mouse Look")]
     [SerializeField] private float mouseSensitivity = 1.2f;
@@ -161,7 +163,9 @@ public class PlayerController3D : NetworkBehaviour
         list.RemoveAll(t => camRoot != null && t.IsChildOf(camRoot));
         lowered = list.ToArray();
         loweredStandPos = new Vector3[lowered.Length];
-        for (int i = 0; i < lowered.Length; i++) loweredStandPos[i] = lowered[i].localPosition;
+        loweredBy = new Vector3[lowered.Length];
+        loweredParent = new Transform[lowered.Length];
+        for (int i = 0; i < lowered.Length; i++) { loweredStandPos[i] = lowered[i].localPosition; loweredParent[i] = lowered[i].parent; }
 
         // The CharacterController moves the player. A Rigidbody here would also pull every player down
         // with gravity on everyone else's machine, fighting the NetworkTransform (players sinking through
@@ -496,10 +500,17 @@ public class PlayerController3D : NetworkBehaviour
             for (int i = 0; i < lowered.Length; i++)
                 if (lowered[i] != null)
                 {
-                    // Down in the player's own space, whatever the thing's parent is.
-                    Vector3 down = lowered[i].parent != null
-                        ? lowered[i].parent.InverseTransformVector(transform.up * -drop) : Vector3.down * drop;
-                    lowered[i].localPosition = loweredStandPos[i] + down;
+                    var t = lowered[i];
+                    // On a body's bone (the hand on the model's hand): it crouches with the body already.
+                    if (t.parent != null && t.parent != transform && t.parent.GetComponentInParent<Animator>() != null &&
+                        t.parent.GetComponentInParent<Animator>().transform.IsChildOf(transform)) continue;
+                    // Moved by how much more (or less) it should be down than it is: never set outright, since
+                    // other things move it too (the body's own hand position, the turning hand pivot). Moved to
+                    // a new parent since: it's where that put it, taken as already this far down.
+                    Vector3 down = t.parent != null ? t.parent.InverseTransformVector(transform.up * -drop) : Vector3.down * drop;
+                    if (t.parent != loweredParent[i]) { loweredParent[i] = t.parent; loweredBy[i] = down; continue; }
+                    t.localPosition += down - loweredBy[i];
+                    loweredBy[i] = down;
                 }
         if (crouchVisual != null)
         {
