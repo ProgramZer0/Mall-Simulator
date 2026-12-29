@@ -158,17 +158,57 @@ public class MallManager : NetworkBehaviour
         float giveUp = Time.realtimeSinceStartup + readyTimeout;
         while (Time.realtimeSinceStartup < giveUp && !EveryoneIn()) yield return null;
         if (!EveryoneIn()) Debug.LogWarning($"[MallManager] Not everyone was in after {readyTimeout:0} s: starting anyway.", this);
+        var placed = new List<PlayerController3D>();
         foreach (var client in NetworkManager.ConnectedClientsList)
-        {
-            if (client.PlayerObject == null || !client.PlayerObject.TryGetComponent<PlayerController3D>(out var pc)) continue;
-            var store = OwnStoreOf(client.ClientId);
-            if (store == null) continue;
-            store.GetSpawnPose(out Vector3 pos, out Quaternion rot);
-            pc.TeleportOwnerRpc(pos, rot);
-        }
+            if (ServerPlace(client.ClientId) is PlayerController3D pc) placed.Add(pc);
         yield return new WaitForSecondsRealtime(0.5f); // (the moves land before anyone can walk)
         playReady.Value = true;
+        foreach (var pc in placed) if (pc != null && pc.IsSpawned) pc.ServerSetArrived();
         Debug.Log($"[MallManager] Mall ready: {NetworkManager.ConnectedClientsIds.Count} player(s) in.", this);
+    }
+
+    // Host: put a player at their spot. Their last spot (saved, or from before they left) if there's room to
+    // stand there; the mall's main spawn if it's covered now; their store's front if they have no last spot.
+    private PlayerController3D ServerPlace(ulong clientId)
+    {
+        if (!NetworkManager.ConnectedClients.TryGetValue(clientId, out var client) || client.PlayerObject == null ||
+            !client.PlayerObject.TryGetComponent<PlayerController3D>(out var pc)) return null;
+        string playerName = MallConnection.Instance != null ? MallConnection.Instance.NameOf(clientId) : null;
+        var store = OwnStoreOf(clientId);
+        Vector3 pos;
+        Quaternion rot;
+        string where;
+        if (PlayersSave.Instance != null && PlayersSave.Instance.TakeSpot(playerName, out Vector3 last, out float yaw))
+        {
+            if (pc.CanStandAt(last)) { pos = last; rot = Quaternion.Euler(0f, yaw, 0f); where = "their last spot"; }
+            else
+            {
+                PlayerSpawnPoint.Pick(out pos, out rot, pc.FeetPosition, pc.transform.rotation);
+                where = "the main spawn (their last spot is covered now)";
+            }
+        }
+        else if (store != null) { store.GetSpawnPose(out pos, out rot); where = $"{store.name}'s front"; }
+        else return pc; // (no store, no last spot: where they appeared)
+        pc.TeleportOwnerRpc(pos, rot);
+        Debug.Log($"[MallManager] {playerName ?? $"Player {clientId}"} placed at {where}.", this);
+        return pc;
+    }
+
+    // Host: someone joining a mall that's already going: in (hidden, loading) until they have their store and
+    // player, then placed, then shown.
+    private System.Collections.IEnumerator ArriveLate(ulong clientId)
+    {
+        float giveUp = Time.realtimeSinceStartup + readyTimeout;
+        while (Time.realtimeSinceStartup < giveUp)
+        {
+            if (!NetworkManager.ConnectedClients.TryGetValue(clientId, out var client)) yield break; // (left again)
+            if (client.PlayerObject != null && client.PlayerObject.IsSpawned && OwnStoreOf(clientId) != null) break;
+            yield return null;
+        }
+        var pc = ServerPlace(clientId);
+        if (pc == null) yield break;
+        yield return new WaitForSecondsRealtime(0.5f);
+        if (pc != null && pc.IsSpawned) pc.ServerSetArrived();
     }
 
     private bool EveryoneIn()
@@ -537,6 +577,7 @@ public class MallManager : NetworkBehaviour
     private void OnClientConnected(ulong clientId)
     {
         if (waitingForStores) return;
+        if (playReady.Value) StartCoroutine(ArriveLate(clientId)); // (joining a mall that's going)
         // Back in a loaded mall: their saved team (and its stores). Else everyone starts as a team of one.
         if (!ContainsMember(clientId) && SaveSystem.Instance != null && SaveSystem.Instance.TryClaimTeam(clientId, out ulong savedTeam))
             ServerSetTeam(clientId, savedTeam);

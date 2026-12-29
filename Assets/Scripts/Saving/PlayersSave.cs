@@ -34,6 +34,9 @@ public class PlayersSave : MonoBehaviour, ISaveable
         public bool heldBoxed;
         public ulong heldFromTeam = ulong.MaxValue, heldOrderedBy = ulong.MaxValue;
         public float heldWorth; // for a refund if what they held is gone from the game
+        public bool hasSpot;    // where they were standing, facing yaw
+        public Vector3 spot;
+        public float yaw;
     }
 
     [Serializable] private struct OwnedPiece { public int piece, color, item; }
@@ -44,10 +47,28 @@ public class PlayersSave : MonoBehaviour, ISaveable
     private readonly Dictionary<string, PlayerRecord> waiting = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<ulong, PlayerRecord> latest = new();
     private NetworkManager hooked;
+    // Where each player (by name) was last standing, kept for when they come back (taken once).
+    private readonly Dictionary<string, (Vector3 pos, float yaw)> spots = new(StringComparer.OrdinalIgnoreCase);
+
+    public static PlayersSave Instance { get; private set; }
+    private void Awake() => Instance = this;
+
+    /// <summary>Host: where this player was last standing (from the save, or before they left), once.</summary>
+    public bool TakeSpot(string playerName, out Vector3 position, out float yaw)
+    {
+        position = default;
+        yaw = 0f;
+        if (string.IsNullOrWhiteSpace(playerName) || !spots.TryGetValue(playerName, out var s)) return false;
+        spots.Remove(playerName);
+        position = s.pos;
+        yaw = s.yaw;
+        return true;
+    }
     private float nextSnapshot, nextJoinCheck;
 
     private void OnDestroy()
     {
+        if (Instance == this) Instance = null;
         if (hooked != null) hooked.OnClientDisconnectCallback -= OnClientDisconnected;
     }
 
@@ -91,7 +112,11 @@ public class PlayersSave : MonoBehaviour, ISaveable
         var rec = nm != null && nm.IsServer ? Take(nm, clientId) : null; // (if their player's still there)
         if (rec == null) latest.TryGetValue(clientId, out rec);
         latest.Remove(clientId);
-        if (rec != null && !string.IsNullOrWhiteSpace(rec.name)) waiting[rec.name] = rec;
+        if (rec != null && !string.IsNullOrWhiteSpace(rec.name))
+        {
+            waiting[rec.name] = rec;
+            if (rec.hasSpot) spots[rec.name] = (rec.spot, rec.yaw);
+        }
     }
 
     private static string NameOf(ulong clientId)
@@ -116,6 +141,14 @@ public class PlayersSave : MonoBehaviour, ISaveable
         string name = NameOf(clientId);
         if (name == null || !TryGetPlayer(nm, clientId, out var body, out var inv)) return null;
         var r = new PlayerRecord { name = name };
+        // Where they stand: only once they're in (not where they appeared while loading).
+        var player = nm.ConnectedClients[clientId].PlayerObject;
+        if (player.TryGetComponent<PlayerController3D>(out var pc) && pc.HasArrived)
+        {
+            r.hasSpot = true;
+            r.spot = pc.FeetPosition;
+            r.yaw = player.transform.eulerAngles.y;
+        }
         if (body != null && body.IsSpawned)
         {
             r.look = body.Current;
@@ -190,12 +223,14 @@ public class PlayersSave : MonoBehaviour, ISaveable
         var file = JsonUtility.FromJson<PlayersFile>(json);
         if (file == null) return;
         waiting.Clear();
+        spots.Clear();
         foreach (var r in file.players)
         {
             if (string.IsNullOrWhiteSpace(r.name)) continue;
             r.heldFromTeam = teams.Map(r.heldFromTeam);
             r.heldOrderedBy = teams.Map(r.heldOrderedBy);
             waiting[r.name] = r; // given back as each one is here (the host straight away)
+            if (r.hasSpot) spots[r.name] = (r.spot, r.yaw);
         }
         nextJoinCheck = 0f;
     }
