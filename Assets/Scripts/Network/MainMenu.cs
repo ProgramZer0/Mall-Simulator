@@ -59,6 +59,8 @@ public class MainMenu : MonoBehaviour
 
     [Header("Main page")]
     [SerializeField] private TMP_InputField mainNameField;
+    [Tooltip("Opens the Name page (Save there comes back to the main page).")]
+    [SerializeField] private Button changeNameButton;
     [Tooltip("Shown when playing alone: holds the Host and Join buttons.")]
     [SerializeField] private GameObject aloneGroup;
     [SerializeField] private Button hostButton, joinButton;
@@ -160,7 +162,8 @@ public class MainMenu : MonoBehaviour
         Wire(closeLobbyButton, () => { Close(); Conn?.Leave(); });
         Wire(leaveLobbyButton, () => { Close(); Conn?.Leave(); });
         Wire(quitButton, Quit);
-        Wire(saveNameButton, () => { if (SaveName()) Close(); });
+        Wire(changeNameButton, () => { nameBackToMain = true; ShowPage(Page.Name); });
+        Wire(saveNameButton, () => { if (!SaveName()) return; if (nameBackToMain) ShowPage(Page.Main); else Close(); });
         Wire(onlineButton, () => { online = true; ShowPage(Page.Host); });
         Wire(directButton, () => { online = false; ShowPage(Page.Host); });
         Wire(openLobbyButton, StartHost);
@@ -178,6 +181,8 @@ public class MainMenu : MonoBehaviour
         if (onlineButton != null && onlineButton.targetGraphic != null) onlineColor = onlineButton.targetGraphic.color;
         if (directButton != null && directButton.targetGraphic != null) directColor = directButton.targetGraphic.color;
     }
+
+    private bool nameBackToMain; // the Name page was opened from the main page: Save goes back there, not away
 
     private Color onlineColor = Color.white, directColor = Color.white, statusColor = Color.white;
     private float nextPlayersRefresh;
@@ -360,6 +365,13 @@ public class MainMenu : MonoBehaviour
         }
         UIState.OpenMenu(this);
         busy = false;
+        nameBackToMain = false;
+        // No name yet: your Name page first (Save goes on to the main page).
+        if (Own && page == Page.Main && namePage != null && MallConnection.PlayerName.Length == 0)
+        {
+            page = Page.Name;
+            nameBackToMain = true;
+        }
         ShowPage(page);
         if (!string.IsNullOrEmpty(MallConnection.LastMessage) && Time.unscaledTime - MallConnection.LastMessageAt < messageSeconds)
             SetStatus(MallConnection.LastMessage, true);
