@@ -332,7 +332,7 @@ public class HelpApp : MonoBehaviour, IPhoneApp
             "take them. Carrying another store's delivery to them earns a help point." },
         new() { id = "stocking", title = "Stocking shelves", body =
             "Hold a crate and look at a shelf: <b>F</b> stocks one (the preview shows where), <b>G</b> takes one back " +
-            "into the crate. With empty hands, <b>F</b> takes one off the shelf.\n\n<b>R</b> turns the products, " +
+            "into the crate. With empty hands, <b>G</b> takes one off the shelf.\n\n<b>R</b> turns the products, " +
             "<b>T</b> lays them down. If a crate won't go, the prompt says why.\n\n" +
             "<b>Sharing a shelf:</b> stock a different product on a shelf that already has one and the shelf splits " +
             "in two. A line shows where it'll split before you do; which way depends on where you're standing. " +
