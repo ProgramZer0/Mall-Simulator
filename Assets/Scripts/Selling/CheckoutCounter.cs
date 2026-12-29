@@ -595,13 +595,22 @@ public class CheckoutCounter : NetworkBehaviour
     /// <summary>The player clicked a part of this counter.</summary>
     public void Click(CheckoutClickable part)
     {
-        if (part != null && part.action != CheckoutClickable.Action.TakenCash) RequestClickRpc(part.action, part.value);
+        // (What it was when clicked: scanning something that's become left behind meanwhile mustn't take it.)
+        if (part != null && part.action != CheckoutClickable.Action.TakenCash)
+            RequestClickRpc(part.action, part.value, part.action == CheckoutClickable.Action.ScanItem && IsLeftBehind(part.value));
     }
 
     [Rpc(SendTo.Server)]
-    private void RequestClickRpc(CheckoutClickable.Action action, int value, RpcParams rpcParams = default)
+    private void RequestClickRpc(CheckoutClickable.Action action, int value, bool sawLeftBehind, RpcParams rpcParams = default)
     {
         if (!CanUse(rpcParams.Receive.SenderClientId)) return;
+        // Clicked to scan it, but its customer walked off just then (it's left behind now): nothing happens.
+        // It stays on the belt to take back on purpose.
+        if (action == CheckoutClickable.Action.ScanItem && IsLeftBehind(value) && !sawLeftBehind)
+        {
+            MessageRpc("They left: it's on the counter, left behind");
+            return;
+        }
         var s = state.Value;
         bool paying = s.phase == Phase.AwaitingPayment;
         bool cash = paying && s.method == PayMethod.Cash;
