@@ -426,7 +426,7 @@ public class PlayerInteractInput : NetworkBehaviour
 
     private StockContainer stockTarget;
     private int stockZone = -1;       // F: the zone to stock, or (empty hands) the zone to take from
-    private bool stockTargetIsTake;   // true: F takes a product off; false: F puts one from the held crate on
+    private bool stockTargetIsTake;   // true: G takes a product off; false: F puts one from the held crate on
     private int putBackZone = -1;     // G: a zone holding the held crate's product, to put one back into it
     private int blockedZone = -1;     // holding a crate, no spot on this shelf takes it: the nearest one (to say why)
     private GameObject stockPreview;
@@ -536,7 +536,7 @@ public class PlayerInteractInput : NetworkBehaviour
         if (IsOwner) TargetOutline.For(this).Hide();
     }
 
-    [Tooltip("Outline colour for the product F would take off a shelf.")]
+    [Tooltip("Outline colour for the product G would take off a shelf.")]
     [SerializeField] private Color takeOutlineColor = new(1f, 0.85f, 0.2f, 1f);
     [Tooltip("Outline colour for the shelf space F would stock (or G would take back from).")]
     [SerializeField] private Color stockOutlineColor = new(0.3f, 0.9f, 1f, 1f);
@@ -831,7 +831,7 @@ public class PlayerInteractInput : NetworkBehaviour
         if (stockTargetIsTake)
         {
             var z = stockTarget.GetZone(stockZone);
-            return $"F: Take {ItemName(z.itemId)} ({z.count} on shelf)" + OrientPrompt();
+            return $"{putBackKey}: Take {ItemName(z.itemId)} ({z.count} on shelf)" + OrientPrompt();
         }
 
         int held = inventory.HeldItemId.Value;
@@ -1035,10 +1035,17 @@ public class PlayerInteractInput : NetworkBehaviour
     private void HandleInteract()
     {
         // Put a product back into the held crate (hold G to keep going).
+        // With empty hands, G takes a product off into your hands (hold to keep taking).
         bool g = Repeating(putBackKey, ref gNextRepeat);
         if (g && stockTarget != null && putBackZone >= 0)
         {
             inventory.RequestUnstockServerRpc(stockTarget.NetworkObject, putBackZone);
+            return;
+        }
+        if (g && stockTarget != null && stockTargetIsTake && stockZone >= 0 &&
+            pushedCart == null && lookedAtCheckoutPart == null)
+        {
+            DoStockAction();
             return;
         }
 
@@ -1050,7 +1057,7 @@ public class PlayerInteractInput : NetworkBehaviour
         if (fRepeat)
         {
             if (lookedAtCounter != null) return;
-            if (stockTarget != null && stockZone >= 0 && stockTargetIsTake == fRepeatTakes &&
+            if (stockTarget != null && stockZone >= 0 && !stockTargetIsTake && !fRepeatTakes &&
                 pushedCart == null && lookedAtCart == null && lookedAtDoor == null &&
                 lookedAtMonitor == null && lookedAtSign == null)
                 DoStockAction();
@@ -1180,10 +1187,11 @@ public class PlayerInteractInput : NetworkBehaviour
             return;
         }
 
-        // Stocking a shelf, or taking stock off it. (An empty shelf is picked up as usual below.)
+        // Stocking a shelf. Taking stock off is G only: F on a stocked shelf with empty hands does nothing
+        // (not taking a product, and not picking the shelf up). An empty shelf is picked up as usual below.
         if (stockTarget != null && stockZone >= 0)
         {
-            DoStockAction();
+            if (!stockTargetIsTake) DoStockAction();
             return;
         }
 
