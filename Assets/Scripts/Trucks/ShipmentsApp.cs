@@ -98,6 +98,15 @@ public class ShipmentsApp : MonoBehaviour, IPhoneApp
         var em = EconomyManager.Instance;
         var mall = MallManager.Instance;
         var catalog = ItemCatalog.Instance;
+        float textWidth = Mathf.Max(50f, (content.rect.width > 0f ? content.rect.width : 300f) - style.padding * 2f);
+        // A text as tall as it needs (a row at least): wrapped or two-line texts don't run into the next one.
+        float Fit(TMP_Text t, float top, float least)
+        {
+            float need = Mathf.Max(least, t.GetPreferredValues(t.text, textWidth, 0f).y + 4f);
+            var r = (RectTransform)t.transform;
+            r.offsetMin = new Vector2(r.offsetMin.x, -top - need);
+            return need;
+        }
         foreach (var o in list)
         {
             string store = mall != null && mall.TryGetPlot(o.plotId, out var plot) ? plot.DisplayName : "your store";
@@ -106,10 +115,11 @@ public class ShipmentsApp : MonoBehaviour, IPhoneApp
             var head = PhoneUI.Text(content, $"<b>{store}</b>  <size=80%>{truck}{o.boxCount} thing{(o.boxCount == 1 ? "" : "s")}</size>",
                                     y, style.rowHeight, style, false, TextAlignmentOptions.Left);
             head.color = PhoneTheme.AccentOf(style);
-            y += style.rowHeight;
+            y += Fit(head, y, style.rowHeight);
             var status = PhoneUI.Text(content, Status(o), y, style.rowHeight, style, false, TextAlignmentOptions.Left);
             statuses.Add((status, o.orderId));
-            y += style.rowHeight;
+            // (Room for two lines: the status can grow a second line, like "open to anyone in", as it counts down.)
+            y += Fit(status, y, Mathf.Max(style.rowHeight, status.GetPreferredValues("A\nA", textWidth, 0f).y + 4f)) + style.spacing;
 
             // At the dock: send it off now (asks first).
             if (o.truckSize >= 0 && (o.stage == EconomyManager.OrderInfo.AtDock || o.stage == EconomyManager.OrderInfo.Unloading ||
@@ -120,7 +130,7 @@ public class ShipmentsApp : MonoBehaviour, IPhoneApp
                 {
                     var ask = PhoneUI.Text(content, "<color=#ffb060>Send this truck off now?</color> Everything still on it goes " +
                                            "with it, and there's no refund.", y, style.rowHeight * 1.6f, style, true);
-                    y += style.rowHeight * 1.6f;
+                    y += Fit(ask, y, style.rowHeight * 1.6f);
                     PhoneUI.Button(content, "Yes, send it off", y, style.rowHeight, style, () =>
                     {
                         confirming = -1;
@@ -148,11 +158,7 @@ public class ShipmentsApp : MonoBehaviour, IPhoneApp
                     sb.Append("• ").Append(name).Append(color).Append(" ×").Append(line.quantity).Append('\n');
                 }
             var contents = PhoneUI.Text(content, sb.ToString().TrimEnd(), y, 10f, style, true);
-            float width = Mathf.Max(50f, (content.rect.width > 0f ? content.rect.width : 300f) - style.padding * 2f);
-            float h = contents.GetPreferredValues(contents.text, width, 0f).y + 4f;
-            var rt = (RectTransform)contents.transform;
-            rt.offsetMin = new Vector2(rt.offsetMin.x, -y - h);
-            y += h + style.spacing * 3f;
+            y += Fit(contents, y, 0f) + style.spacing * 3f;
         }
         content.sizeDelta = new Vector2(content.sizeDelta.x, y + style.padding);
     }
