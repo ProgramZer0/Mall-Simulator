@@ -484,6 +484,8 @@ public class CuttableWall : MonoBehaviour
     /// Height of its store's floor up the wall (0 if the wall starts at the floor or has no store).
     /// Doors stand on it.
     /// </summary>
+    private const float FloorSnap = 0.3f; // meters
+
     public float FloorV
     {
         get
@@ -491,6 +493,10 @@ public class CuttableWall : MonoBehaviour
             if (plot == null) return 0f;
             Vector3 bottom = FromWall(0f, 0f);
             float v = ToWall(new Vector3(bottom.x, plot.FloorHeight, bottom.z)).y;
+            // The store's floor height comes from its floor boxes, which can sit a few centimeters off the floor you
+            // see: a wall that starts about at the floor is cut from its very bottom, so no sliver of wall is left
+            // across the doorway.
+            if (v < FloorSnap) return 0f;
             return Mathf.Clamp(v, 0f, Height);
         }
     }
