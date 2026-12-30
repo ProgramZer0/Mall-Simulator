@@ -20,6 +20,9 @@ public class FirstPersonBody : MonoBehaviour
     [SerializeField] private Transform headBone;
     [Tooltip("Meshes you shouldn't see on your own player (they still cast shadows).")]
     [SerializeField] private Renderer[] hide = new Renderer[0];
+    [Tooltip("Also hidden on your own player (shadows only): every mesh on the model whose name starts with one of " +
+             "these (all the hairstyles and hats, new ones too).")]
+    [SerializeField] private string[] hideNamed = { "Hair", "Hat" };
     [Tooltip("Meshes only you see on your own player (a headless body): no shadow, and hidden for everyone else.")]
     [SerializeField] private Renderer[] firstPersonOnly = new Renderer[0];
     [Tooltip("The shrunk head is also pushed this far back and down (meters), so the neck and shoulder faces it " +
@@ -56,6 +59,9 @@ public class FirstPersonBody : MonoBehaviour
             shown = mine ? 1 : 0;
             foreach (var r in hide)
                 if (r != null) r.shadowCastingMode = mine ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+            if (hideNamed != null && hideNamed.Length > 0)
+                foreach (var r in GetComponentsInChildren<Renderer>(true))
+                    if (NamedToHide(r.gameObject.name)) r.shadowCastingMode = mine ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
             foreach (var r in firstPersonOnly)
                 if (r != null)
                 {
@@ -71,6 +77,13 @@ public class FirstPersonBody : MonoBehaviour
             Vector3 back = (-player.forward - player.up * 0.5f).normalized * tuckHeadBack;
             head.localPosition = headPos + (head.parent != null ? head.parent.InverseTransformVector(back) : back);
         }
+    }
+
+    private bool NamedToHide(string meshName)
+    {
+        foreach (var start in hideNamed)
+            if (!string.IsNullOrEmpty(start) && meshName.StartsWith(start, System.StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
     }
 
     private void Restore()

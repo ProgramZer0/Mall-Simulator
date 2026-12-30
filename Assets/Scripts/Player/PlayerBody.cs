@@ -19,7 +19,7 @@ using UnityEngine.Serialization;
 /// </summary>
 public class PlayerBody : NetworkBehaviour
 {
-    public enum Slot { Top, Bottom, Shoes, Hat }
+    public enum Slot { Top, Bottom, Shoes, Hat, Hair } // (new ones at the end: saved as numbers)
 
     [Serializable]
     public class Body
@@ -56,6 +56,9 @@ public class PlayerBody : NetworkBehaviour
         public BodyPart covers;
         [Tooltip("How often customers wear it, against the other pieces for the same slot on their look (0: never).")]
         [Min(0f)] public float customerWeight = 1f;
+        [Tooltip("A hat: the hair comes off while it's worn (a hat made to be worn without hair). Off: the hair " +
+                 "shows with it (a hat made to fit over hair).")]
+        public bool hidesHair;
         [Tooltip("Worn, its main mesh takes the material of the store item it came from (the jeans' denim, a silk " +
                  "shirt's sheen). Off: it keeps the body model's own material.")]
         public bool useItemMaterial = true;
@@ -140,6 +143,8 @@ public class PlayerBody : NetworkBehaviour
         foreach (Slot slot in Enum.GetValues(typeof(Slot)))
         {
             int p = l.PieceIn(slot);
+            // Not a piece for this slot (an older save with no hair saved reads as piece 0): nothing there.
+            if (p != None && (p >= list.Count || list[p].slot != slot)) { e.Set(slot, None, 0); continue; }
             if (p == None || Fits(model, list, p)) continue;
             int usual = Usual(model, list, slot);
             e.Set(slot, usual < 0 ? None : (byte)usual, 0);
@@ -150,6 +155,9 @@ public class PlayerBody : NetworkBehaviour
             if (p == None || p >= list.Count || list[p].takesSlots == null) continue;
             foreach (var taken in list[p].takesSlots) if (taken != slot) e.Set(taken, None, 0);
         }
+        // A hat made to be worn without hair: the hair comes off under it.
+        int hatOn = e.PieceIn(Slot.Hat);
+        if (hatOn != None && hatOn < list.Count && list[hatOn].hidesHair) e.Set(Slot.Hair, None, 0);
         return e;
     }
 
@@ -391,6 +399,7 @@ public class PlayerBody : NetworkBehaviour
     {
         public byte body, skin;          // body: index in Bodies; skin: 0..255 along Skin Tones
         public byte top, bottom, shoes, hat;                      // piece index, 255 = nothing
+        public byte hair;                                         // (no paint or store item: the mesh's own look)
         // Paint ids (0 = the mesh's own), or from ClothingDesigns.DyeBase up a Clothing Maker design.
         public ushort topColor, bottomColor, shoesColor, hatColor;
         // The store item each came from (its material; 0 = the body model's own).
@@ -402,17 +411,18 @@ public class PlayerBody : NetworkBehaviour
             s.SerializeValue(ref top); s.SerializeValue(ref bottom); s.SerializeValue(ref shoes); s.SerializeValue(ref hat);
             s.SerializeValue(ref topColor); s.SerializeValue(ref bottomColor); s.SerializeValue(ref shoesColor); s.SerializeValue(ref hatColor);
             s.SerializeValue(ref topItem); s.SerializeValue(ref bottomItem); s.SerializeValue(ref shoesItem); s.SerializeValue(ref hatItem);
+            s.SerializeValue(ref hair);
         }
 
         public bool Equals(Look o) => body == o.body && skin == o.skin && top == o.top && bottom == o.bottom && shoes == o.shoes &&
                                       hat == o.hat && topColor == o.topColor && bottomColor == o.bottomColor &&
                                       shoesColor == o.shoesColor && hatColor == o.hatColor && topItem == o.topItem &&
-                                      bottomItem == o.bottomItem && shoesItem == o.shoesItem && hatItem == o.hatItem;
+                                      bottomItem == o.bottomItem && shoesItem == o.shoesItem && hatItem == o.hatItem && hair == o.hair;
 
-        public byte PieceIn(Slot s) => s switch { Slot.Top => top, Slot.Bottom => bottom, Slot.Shoes => shoes, _ => hat };
-        public ushort ColorIn(Slot s) => s switch { Slot.Top => topColor, Slot.Bottom => bottomColor, Slot.Shoes => shoesColor, _ => hatColor };
+        public byte PieceIn(Slot s) => s switch { Slot.Top => top, Slot.Bottom => bottom, Slot.Shoes => shoes, Slot.Hair => hair, _ => hat };
+        public ushort ColorIn(Slot s) => s switch { Slot.Top => topColor, Slot.Bottom => bottomColor, Slot.Shoes => shoesColor, Slot.Hair => 0, _ => hatColor };
 
-        public int ItemIn(Slot s) => s switch { Slot.Top => topItem, Slot.Bottom => bottomItem, Slot.Shoes => shoesItem, _ => hatItem };
+        public int ItemIn(Slot s) => s switch { Slot.Top => topItem, Slot.Bottom => bottomItem, Slot.Shoes => shoesItem, Slot.Hair => 0, _ => hatItem };
 
         public void Set(Slot s, byte piece, ushort color, int item = 0)
         {
@@ -421,6 +431,7 @@ public class PlayerBody : NetworkBehaviour
                 case Slot.Top: top = piece; topColor = color; topItem = item; break;
                 case Slot.Bottom: bottom = piece; bottomColor = color; bottomItem = item; break;
                 case Slot.Shoes: shoes = piece; shoesColor = color; shoesItem = item; break;
+                case Slot.Hair: hair = piece; break;
                 default: hat = piece; hatColor = color; hatItem = item; break;
             }
         }
@@ -461,7 +472,7 @@ public class PlayerBody : NetworkBehaviour
     private MaterialPropertyBlock block;
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), ColorId = Shader.PropertyToID("_Color");
 
-    private static Look DefaultLook() => new() { skin = 128, top = None, bottom = None, shoes = None, hat = None };
+    private static Look DefaultLook() => new() { skin = 128, top = None, bottom = None, shoes = None, hat = None, hair = None };
 
     private static Gradient DefaultSkinTones()
     {
@@ -668,7 +679,8 @@ public class PlayerBody : NetworkBehaviour
         {
             int w = worn.PieceIn(s);
             if (w == None) { l.Set(s, None, 0); continue; }
-            if (w >= pieces.Count || !Fits(ActiveModel, pieces, w)) continue;
+            // (Not a piece for this slot, like an older save with no hair in it: what they have now stays.)
+            if (w >= pieces.Count || pieces[w].slot != s || !Fits(ActiveModel, pieces, w)) continue;
             l.Set(s, (byte)w, worn.ColorIn(s), worn.ItemIn(s));
         }
         look.Value = l;
