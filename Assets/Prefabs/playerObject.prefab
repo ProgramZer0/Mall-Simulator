@@ -412,7 +412,7 @@ MonoBehaviour:
   hand: {fileID: 0}
   handOffset: {x: 0, y: 0, z: 0}
   handRotation: {x: 0, y: 0, z: 0}
-  typingShift: {x: -0.06, y: 0.06, z: -0.04}
+  typingShift: {x: 0, y: 0, z: 0}
   typingShiftSpeed: 8
   range: 4
   defaultMarkup: 1.2

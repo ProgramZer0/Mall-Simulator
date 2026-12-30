@@ -40,7 +40,7 @@ public class PriceScanner : NetworkBehaviour
     [SerializeField] private Vector3 handRotation = new(-90f, 0f, 0f);
     [Tooltip("While typing a price, the scanner moves this much more (right, up, forward) toward the middle so the " +
              "display is easy to read. Zero = it stays put.")]
-    [SerializeField] private Vector3 typingShift = new(-0.06f, 0.06f, -0.04f);
+    [SerializeField] private Vector3 typingShift = Vector3.zero;
     [Tooltip("How fast it moves there and back.")]
     [SerializeField] private float typingShiftSpeed = 8f;
     [Tooltip("How far you can scan, in meters.")]
@@ -121,9 +121,11 @@ public class PriceScanner : NetworkBehaviour
     // Slide the scanner toward the middle while typing, and back after.
     private void LateUpdate()
     {
-        if (handVisual == null) return;
+        if (handVisual == null || typingShift == Vector3.zero) return; // (no shift: it stays right where it is)
         float target = typing ? 1f : 0f;
         if (Mathf.Approximately(shift, target)) return;
+        // Starting from rest: where it is now is its rest spot (the hand may have been re-placed since it came out).
+        if (shift <= 0f) restLocal = handVisual.transform.localPosition;
         shift = Mathf.MoveTowards(shift, target, typingShiftSpeed * Time.deltaTime);
         float eased = shift * shift * (3f - 2f * shift);
         // The typing shift is meters along your view (right, up, forward), turned into the hand's own space and
