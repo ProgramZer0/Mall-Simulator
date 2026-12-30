@@ -154,6 +154,9 @@ public class MainMenu : MonoBehaviour
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
         canvasRoot = screen;
         status = statusText;
+        // Own screen with no Status Text set: one is made along its bottom, so messages ("No mall found for
+        // code...", "Connecting...") always show.
+        if (status == null && Own && screen != null) status = MakeStatusText(screen.transform);
         if (status != null) statusColor = status.color;
         Wire(hostButton, () => ShowPage(Page.Host));
         Wire(joinButton, () => ShowPage(Page.Join));
@@ -235,6 +238,11 @@ public class MainMenu : MonoBehaviour
                 SetActive(aloneGroup, mode == MallConnection.Mode.Solo);
                 SetActive(hostingGroup, mode == MallConnection.Mode.Hosting);
                 SetActive(inFriendsLobbyGroup, mode == MallConnection.Mode.Client);
+                // The code, address and player count: hosting or in a friend's lobby, wherever they sit.
+                bool connected = mode == MallConnection.Mode.Hosting || mode == MallConnection.Mode.Client;
+                if (joinInfoText != null) joinInfoText.gameObject.SetActive(connected);
+                if (playersText != null) playersText.gameObject.SetActive(connected);
+                if (copyCodeButton != null && !connected) copyCodeButton.gameObject.SetActive(false);
                 // The code (or address) and player count: hosting, and in a friend's lobby (to pass the code on).
                 if (mode == MallConnection.Mode.Hosting || mode == MallConnection.Mode.Client)
                 {
@@ -680,6 +688,25 @@ public class MainMenu : MonoBehaviour
 #else
         Application.Quit();
 #endif
+    }
+
+    private TMP_Text MakeStatusText(Transform parent)
+    {
+        var go = new GameObject("Status (made)", typeof(RectTransform));
+        go.layer = parent.gameObject.layer;
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(parent, false);
+        rt.anchorMin = new Vector2(0.05f, 0.02f);
+        rt.anchorMax = new Vector2(0.95f, 0.12f);
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+        var t = go.AddComponent<TextMeshProUGUI>();
+        t.alignment = TextAlignmentOptions.Center;
+        t.enableAutoSizing = true;
+        t.fontSizeMin = 8f;
+        t.fontSizeMax = 36f;
+        t.raycastTarget = false;
+        t.text = "";
+        return t;
     }
 
     private bool warnedNoStatus;
