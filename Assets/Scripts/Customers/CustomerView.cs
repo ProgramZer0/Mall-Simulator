@@ -187,11 +187,11 @@ public class CustomerView : MonoBehaviour
     /// materials want a white or light base color. Meshes starting "Shoe" get the shoe color.
     /// </summary>
     public void SetOutfit(Color skin, bool clothes, Color shirt, Color pants, Color shoes, string[] skinParts,
-                          ClothingSet set = null, uint pick = 0)
+                          ClothingSet set = null, uint pick = 0, bool noDresses = false)
     {
         if (plain) return;
         var renderers = GetComponentsInChildren<Renderer>(true);
-        if (set != null && set.garments.Count > 0 && DressFrom(set, pick, renderers, skin, clothes, shirt, pants, shoes)) return;
+        if (set != null && set.garments.Count > 0 && DressFrom(set, pick, renderers, skin, clothes, shirt, pants, shoes, noDresses)) return;
         // Skin: the meshes named in Skin Parts; none named, ones called Body, Head or Skin; none of those either,
         // every mesh but the clothes.
         bool named = skinParts != null && skinParts.Length > 0;
@@ -231,9 +231,12 @@ public class CustomerView : MonoBehaviour
     /// machine). Have: the pieces on their model. One per slot by Customer Weight (hats by Customer Hat Chance); a
     /// dress takes over the slots it covers.
     /// </summary>
-    public static System.Collections.Generic.HashSet<int> PickWorn(ClothingSet set, uint pick, System.Collections.Generic.IEnumerable<int> have)
+    public static System.Collections.Generic.HashSet<int> PickWorn(ClothingSet set, uint pick, System.Collections.Generic.IEnumerable<int> have,
+                                                                   bool noDresses = false)
     {
         var keys = new System.Collections.Generic.List<int>(have);
+        // No dresses (children): pieces that take over other slots, or are called a dress, aren't picked.
+        if (noDresses) keys.RemoveAll(g => IsDress(set.garments[g]));
         var worn = new System.Collections.Generic.HashSet<int>();
         int slots = System.Enum.GetValues(typeof(PlayerBody.Slot)).Length;
         for (int slot = 0; slot < slots; slot++)
@@ -263,6 +266,10 @@ public class CustomerView : MonoBehaviour
         return worn;
     }
 
+    private static bool IsDress(PlayerBody.Piece piece) =>
+        (piece.takesSlots != null && piece.takesSlots.Length > 0) ||
+        (piece.mesh != null && piece.mesh.IndexOf("Dress", System.StringComparison.OrdinalIgnoreCase) >= 0);
+
     /// <summary>The pieces of a set on a model (piece numbers), in the model's order, as DressFrom sees them.</summary>
     public static System.Collections.Generic.List<int> PiecesOn(ClothingSet set, GameObject model)
     {
@@ -276,7 +283,8 @@ public class CustomerView : MonoBehaviour
         return list;
     }
 
-    private bool DressFrom(ClothingSet set, uint pick, Renderer[] renderers, Color skin, bool clothes, Color shirt, Color pants, Color shoes)
+    private bool DressFrom(ClothingSet set, uint pick, Renderer[] renderers, Color skin, bool clothes, Color shirt, Color pants, Color shoes,
+                           bool noDresses = false)
     {
         var have = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<(Renderer r, PlayerBody.MeshRole role)>>();
         foreach (var r in renderers)
@@ -293,7 +301,7 @@ public class CustomerView : MonoBehaviour
         foreach (var r in renderers)
             if (set.IndexOfMesh(r.gameObject.name) < 0 && IsAnyClothing(r.gameObject.name)) others.Add(r.gameObject);
 
-        var worn = PickWorn(set, pick, have.Keys);
+        var worn = PickWorn(set, pick, have.Keys, noDresses);
         BodyPart covered = BodyPart.None; // (for an older look's skin parts)
         foreach (int g in worn) covered |= set.garments[g].covers;
         var wornRenderers = new System.Collections.Generic.List<Renderer>();

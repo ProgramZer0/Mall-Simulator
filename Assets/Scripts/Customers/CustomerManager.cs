@@ -1154,6 +1154,7 @@ public partial class CustomerManager : NetworkBehaviour
             c.child = true;
             // Their own child models when there are some (drawn as they are), else an adult look made smaller.
             if (childLooks.Count > 0) c.look = (byte)(Random.Range(0, Mathf.Min(childLooks.Count, 64)) | ChildModel);
+            else if (UsesBodies && maleCustomer != null) c.look = (byte)(c.look & ~1); // children: the male model
             c.look |= ChildLook; // a child, on every machine
             c.thief = false;
             c.budgetCents = 0; // their parent buys for them
@@ -3462,7 +3463,8 @@ public partial class CustomerManager : NetworkBehaviour
             s ^= s >> 15;
             Color shoes = shoeColors != null && shoeColors.Length > 0 ? shoeColors[s % (uint)shoeColors.Length] : Color.gray;
             uint pick = PickOf(id); // which clothes (the same on every machine)
-            views[id].SetOutfit(skin, clothes, Unpack565(outfit >> 16), Unpack565(outfit & 0xFFFF), shoes, skinParts, wears, pick);
+            views[id].SetOutfit(skin, clothes, Unpack565(outfit >> 16), Unpack565(outfit & 0xFFFF), shoes, skinParts, wears, pick,
+                                noDresses: child); // (children: no dresses)
         }
         StrollerForNewView(id);
     }
