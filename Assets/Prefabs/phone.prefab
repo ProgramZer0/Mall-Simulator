@@ -2889,6 +2889,69 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 3fe88e4eaf2950d4eb88aed1e6a439a4, type: 3}
   - name: Space
     sprite: {fileID: 21300000, guid: 863f50e4efdeb3042a48c22cae622340, type: 3}
+--- !u!1 &7167907141894101296
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8658625854341556422}
+  - component: {fileID: 6194971987786738004}
+  m_Layer: 0
+  m_Name: bank
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &8658625854341556422
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7167907141894101296}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5230052667094434087}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: -1.2774353, y: 12.76001}
+  m_SizeDelta: {x: -11.4, y: -58.66}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &6194971987786738004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7167907141894101296}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32a888e29bc440db88547fead78bcbff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BankApp
+  appName: Bank
+  icon: {fileID: 0}
+  style:
+    rowHeight: 30
+    spacing: 6
+    padding: 8
+    fontSize: 16
+    smallFontSize: 13
+    text: {r: 0.92, g: 0.94, b: 0.97, a: 1}
+    dimText: {r: 0.65, g: 0.7, b: 0.78, a: 1}
+    button: {r: 0.2, g: 0.24, b: 0.32, a: 1}
+    accent: {r: 0.3, g: 0.6, b: 1, a: 1}
+    track: {r: 0.18, g: 0.2, b: 0.26, a: 1}
+    font: {fileID: 11400000, guid: 52f8877ef5961d443a47c49319039e0b, type: 2}
+  unlockLevel: 0
 --- !u!1 &7374385384842559054
 GameObject:
   m_ObjectHideFlags: 0
@@ -3079,6 +3142,7 @@ RectTransform:
   - {fileID: 5355024647505745012}
   - {fileID: 3293232764963161973}
   - {fileID: 7736270300089788479}
+  - {fileID: 8658625854341556422}
   - {fileID: 5684606495373981353}
   - {fileID: 5864407287781479645}
   - {fileID: 4426761700705342385}

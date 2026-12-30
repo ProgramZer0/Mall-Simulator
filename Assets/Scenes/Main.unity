@@ -34137,6 +34137,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MallManager
   ShowTopMostFoldoutHeaderGroup: 1
+  readyTimeout: 30
   assignStarterPlots: 1
   releaseOnDisconnect: 1
   maxStoresPerTeam: 6
@@ -34228,6 +34229,16 @@ MonoBehaviour:
   devDeliverySeconds: 10
   devMoneyAmount: 100000
   showDebugHud: 0
+  mallLoanBelow: 1000
+  mallLoanMax: 500
+  mallLoanMaxPerLevel: 250
+  mallLoanRate: 0.3
+  rateRisePerLoan: 0.1
+  mallLoanCooldownMinutes: 20
+  repayShare: 0.25
+  loanTermMinutes: 60
+  maxPlayerRatePercent: 100
+  offerSeconds: 120
 --- !u!114 &451575852
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -34340,6 +34351,8 @@ MonoBehaviour:
   alsoFromResources: 1
   halfPriceScoreAtSensitivity0: 1.5
   halfPriceScoreAtSensitivity2: 2
+  maxPriceOverMarket: 3
+  maxPriceOverMarketAtSensitivity2: 1.5
   rarityScores:
   - rarity: 0
     atLove0: 1
@@ -35011,6 +35024,7 @@ MonoBehaviour:
   frontReach: 1.2
   frontSettleSeconds: 3
   patienceSeconds: 200
+  scannedWaitBonus: 60
   secondsPerItemGuess: 6
   overpriceTemptation: 3
   lowAppealTemptation: 4
