@@ -117,7 +117,8 @@ public class MultiplayerApp : MonoBehaviour, IPhoneApp
         else if (nm.SpawnManager != null)
             foreach (var o in nm.SpawnManager.SpawnedObjectsList) if (o.IsPlayerObject) ids.Add(o.OwnerClientId);
         ids.Sort();
-        Header(conn != null && conn.MaxPlayers > 0 ? $"Players  {ids.Count} / {conn.MaxPlayers}" : $"Players  {ids.Count}");
+        // (Only the host knows the limit: a joining player just sees how many are here.)
+        Header(nm.IsServer && conn != null && conn.MaxPlayers > 0 ? $"Players  {ids.Count} / {conn.MaxPlayers}" : $"Players  {ids.Count}");
         foreach (ulong id in ids)
         {
             string name = PlayerNameTag.NameOf(id);
