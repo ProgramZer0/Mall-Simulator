@@ -132,8 +132,20 @@ public class TruckBay : MonoBehaviour, IPlayerUsable
     [SerializeField, Min(0.02f)] private float lampSize = 0.18f;
     [Tooltip("How brightly it glows (its emission; brighter shows up more with bloom).")]
     [SerializeField, Min(0f)] private float lampGlow = 2.5f;
+    [Tooltip("Your dock light model (a prefab): put at the lamp spot, facing the way the bay faces, instead of the " +
+             "plain ball. Its glowing part turns green or red. Leave empty for the ball.")]
+    [SerializeField] private GameObject lampPrefab;
+    [Tooltip("Or one already placed in the scene for this bay (wins over Lamp Prefab).")]
+    [SerializeField] private GameObject lampModel;
+    [Tooltip("Which material on the model glows (its slot number on the renderer). -1: the one named like " +
+             "Glow Material Name, or every material if none is.")]
+    [SerializeField] private int glowMaterialIndex = -1;
+    [Tooltip("The model's glowing material is the one whose name has this in it (when Glow Material Index is -1).")]
+    [SerializeField] private string glowMaterialName = "light";
 
     private Renderer lamp;
+    private int lampSlot = -1;   // the glowing material's slot (-1: all of them)
+    private Light lampLight;     // a real light in the model, if it has one (colored too)
     private MaterialPropertyBlock lampBlock;
     private int lampState = -1;
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), ColorId = Shader.PropertyToID("_Color"),
@@ -147,6 +159,48 @@ public class TruckBay : MonoBehaviour, IPlayerUsable
         else if (hasDoorway)
             at = new Vector3(doorwayBounds.center.x, doorwayBounds.max.y - 0.2f + lampSize, doorwayBounds.center.z) - transform.forward * 0.35f;
         else at = transform.position + Vector3.up * 3f - transform.forward * 0.35f;
+
+        // Your model: placed (or already there), its glowing material made to glow.
+        GameObject model = lampModel;
+        if (model == null && lampPrefab != null)
+        {
+            model = Instantiate(lampPrefab, at, transform.rotation, transform);
+            model.name = "Bay Light";
+            Vector3 parentScale = transform.lossyScale, own = lampPrefab.transform.localScale; // (its own size, whatever the bay's scale)
+            model.transform.localScale = new Vector3(own.x / Mathf.Max(0.0001f, Mathf.Abs(parentScale.x)),
+                                                     own.y / Mathf.Max(0.0001f, Mathf.Abs(parentScale.y)),
+                                                     own.z / Mathf.Max(0.0001f, Mathf.Abs(parentScale.z)));
+        }
+        if (model != null)
+        {
+            lampLight = model.GetComponentInChildren<Light>(true);
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                int slot = glowMaterialIndex;
+                if (slot < 0 && !string.IsNullOrEmpty(glowMaterialName))
+                    for (int i = 0; i < mats.Length; i++)
+                        if (mats[i] != null && mats[i].name.IndexOf(glowMaterialName, System.StringComparison.OrdinalIgnoreCase) >= 0) { slot = i; break; }
+                if (slot >= mats.Length) continue;
+                if (glowMaterialIndex < 0 && slot < 0 && lamp != null) continue; // (named part not here: try other renderers)
+                lamp = r;
+                lampSlot = slot;
+                // Its own copy of the glowing material, with emission on (colors go on with a property block).
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if ((slot >= 0 && i != slot) || mats[i] == null) continue;
+                    mats[i] = new Material(mats[i]) { name = mats[i].name + " (Bay Light)" };
+                    mats[i].EnableKeyword("_EMISSION");
+                    mats[i].globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                }
+                r.sharedMaterials = mats;
+                if (slot >= 0) break; // found the glowing part
+            }
+            if (lamp == null) Debug.LogWarning($"[TruckBay] {name}: the dock light model has no renderer to light up.", model);
+            lampBlock = new MaterialPropertyBlock();
+            return;
+        }
+
         var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         go.name = "Bay Light";
         if (go.TryGetComponent<Collider>(out var col)) Destroy(col);
@@ -176,7 +230,9 @@ public class TruckBay : MonoBehaviour, IPlayerUsable
         lampBlock.SetColor(BaseColorId, c);
         lampBlock.SetColor(ColorId, c);
         lampBlock.SetColor(EmissionId, c * lampGlow);
-        lamp.SetPropertyBlock(lampBlock);
+        if (lampSlot >= 0) lamp.SetPropertyBlock(lampBlock, lampSlot);
+        else lamp.SetPropertyBlock(lampBlock);
+        if (lampLight != null) lampLight.color = c;
     }
 
     [Tooltip("The dock this bay serves. Empty: the LoadingDockZone it stands in.")]
