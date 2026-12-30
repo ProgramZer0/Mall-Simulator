@@ -56,6 +56,10 @@ public class ShipmentPackage : NetworkBehaviour
     // this, so ordinary items don't pay for two extra synced values each.
     private readonly NetworkVariable<ulong> reservedTeam =
         new(ulong.MaxValue, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+    // Whose delivery it is: kept when the hold comes off (a truck opened to anyone, left at the dock), so taking
+    // it to them still counts as a drop-off.
+    private readonly NetworkVariable<ulong> orderedByTeam =
+        new(ulong.MaxValue, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
     private readonly NetworkVariable<double> reservedUntil =
         new(0d, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
@@ -68,7 +72,7 @@ public class ShipmentPackage : NetworkBehaviour
     }
 
     /// <summary>The team that ordered this delivery (ulong.MaxValue if none), even after its hold runs out.</summary>
-    public ulong OrderedBy => reservedTeam.Value;
+    public ulong OrderedBy => orderedByTeam.Value != ulong.MaxValue ? orderedByTeam.Value : reservedTeam.Value;
 
     /// <summary>True if this delivery is still held for a different team.</summary>
     public bool IsReservedAgainst(ulong teamId) =>
@@ -80,6 +84,7 @@ public class ShipmentPackage : NetworkBehaviour
         if (!IsServer) return;
         reservedTeam.Value = teamId;
         reservedUntil.Value = NetworkManager.ServerTime.Time + seconds;
+        if (teamId != ulong.MaxValue) orderedByTeam.Value = teamId; // (the hold coming off doesn't forget whose it is)
     }
 
     /// <summary>Server: set what's inside (before Spawn, it arrives with the box).</summary>
