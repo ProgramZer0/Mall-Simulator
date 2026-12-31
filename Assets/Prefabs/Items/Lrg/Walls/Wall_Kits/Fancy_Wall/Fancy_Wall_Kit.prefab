@@ -173,6 +173,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!54 &7971765392998675163
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -272,3 +273,4 @@ MonoBehaviour:
   autoName: Wall Kit
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 828e8ded47724b1498f79b8036a70de3

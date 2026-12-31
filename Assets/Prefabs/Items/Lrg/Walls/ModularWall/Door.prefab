@@ -192,6 +192,7 @@ MonoBehaviour:
   autoName: Door
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 33d1a8b358b712e4988efef9b4e1b1d6
 --- !u!114 &5246992906918452419
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -222,6 +223,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &6309640777389838671
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -287,6 +289,7 @@ MonoBehaviour:
     direction: 1
   - part: {fileID: 7598612228791655152}
     direction: -1
+  slideAxis: 0
   openAngle: 90
   distance: 1
   duration: 0.6

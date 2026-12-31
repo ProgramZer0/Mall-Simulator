@@ -173,6 +173,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!54 &7971765392998675163
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -272,3 +273,4 @@ MonoBehaviour:
   autoName: Wooden Stakes Wall Kit
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: e24e0e85496056640b8c722096396866

@@ -140,6 +140,7 @@ MonoBehaviour:
   autoName: 
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: b595e0e516f410c4d9b25e1ec690c79a
 --- !u!114 &4210074502664437292
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -195,6 +196,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &1298693382030761777
 MonoBehaviour:
   m_ObjectHideFlags: 0

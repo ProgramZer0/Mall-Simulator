@@ -167,6 +167,7 @@ MonoBehaviour:
   autoName: Bigt TALL Window
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 861afb34f8ded0e418080f960289fa71
 --- !u!114 &6691911093833685886
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -197,6 +198,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &7166040245009018403
 MonoBehaviour:
   m_ObjectHideFlags: 0

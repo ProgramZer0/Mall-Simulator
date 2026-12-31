@@ -143,6 +143,7 @@ MonoBehaviour:
   autoName: TV Stand
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 045f3b2c903d5a847bbcc368ca358459
 --- !u!114 &1991989972614156687
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -198,6 +199,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &7107584821330657423
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -37,6 +37,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 7468198640657900036, guid: dc8754ff4f4f1d84cbbc74a4d428d897, type: 3}
     - target: {fileID: 1932967595074668903, guid: 5d3eadab2de5bbe48950b14a4834813f, type: 3}
+      propertyPath: idOwner
+      value: cf42fec811ee1ab43b45b665b792036c
+      objectReference: {fileID: 0}
+    - target: {fileID: 1932967595074668903, guid: 5d3eadab2de5bbe48950b14a4834813f, type: 3}
       propertyPath: item.id
       value: 1120
       objectReference: {fileID: 0}

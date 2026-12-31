@@ -5566,6 +5566,7 @@ MonoBehaviour:
   autoName: Cheap Counter
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 8af42cf235b76e54ca878f0bd3fe903f
 --- !u!114 &2139408183030564068
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5636,6 +5637,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &4152219948642757432
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5652,6 +5654,7 @@ MonoBehaviour:
   leaves:
   - part: {fileID: 8963076114344789846}
     direction: 0
+  slideAxis: 0
   openAngle: 90
   distance: 0.3
   duration: 0.6

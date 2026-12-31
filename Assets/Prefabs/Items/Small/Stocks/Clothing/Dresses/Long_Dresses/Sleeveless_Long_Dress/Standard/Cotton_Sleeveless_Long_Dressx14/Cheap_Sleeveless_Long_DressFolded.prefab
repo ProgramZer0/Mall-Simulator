@@ -199,6 +199,7 @@ MonoBehaviour:
   autoName: Cheap Sleeveless Long Dress Folded
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: c5989790ad974cc40b4379a7785b89a2
 --- !u!114 &4177072687628344317
 MonoBehaviour:
   m_ObjectHideFlags: 0

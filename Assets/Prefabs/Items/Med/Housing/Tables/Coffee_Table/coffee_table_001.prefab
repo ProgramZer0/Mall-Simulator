@@ -143,6 +143,7 @@ MonoBehaviour:
   autoName: Coffee Table
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 96b426a9102bd0a42a28f55f513f6dc4
 --- !u!114 &4489468783249150990
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -198,6 +199,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &7972396202439994978
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -143,6 +143,7 @@ MonoBehaviour:
   autoName: Desk
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: c7189a9b799522743aa7762be4015433
 --- !u!114 &224918330464497576
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -198,6 +199,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &4258472812711468447
 MonoBehaviour:
   m_ObjectHideFlags: 0

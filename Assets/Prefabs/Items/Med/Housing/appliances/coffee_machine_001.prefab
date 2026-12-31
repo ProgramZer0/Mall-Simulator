@@ -144,6 +144,7 @@ MonoBehaviour:
   autoName: Coffee Machine
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: a113b7eee6d52624ab08f041c978bb40
 --- !u!114 &4860602410174846613
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -199,6 +200,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &1456679342301895582
 MonoBehaviour:
   m_ObjectHideFlags: 0

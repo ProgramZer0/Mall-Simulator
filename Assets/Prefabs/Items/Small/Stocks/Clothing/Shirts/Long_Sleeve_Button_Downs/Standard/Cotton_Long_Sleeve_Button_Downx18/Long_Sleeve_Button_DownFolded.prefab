@@ -199,6 +199,7 @@ MonoBehaviour:
   autoName: Long Sleeve Button Down Folded
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: efefb43f7c6b70e408b0364af72aa2bb
 --- !u!114 &3830383042334630624
 MonoBehaviour:
   m_ObjectHideFlags: 0

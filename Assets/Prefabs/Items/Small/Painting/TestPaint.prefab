@@ -187,6 +187,7 @@ MonoBehaviour:
   autoName: Test Paint
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 8da3b69830e0af64fbf5e08640760dc2
 --- !u!114 &323429474624334279
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -217,6 +218,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!54 &7971765392998675163
 Rigidbody:
   m_ObjectHideFlags: 0

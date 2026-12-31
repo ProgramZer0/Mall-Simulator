@@ -142,6 +142,7 @@ MonoBehaviour:
   autoName: Musical Instrument
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 6ee930d082194894883de0d8146c37e0
 --- !u!114 &2241301849432326958
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -197,6 +198,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &3947638125382417486
 MonoBehaviour:
   m_ObjectHideFlags: 0

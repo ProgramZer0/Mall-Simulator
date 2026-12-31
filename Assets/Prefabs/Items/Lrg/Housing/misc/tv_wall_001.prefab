@@ -143,6 +143,7 @@ MonoBehaviour:
   autoName: Tv Wall
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 5583c3a1de376284abee9bbceeb35ac0
 --- !u!114 &2217138162785834696
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -198,6 +199,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &8540455621425321256
 MonoBehaviour:
   m_ObjectHideFlags: 0

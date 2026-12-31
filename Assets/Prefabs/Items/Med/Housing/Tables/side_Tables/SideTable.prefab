@@ -224,6 +224,7 @@ MonoBehaviour:
   autoName: Side Table
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: a98a64d474d5e9046b81cda572cc0b64
 --- !u!114 &7937510481625265094
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -254,6 +255,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &818582580531521703
 MonoBehaviour:
   m_ObjectHideFlags: 0

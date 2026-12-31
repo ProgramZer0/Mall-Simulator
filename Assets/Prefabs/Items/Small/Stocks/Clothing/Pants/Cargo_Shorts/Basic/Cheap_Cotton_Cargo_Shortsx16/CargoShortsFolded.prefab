@@ -128,6 +128,7 @@ MonoBehaviour:
   autoName: Cargo Shorts Folded
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: e814695d36e80fd4ba6ea74a7e6109df
 --- !u!114 &575056675777320042
 MonoBehaviour:
   m_ObjectHideFlags: 0

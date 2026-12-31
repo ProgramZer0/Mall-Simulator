@@ -190,6 +190,7 @@ MonoBehaviour:
   autoName: Doorway
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: ae88e9a5964c9df4283014ef2a360925
 --- !u!114 &399705071185705681
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -220,6 +221,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &4226562737500381729
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -143,6 +143,7 @@ MonoBehaviour:
   autoName: Kitchen Chair
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 0f4f30f1f1b708c459283ec057d12d5e
 --- !u!114 &700802731126215077
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -198,6 +199,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &8986762310969252992
 MonoBehaviour:
   m_ObjectHideFlags: 0

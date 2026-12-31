@@ -142,6 +142,7 @@ MonoBehaviour:
   autoName: Closet
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 14430f492d58f0e4cbd6d0b892066200
 --- !u!114 &8372728488915897973
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -197,6 +198,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &8766987206004918153
 MonoBehaviour:
   m_ObjectHideFlags: 0

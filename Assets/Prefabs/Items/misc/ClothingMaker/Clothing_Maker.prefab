@@ -187,6 +187,7 @@ MonoBehaviour:
   autoName: Clothing Maker
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 02e6a4a8f0c552b4a8378cfabd8184c8
 --- !u!114 &-138942048687291774
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -217,6 +218,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &-4817186194148987620
 MonoBehaviour:
   m_ObjectHideFlags: 0

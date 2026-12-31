@@ -173,6 +173,7 @@ MonoBehaviour:
   autoName: Cloth Rack
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 5722825167f8c9d48866a8bb78d0e439
 --- !u!114 &5899304444592614379
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -203,6 +204,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &3570835795013352836
 MonoBehaviour:
   m_ObjectHideFlags: 0

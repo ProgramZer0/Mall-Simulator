@@ -144,6 +144,7 @@ MonoBehaviour:
   autoName: Long Sleeve Button Down Hang
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: b21a66cef94777a44b34d269ebe7af5f
 --- !u!114 &4999445666270352648
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -199,6 +200,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &3986867989374433409
 MonoBehaviour:
   m_ObjectHideFlags: 0

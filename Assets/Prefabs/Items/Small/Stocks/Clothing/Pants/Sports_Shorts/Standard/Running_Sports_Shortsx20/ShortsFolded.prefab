@@ -133,6 +133,7 @@ MonoBehaviour:
   autoName: Shorts Folded
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 39dbae3d9fff6c8428942e9f6cb0ff10
 --- !u!114 &8369624749008802302
 MonoBehaviour:
   m_ObjectHideFlags: 0

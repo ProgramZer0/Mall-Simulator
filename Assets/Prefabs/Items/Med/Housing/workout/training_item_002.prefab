@@ -143,6 +143,7 @@ MonoBehaviour:
   autoName: Training Item
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: a7ba2a9fc86ad1f4fb109d7335158d54
 --- !u!114 &3938748348536595203
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -198,6 +199,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &2357438769103644364
 MonoBehaviour:
   m_ObjectHideFlags: 0

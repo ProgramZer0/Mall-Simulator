@@ -224,6 +224,7 @@ MonoBehaviour:
   autoName: Shelf 1
   iconTurn: {x: 0, y: 90, z: 0}
   iconMadeWith: {x: 0, y: 90, z: 0}
+  idOwner: 139c536f3927ad74ea955949690aa461
 --- !u!114 &8303126645448101862
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -254,6 +255,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &5578678705030454111
 MonoBehaviour:
   m_ObjectHideFlags: 0

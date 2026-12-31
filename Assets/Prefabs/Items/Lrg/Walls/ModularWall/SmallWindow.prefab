@@ -167,6 +167,7 @@ MonoBehaviour:
   autoName: Small Window
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 0445137ef25852941840332529e35f20
 --- !u!114 &9180209600854476357
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -197,6 +198,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &4743831801467924091
 MonoBehaviour:
   m_ObjectHideFlags: 0

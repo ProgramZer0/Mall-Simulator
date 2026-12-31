@@ -142,6 +142,7 @@ MonoBehaviour:
   autoName: Sofa
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: f63b38c50b5a3bd4daa65efea6f5f1ba
 --- !u!114 &2395845512126977289
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -197,6 +198,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &4004429383419719222
 MonoBehaviour:
   m_ObjectHideFlags: 0

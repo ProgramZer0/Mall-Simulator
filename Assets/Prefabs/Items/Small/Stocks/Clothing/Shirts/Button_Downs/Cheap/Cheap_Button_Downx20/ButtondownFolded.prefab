@@ -199,6 +199,7 @@ MonoBehaviour:
   autoName: 
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 6fb10bb5f569b5a48b7630ba7a3de86f
 --- !u!114 &3830383042334630624
 MonoBehaviour:
   m_ObjectHideFlags: 0

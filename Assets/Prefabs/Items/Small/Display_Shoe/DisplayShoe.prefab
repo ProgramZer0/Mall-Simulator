@@ -168,6 +168,7 @@ MonoBehaviour:
   autoName: Display Shoe
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: ce3b17f158509f345b79e18e5dc8049e
 --- !u!114 &3315525152279686768
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -198,6 +199,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &4141536290712822343
 MonoBehaviour:
   m_ObjectHideFlags: 0

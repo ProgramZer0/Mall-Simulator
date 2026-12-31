@@ -143,6 +143,7 @@ MonoBehaviour:
   autoName: Fridge
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 227fadc70b8862146a9966b523a3878f
 --- !u!114 &3843590290330096415
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -198,6 +199,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &4790796996404402022
 MonoBehaviour:
   m_ObjectHideFlags: 0

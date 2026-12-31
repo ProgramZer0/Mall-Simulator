@@ -226,6 +226,7 @@ MonoBehaviour:
   autoName: Tall Rack
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: f030217a4996980489fdacd29efe90f9
 --- !u!114 &8398910791411838683
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -256,6 +257,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &876081884657262111
 MonoBehaviour:
   m_ObjectHideFlags: 0

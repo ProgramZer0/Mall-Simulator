@@ -167,6 +167,7 @@ MonoBehaviour:
   autoName: Paint Shipment
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: ef05c615a04bbfc4e895985a1de605f6
 --- !u!114 &8469361842552670011
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -197,6 +198,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!65 &4632519094026294874
 BoxCollider:
   m_ObjectHideFlags: 0

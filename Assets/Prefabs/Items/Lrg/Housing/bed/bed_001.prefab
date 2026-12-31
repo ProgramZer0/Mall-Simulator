@@ -142,6 +142,7 @@ MonoBehaviour:
   autoName: Bed
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: e7c69af6c09a9ca4984b1fc960657d42
 --- !u!114 &6430780361786927335
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -197,6 +198,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &6021705207233968817
 MonoBehaviour:
   m_ObjectHideFlags: 0

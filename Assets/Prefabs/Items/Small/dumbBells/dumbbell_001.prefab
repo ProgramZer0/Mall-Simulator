@@ -142,6 +142,7 @@ MonoBehaviour:
   autoName: Dumbbell
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 5f195cae4520e3148a6049300dfa4096
 --- !u!114 &5866483883284939236
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -197,6 +198,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &1296131548623044346
 MonoBehaviour:
   m_ObjectHideFlags: 0

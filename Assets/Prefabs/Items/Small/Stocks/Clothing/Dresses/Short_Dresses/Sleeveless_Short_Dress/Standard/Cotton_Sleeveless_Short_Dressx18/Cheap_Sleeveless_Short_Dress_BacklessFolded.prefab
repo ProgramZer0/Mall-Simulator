@@ -199,6 +199,7 @@ MonoBehaviour:
   autoName: Cheap Sleeveless Short Dress Backless Folded
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 5e6e35e33a6e21349855bed4651fdd59
 --- !u!114 &4177072687628344317
 MonoBehaviour:
   m_ObjectHideFlags: 0

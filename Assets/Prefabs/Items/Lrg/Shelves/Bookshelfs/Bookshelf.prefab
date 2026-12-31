@@ -408,6 +408,7 @@ MonoBehaviour:
   autoName: Bookshelf
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: fea93b5b1603ff54791dca9e653d5cd8
 --- !u!114 &2127167339478188754
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -438,6 +439,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!54 &7011072592594228015
 Rigidbody:
   m_ObjectHideFlags: 0

@@ -166,6 +166,7 @@ MonoBehaviour:
   autoName: Shipment Med
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 9e156332ec14d5142bd8e76ae4bf1914
 --- !u!114 &2367394895916833759
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -196,6 +197,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &2064768236272310199
 MonoBehaviour:
   m_ObjectHideFlags: 0

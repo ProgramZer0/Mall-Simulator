@@ -169,6 +169,7 @@ MonoBehaviour:
   autoName: Pants Folded
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 9cde8162235fcff4c917e5194f46e832
 --- !u!114 &8399210473676296267
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -143,6 +143,7 @@ MonoBehaviour:
   autoName: Chair
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 6183ed99db09cb74580a72b8a63bddd6
 --- !u!114 &9035217965899561107
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -198,6 +199,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &4790911729819180411
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -190,6 +190,7 @@ MonoBehaviour:
   autoName: Curved Doorway
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: f4ef4c26a2aa3324dab1b1e4eacb5f52
 --- !u!114 &3339914593648648466
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -220,6 +221,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &3063179651413053089
 MonoBehaviour:
   m_ObjectHideFlags: 0

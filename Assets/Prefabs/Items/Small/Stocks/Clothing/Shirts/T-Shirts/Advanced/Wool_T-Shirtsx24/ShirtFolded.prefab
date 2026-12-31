@@ -137,6 +137,7 @@ MonoBehaviour:
   autoName: Shirt Folded
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 87bd89f99345b474b852487f3f3d41c5
 --- !u!114 &4761462796087798105
 MonoBehaviour:
   m_ObjectHideFlags: 0

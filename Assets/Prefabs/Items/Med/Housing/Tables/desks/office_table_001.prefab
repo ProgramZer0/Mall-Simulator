@@ -143,6 +143,7 @@ MonoBehaviour:
   autoName: Office Table
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: 3039d6d018b493e4f9ef167ef7073488
 --- !u!114 &2522431006191731656
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -198,6 +199,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &4474691751482883439
 MonoBehaviour:
   m_ObjectHideFlags: 0

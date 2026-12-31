@@ -143,6 +143,7 @@ MonoBehaviour:
   autoName: Kitchen Sink
   iconTurn: {x: 0, y: 0, z: 0}
   iconMadeWith: {x: 0, y: 0, z: 0}
+  idOwner: b2c060e3c45636246a60014ba36a49cd
 --- !u!114 &152315061390813272
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -198,6 +199,7 @@ MonoBehaviour:
   maxFallSeconds: 20
   lostFallDistance: 30
   stillSpeed: 0.05
+  maxPushOutSpeed: 1
 --- !u!114 &8136392597566446247
 MonoBehaviour:
   m_ObjectHideFlags: 0
