@@ -141,6 +141,9 @@ public class DockGuide : MonoBehaviour
 
     private void Update()
     {
+        // Store edit mode: the way off (press Show the way again for it after).
+        var me = PlayerController3D.Local;
+        if (me != null && me.TryGetComponent<StoreEditController>(out var edit) && edit.IsEditing) { Hide(); return; }
         var nm = NetworkManager.Singleton;
         var me = nm != null ? nm.LocalClient?.PlayerObject : null;
         if (me == null) { Log("Hidden: no local player.", true); Hide(); return; }
