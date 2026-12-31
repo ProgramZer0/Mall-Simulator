@@ -22,6 +22,21 @@ public class ClothingSet : ScriptableObject
              "at weight 1 and Bald at 1: half are bald). 0: never bald.")]
     [Min(0f)] public float customerBaldWeight = 0f;
 
+    [System.Serializable]
+    public class WeightedColor
+    {
+        public string name;
+        public Color color = Color.black;
+        [Tooltip("How often, against the other colors in play.")]
+        [Min(0f)] public float weight = 1f;
+    }
+
+    [Header("Hair colors (customers)")]
+    [Tooltip("Also use the main hair colors (the natural ones, on the CustomerManager).")]
+    public bool useMainHairColors = true;
+    [Tooltip("This personality's own hair colors, weighed with the main ones (goth: black, dyed purple...).")]
+    public List<WeightedColor> hairColors = new();
+
     /// <summary>The garment a mesh belongs to (its main mesh, trim or an extra part), or -1.</summary>
     public int IndexOfMesh(string meshName) => PlayerBody.PieceOfMesh(garments, meshName, out _);
 

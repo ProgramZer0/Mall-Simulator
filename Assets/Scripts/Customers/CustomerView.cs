@@ -187,11 +187,11 @@ public class CustomerView : MonoBehaviour
     /// materials want a white or light base color. Meshes starting "Shoe" get the shoe color.
     /// </summary>
     public void SetOutfit(Color skin, bool clothes, Color shirt, Color pants, Color shoes, string[] skinParts,
-                          ClothingSet set = null, uint pick = 0, bool noDresses = false)
+                          ClothingSet set = null, uint pick = 0, bool noDresses = false, Color? hairColor = null)
     {
         if (plain) return;
         var renderers = GetComponentsInChildren<Renderer>(true);
-        if (set != null && set.garments.Count > 0 && DressFrom(set, pick, renderers, skin, clothes, shirt, pants, shoes, noDresses)) return;
+        if (set != null && set.garments.Count > 0 && DressFrom(set, pick, renderers, skin, clothes, shirt, pants, shoes, noDresses, hairColor)) return;
         // Skin: the meshes named in Skin Parts; none named, ones called Body, Head or Skin; none of those either,
         // every mesh but the clothes.
         bool named = skinParts != null && skinParts.Length > 0;
@@ -304,7 +304,7 @@ public class CustomerView : MonoBehaviour
     }
 
     private bool DressFrom(ClothingSet set, uint pick, Renderer[] renderers, Color skin, bool clothes, Color shirt, Color pants, Color shoes,
-                           bool noDresses = false)
+                           bool noDresses = false, Color? hairColor = null)
     {
         var have = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<(Renderer r, PlayerBody.MeshRole role)>>();
         foreach (var r in renderers)
@@ -338,6 +338,19 @@ public class CustomerView : MonoBehaviour
                 wornRenderers.Add(r);
                 if (piece.coversInside) inside.Add(r);
                 if (role == PlayerBody.MeshRole.Extra) continue; // (extras keep their own material)
+                // Hair: their hair color, every material on it (or as modeled, with no color picked).
+                if (piece.slot == PlayerBody.Slot.Hair)
+                {
+                    if (hairColor is Color hc) { int n = Mathf.Max(1, r.sharedMaterials.Length); for (int i = 0; i < n; i++) Tint(r, hc, i); }
+                    continue;
+                }
+                // A cap's version with hair: its hair part (a material with Hair in its name) in their hair color.
+                if (hairColor is Color capHair && piece.slot == PlayerBody.Slot.Hat)
+                {
+                    var hm = r.sharedMaterials;
+                    for (int i = 0; i < hm.Length; i++)
+                        if (hm[i] != null && hm[i].name.IndexOf("hair", System.StringComparison.OrdinalIgnoreCase) >= 0) Tint(r, capHair, i);
+                }
                 Color main;
                 if (piece.slot == PlayerBody.Slot.Shoes) main = shoes;
                 else if (clothes) main = piece.slot == PlayerBody.Slot.Bottom ? pants : shirt;

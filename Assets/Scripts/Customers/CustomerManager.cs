@@ -249,6 +249,22 @@ public partial class CustomerManager : NetworkBehaviour
     [SerializeField] private List<GameObject> childLooks = new();
     [Tooltip("How big children are drawn, compared with adults, when they use an adult look (no Child Looks).")]
     [Range(0.3f, 1f)] [SerializeField] private float childScale = 0.65f;
+
+    [Tooltip("The main (natural) hair colors every personality uses, unless its Clothing Set turns them off. Each " +
+             "personality's own Hair Colors are weighed in with these.")]
+    [SerializeField] private List<ClothingSet.WeightedColor> mainHairColors = new()
+    {
+        new() { name = "Black", color = new Color(0.06f, 0.05f, 0.05f), weight = 3f },
+        new() { name = "Dark brown", color = new Color(0.18f, 0.11f, 0.07f), weight = 4f },
+        new() { name = "Brown", color = new Color(0.33f, 0.2f, 0.12f), weight = 3f },
+        new() { name = "Light brown", color = new Color(0.5f, 0.34f, 0.2f), weight = 2f },
+        new() { name = "Dark blonde", color = new Color(0.62f, 0.48f, 0.3f), weight = 1.5f },
+        new() { name = "Blonde", color = new Color(0.85f, 0.72f, 0.45f), weight = 1.5f },
+        new() { name = "Auburn", color = new Color(0.45f, 0.17f, 0.08f), weight = 1f },
+        new() { name = "Red", color = new Color(0.62f, 0.22f, 0.08f), weight = 0.5f },
+        new() { name = "Grey", color = new Color(0.55f, 0.55f, 0.55f), weight = 1f },
+        new() { name = "White", color = new Color(0.88f, 0.88f, 0.86f), weight = 0.3f },
+    };
     private const byte ChildLook = 0x80; // the look byte's top bit: a child (sent with it, so every machine knows)
     private const byte ChildModel = 0x40; // ...and this one: the rest is a Child Looks number (not a Looks one)
     [Tooltip("A shopping bag a customer carries after buying in a store (one more per store, up to Max Bags). " +
@@ -3464,9 +3480,41 @@ public partial class CustomerManager : NetworkBehaviour
             Color shoes = shoeColors != null && shoeColors.Length > 0 ? shoeColors[s % (uint)shoeColors.Length] : Color.gray;
             uint pick = PickOf(id); // which clothes (the same on every machine)
             views[id].SetOutfit(skin, clothes, Unpack565(outfit >> 16), Unpack565(outfit & 0xFFFF), shoes, skinParts, wears, pick,
-                                noDresses: child); // (children: no dresses)
+                                noDresses: child, hairColor: HairColorFor(id, wears)); // (children: no dresses)
         }
         StrollerForNewView(id);
+    }
+
+    // A customer's hair color: from the main colors and their personality's own, by weight, from their id (the
+    // same on every machine). Null: no colors at all (hair as modeled).
+    private Color? HairColorFor(ushort id, ClothingSet set)
+    {
+        bool main = set == null || set.useMainHairColors;
+        float total = 0f;
+        if (main) foreach (var c in mainHairColors) total += Mathf.Max(0f, c.weight);
+        if (set != null) foreach (var c in set.hairColors) total += Mathf.Max(0f, c.weight);
+        if (total <= 0f) return null;
+        uint h = unchecked((uint)id * 2246822519u + 0x27D4EB2Fu);
+        h ^= h >> 13;
+        h = unchecked(h * 3266489917u);
+        h ^= h >> 16;
+        float roll = (h % 10000u) / 10000f * total;
+        if (main)
+            foreach (var c in mainHairColors)
+            {
+                roll -= Mathf.Max(0f, c.weight);
+                if (roll <= 0f && c.weight > 0f) return c.color;
+            }
+        Color? last = null;
+        if (set != null)
+            foreach (var c in set.hairColors)
+            {
+                if (c.weight > 0f) last = c.color;
+                roll -= Mathf.Max(0f, c.weight);
+                if (roll <= 0f && c.weight > 0f) return c.color;
+            }
+        if (last == null && main) foreach (var c in mainHairColors) if (c.weight > 0f) last = c.color;
+        return last; // (rounding left a sliver over)
     }
 
     private void RemoveView(ushort id)

@@ -542,3 +542,5 @@ MonoBehaviour:
     hidesHair: 0
   customerHatChance: 0.15
   customerBaldWeight: 0.3
+  useMainHairColors: 1
+  hairColors: []

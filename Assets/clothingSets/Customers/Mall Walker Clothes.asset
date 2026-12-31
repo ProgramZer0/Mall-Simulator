@@ -491,3 +491,11 @@ MonoBehaviour:
     hidesHair: 0
   customerHatChance: 0.35
   customerBaldWeight: 1
+  useMainHairColors: 1
+  hairColors:
+  - name: Silver
+    color: {r: 0.7, g: 0.7, b: 0.72, a: 1}
+    weight: 4
+  - name: White
+    color: {r: 0.9, g: 0.9, b: 0.88, a: 1}
+    weight: 2

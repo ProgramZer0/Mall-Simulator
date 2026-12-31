@@ -610,3 +610,17 @@ MonoBehaviour:
     hidesHair: 0
   customerHatChance: 0.1
   customerBaldWeight: 0.3
+  useMainHairColors: 1
+  hairColors:
+  - name: Jet black
+    color: {r: 0.02, g: 0.02, b: 0.03, a: 1}
+    weight: 6
+  - name: Deep purple
+    color: {r: 0.25, g: 0.05, b: 0.35, a: 1}
+    weight: 1.5
+  - name: Dark red
+    color: {r: 0.35, g: 0.03, b: 0.05, a: 1}
+    weight: 1
+  - name: Platinum
+    color: {r: 0.92, g: 0.9, b: 0.85, a: 1}
+    weight: 0.5

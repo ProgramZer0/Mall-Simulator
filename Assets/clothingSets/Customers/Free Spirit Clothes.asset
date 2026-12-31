@@ -610,3 +610,14 @@ MonoBehaviour:
     hidesHair: 0
   customerHatChance: 0.2
   customerBaldWeight: 0.3
+  useMainHairColors: 1
+  hairColors:
+  - name: Teal
+    color: {r: 0.1, g: 0.6, b: 0.6, a: 1}
+    weight: 1
+  - name: Lavender
+    color: {r: 0.7, g: 0.6, b: 0.9, a: 1}
+    weight: 1
+  - name: Sun-bleached blonde
+    color: {r: 0.9, g: 0.8, b: 0.55, a: 1}
+    weight: 1.5

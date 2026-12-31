@@ -508,3 +508,11 @@ MonoBehaviour:
     hidesHair: 0
   customerHatChance: 0.1
   customerBaldWeight: 0.3
+  useMainHairColors: 1
+  hairColors:
+  - name: Platinum
+    color: {r: 0.93, g: 0.9, b: 0.82, a: 1}
+    weight: 1
+  - name: Silver
+    color: {r: 0.75, g: 0.75, b: 0.78, a: 1}
+    weight: 1
