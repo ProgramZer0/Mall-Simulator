@@ -278,6 +278,15 @@ public class DoorNet : NetworkBehaviour
     /// Can this player open it? Unlocked: anyone. Locked: only the owning store's team (so a door locked
     /// while its store is for sale stays shut for everyone until someone buys the store).
     /// </summary>
+    /// <summary>For logs: why this player can or can't open it.</summary>
+    public string WhyOpen(ulong clientId) =>
+        $"locked {IsLocked} (own lock {locked.Value}, public {isPublic}), shut by store {IsShutByStore}" +
+        $"{(ownerStore != null && ownerSegment >= 0 ? $" (segment {ownerSegment} bought: {ownerStore.IsSegmentPurchased(ownerSegment)})" : "")}, " +
+        $"store {(ownerStore != null ? ownerStore.name : "NONE")}, owned {StoreIsOwned}, " +
+        $"store team {(ownerStore != null && ownerStore.HasOwner ? ownerStore.OwnerTeamId.ToString() : "-")}, " +
+        $"your team {MallManager.GetTeamOf(clientId)}, authorized {(ownerStore != null && ownerStore.IsAuthorized(clientId))}, " +
+        $"at {transform.position}, NetworkObject {(NetworkObject != null ? NetworkObject.NetworkObjectId.ToString() : "-")}";
+
     public bool CanOpen(ulong clientId) =>
         !IsShutByStore && (!IsLocked || (StoreIsOwned && ownerStore.IsAuthorized(clientId)));
 
