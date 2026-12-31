@@ -30150,7 +30150,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.8707408}
   m_AnchorMax: {x: 0.2503851, y: 1}
-  m_AnchoredPosition: {x: -2.3325806, y: 2.3234558}
+  m_AnchoredPosition: {x: -2.33255, y: 2.3234558}
   m_SizeDelta: {x: -2.7052002, y: -4.3699036}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &383177323
@@ -35559,7 +35559,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6e93a6b4c37e44a9a99095cb09074fe9, type: 2}
   - {fileID: 11400000, guid: e0eb9d7c91344e8299ce5f091afb3c02, type: 2}
   - {fileID: 11400000, guid: 46d54db98f6d4282bbbebc390c4097e6, type: 2}
-  groupChance: 0.734
+  groupChance: 0.739
   groupSpacing: 0.7
   groupWaitSeconds: 90
   groupWaitDistance: 2.5
@@ -35617,10 +35617,41 @@ MonoBehaviour:
   thinksPerSecond: 3
   thinkBudgetMs: 2
   maleCustomer: {fileID: 8397184041790153882, guid: 20323380f48a86742b9c13e7a25f04d6, type: 3}
-  femaleCustomer: {fileID: 4346853678247204698, guid: 8ecfa7272326dcb4ca5b6845c9ccc136, type: 3}
+  femaleCustomer: {fileID: 2494144474195036240, guid: 8ecfa7272326dcb4ca5b6845c9ccc136, type: 3}
   looks: []
   childLooks: []
-  childScale: 0.464
+  childScale: 0.763
+  mainHairColors:
+  - name: Black
+    color: {r: 0.06, g: 0.05, b: 0.05, a: 1}
+    weight: 3
+  - name: Dark brown
+    color: {r: 0.18, g: 0.11, b: 0.07, a: 1}
+    weight: 4
+  - name: Brown
+    color: {r: 0.33, g: 0.2, b: 0.12, a: 1}
+    weight: 3
+  - name: Light brown
+    color: {r: 0.5, g: 0.34, b: 0.2, a: 1}
+    weight: 2
+  - name: Dark blonde
+    color: {r: 0.62, g: 0.48, b: 0.3, a: 1}
+    weight: 1.5
+  - name: Blonde
+    color: {r: 0.85, g: 0.72, b: 0.45, a: 1}
+    weight: 1.5
+  - name: Auburn
+    color: {r: 0.45, g: 0.17, b: 0.08, a: 1}
+    weight: 1
+  - name: Red
+    color: {r: 0.62, g: 0.22, b: 0.08, a: 1}
+    weight: 0.5
+  - name: Grey
+    color: {r: 0.55, g: 0.55, b: 0.55, a: 1}
+    weight: 1
+  - name: White
+    color: {r: 0.88, g: 0.88, b: 0.86, a: 1}
+    weight: 0.3
   bagPrefab: {fileID: 2278954928554609994, guid: 24982d3ff11c54d41904228ecb9e409f, type: 3}
   randomBagColors: 1
   bagTurn: {x: 0, y: 0, z: 0}
@@ -51253,7 +51284,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.768}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -0.00390625, y: 3.6914215}
+  m_AnchoredPosition: {x: -0.00390625, y: 3.6914368}
   m_SizeDelta: {x: -1.0700073, y: -6.9923096}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &635776228
@@ -86589,7 +86620,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.83500004, y: 0}
   m_AnchorMax: {x: 1, y: 0.096}
-  m_AnchoredPosition: {x: 2.448761, y: -0.86834717}
+  m_AnchoredPosition: {x: 2.4487305, y: -0.86834717}
   m_SizeDelta: {x: -4.8879013, y: -2.3680992}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1069599436
@@ -132442,7 +132473,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0.8293253, y: 1}
-  m_AnchoredPosition: {x: -2.5947266, y: -0.000061035156}
+  m_AnchoredPosition: {x: -2.594757, y: -0.000061035156}
   m_SizeDelta: {x: -4.26001, y: 0.010002136}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1597725101
