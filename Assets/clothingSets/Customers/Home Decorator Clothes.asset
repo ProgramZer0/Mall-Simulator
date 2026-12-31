@@ -421,6 +421,7 @@ MonoBehaviour:
     hidesSkinBelow: 0
     coversInside: 0
     hidesHair: 0
+    hatsTakeItOff: 1
   - mesh: Bun
     slot: 4
     categories: []

@@ -268,20 +268,22 @@ public class CustomerView : MonoBehaviour
         foreach (int g in new System.Collections.Generic.List<int>(worn))
             if (set.garments[g].takesSlots != null && set.garments[g].takesSlots.Length > 0)
                 worn.RemoveWhere(o => o != g && set.garments[g].Takes(set.garments[o].slot));
-        // A hat: with hair, its version with hair (if their model has it) and the hairstyle off; bald, the plain
-        // one. A hat made to be worn without hair takes the hairstyle off either way.
-        int hat = -1;
-        bool hasHair = false;
+        // A hat over hair: the hairstyle stays, the hat as its version for over hair (if their model has it). A
+        // hairstyle that doesn't fit under hats, or a hat that hides hair: the hairstyle off, the plain hat on.
+        int hat = -1, hair = -1;
         foreach (int g in worn)
         {
             if (set.garments[g].slot == PlayerBody.Slot.Hat) hat = g;
-            if (set.garments[g].slot == PlayerBody.Slot.Hair) hasHair = true;
+            if (set.garments[g].slot == PlayerBody.Slot.Hair) hair = g;
         }
-        if (hat >= 0)
+        if (hat >= 0 && hair >= 0)
         {
-            int withHair = PlayerBody.HairVersionOf(set.garments, hat);
-            if (hasHair && withHair >= 0 && keys.Contains(withHair)) { worn.Remove(hat); worn.Add(withHair); }
-            if (withHair >= 0 || set.garments[hat].hidesHair) worn.RemoveWhere(o => set.garments[o].slot == PlayerBody.Slot.Hair);
+            if (set.garments[hat].hidesHair || set.garments[hair].hatsTakeItOff) worn.Remove(hair);
+            else
+            {
+                int overHair = PlayerBody.HairVersionOf(set.garments, hat);
+                if (overHair >= 0 && keys.Contains(overHair)) { worn.Remove(hat); worn.Add(overHair); }
+            }
         }
         return worn;
     }
@@ -343,13 +345,6 @@ public class CustomerView : MonoBehaviour
                 {
                     if (hairColor is Color hc) { int n = Mathf.Max(1, r.sharedMaterials.Length); for (int i = 0; i < n; i++) Tint(r, hc, i); }
                     continue;
-                }
-                // A cap's version with hair: its hair part (a material with Hair in its name) in their hair color.
-                if (hairColor is Color capHair && piece.slot == PlayerBody.Slot.Hat)
-                {
-                    var hm = r.sharedMaterials;
-                    for (int i = 0; i < hm.Length; i++)
-                        if (hm[i] != null && hm[i].name.IndexOf("hair", System.StringComparison.OrdinalIgnoreCase) >= 0) Tint(r, capHair, i);
                 }
                 Color main;
                 if (piece.slot == PlayerBody.Slot.Shoes) main = shoes;
