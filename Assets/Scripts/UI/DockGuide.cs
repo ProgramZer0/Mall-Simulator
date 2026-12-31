@@ -183,7 +183,7 @@ public class DockGuide : MonoBehaviour
             found = TryPath(a.position, b, NavMesh.AllAreas, "Every door", report, ref partial);
             if (found && CrossesDoorYouCantOpen(id, out string door))
             {
-                report?.Append($"  ...but it goes through locked door '{door}', which your team can't open\n");
+                report?.Append($"  ...but it goes through locked door '{door}', which your team can't open ({lastDoorWhy})\n");
                 found = false;
             }
             // Through as few locked doors as possible (each one costs a lot): your own locked door still gets you out,
@@ -195,7 +195,7 @@ public class DockGuide : MonoBehaviour
                 found = TryPath(a.position, b, filter, "Around other locked doors", report, ref partial);
                 if (found && CrossesDoorYouCantOpen(id, out string door2))
                 {
-                    report?.Append($"  ...but it still goes through locked door '{door2}', which your team can't open\n");
+                    report?.Append($"  ...but it still goes through locked door '{door2}', which your team can't open ({lastDoorWhy})\n");
                     found = false;
                 }
             }
@@ -263,6 +263,8 @@ public class DockGuide : MonoBehaviour
     }
 
     // Does the path go through a locked door this player can't open?
+    private string lastDoorWhy = "";
+
     private bool CrossesDoorYouCantOpen(ulong clientId, out string doorName)
     {
         doorName = null;
@@ -278,7 +280,7 @@ public class DockGuide : MonoBehaviour
                 float len = d.magnitude;
                 bool hit = len < 0.001f ? bounds.Contains(p0)
                          : bounds.Contains(p0) || (bounds.IntersectRay(new Ray(p0, d / len), out float t) && t <= len);
-                if (hit) { doorName = door.name; return true; }
+                if (hit) { doorName = door.name; lastDoorWhy = door.WhyOpen(clientId); return true; }
             }
         }
         return false;
