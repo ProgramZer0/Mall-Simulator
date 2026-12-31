@@ -330,6 +330,8 @@ public class CustomerNavMesh : MonoBehaviour
         return false;
     }
 
+    private const int NotWalkableArea = 1; // Unity's built-in "Not Walkable"
+
     // Door leaves are left out above (doorways are walkable). Doorways of doors customers mustn't use
     // (locked, or manual and not public: staff, back rooms, docks) are marked Staff Only: customers'
     // paths leave that area out, so to them it's a wall, but players' guides can go through.
@@ -348,7 +350,9 @@ public class CustomerNavMesh : MonoBehaviour
                 shape = NavMeshBuildSourceShape.ModifierBox,
                 size = size,
                 transform = Matrix4x4.TRS(b.center - Vector3.up * 0.3f, Quaternion.identity, Vector3.one),
-                area = door.IsLocked ? LockedArea : StaffArea,
+                // A door nobody can open (its store has it shut: a section not bought yet, renovating): not a
+                // doorway at all, a wall, so no one's guided through it. Locked: Locked; else Staff Only.
+                area = door.IsShutByStore ? NotWalkableArea : door.IsLocked ? LockedArea : StaffArea,
             });
         }
     }
