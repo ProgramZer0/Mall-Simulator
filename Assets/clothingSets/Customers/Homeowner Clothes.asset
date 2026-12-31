@@ -492,6 +492,7 @@ MonoBehaviour:
     hidesHair: 0
   customerHatChance: 0.15
   customerBaldWeight: 0.5
+  femaleBaldWeight: 0.02
   useMainHairColors: 1
   hairColors:
   - name: Greying

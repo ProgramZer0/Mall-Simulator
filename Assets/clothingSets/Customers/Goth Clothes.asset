@@ -611,6 +611,7 @@ MonoBehaviour:
     hidesHair: 0
   customerHatChance: 0.1
   customerBaldWeight: 0.3
+  femaleBaldWeight: 0.05
   useMainHairColors: 1
   hairColors:
   - name: Jet black

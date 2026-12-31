@@ -526,5 +526,6 @@ MonoBehaviour:
     hidesHair: 0
   customerHatChance: 0.05
   customerBaldWeight: 0.3
+  femaleBaldWeight: 0.02
   useMainHairColors: 1
   hairColors: []
