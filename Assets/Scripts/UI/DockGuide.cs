@@ -115,20 +115,26 @@ public class DockGuide : MonoBehaviour
                         ? " - NOT one of CustomerNavMesh's Layers, so it isn't walkable" : "");
         }
         Vector3 at = new(target.x, floorY, target.z);
-        if (NavMesh.SamplePosition(at, out var hit, 1.5f, NavMesh.AllAreas) && Mathf.Abs(hit.position.y - floorY) < 1.5f)
-        { point = hit.position; why = $"{floor}; walkable spot right there {hit.position}"; return true; }
-        for (float r = 1f; r <= 15f; r += 1f)
-            for (int i = 0; i < 16; i++)
-            {
-                float a = i * Mathf.PI * 2f / 16f;
-                Vector3 p = at + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
-                if (NavMesh.SamplePosition(p, out hit, 1f, NavMesh.AllAreas) && Mathf.Abs(hit.position.y - floorY) < 1.5f)
-                { point = hit.position; why = $"{floor}; nearest walkable spot {r:0} m away at {hit.position}"; return true; }
-            }
+        // On the floor itself first (within 0.4 m of it): a walkable patch on top of something at the dock (a
+        // truck bed, a raised platform, a shelf) isn't joined to the floor, and a path to it stops short. Then
+        // anything within 1.5 m up or down, as before.
+        foreach (float upDown in new[] { 0.4f, 1.5f })
+        {
+            if (NavMesh.SamplePosition(at, out var hit, upDown + 0.1f, NavMesh.AllAreas) && Mathf.Abs(hit.position.y - floorY) < upDown)
+            { point = hit.position; why = $"{floor}; walkable spot right there {hit.position}"; return true; }
+            for (float r = 1f; r <= 15f; r += 1f)
+                for (int i = 0; i < 16; i++)
+                {
+                    float a = i * Mathf.PI * 2f / 16f;
+                    Vector3 p = at + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
+                    if (NavMesh.SamplePosition(p, out hit, 1f, NavMesh.AllAreas) && Mathf.Abs(hit.position.y - floorY) < upDown)
+                    { point = hit.position; why = $"{floor}; nearest walkable spot {r:0} m away at {hit.position}"; return true; }
+                }
+        }
         why = $"{floor}; no walkable area within 15 m on that floor";
-        if (NavMesh.SamplePosition(at, out hit, 30f, NavMesh.AllAreas))
-            why += $" (nearest walkable area at all: {hit.position}, {Vector3.Distance(hit.position, at):0.0} m away, " +
-                   $"{hit.position.y - floorY:+0.0;-0.0} m up/down)";
+        if (NavMesh.SamplePosition(at, out var nearest, 30f, NavMesh.AllAreas))
+            why += $" (nearest walkable area at all: {nearest.position}, {Vector3.Distance(nearest.position, at):0.0} m away, " +
+                   $"{nearest.position.y - floorY:+0.0;-0.0} m up/down)";
         else why += " (no walkable area within 30 m at all)";
         return false;
     }
@@ -220,8 +226,12 @@ public class DockGuide : MonoBehaviour
             return false;
         }
         Vector3 last = path.corners[path.corners.Length - 1];
+        // A path that stops short still counts if it ends at the dock: within 4 m across and 1.5 m up or down
+        // (the dock spot on a step or ledge the walkable area doesn't reach).
+        Vector3 across = last - to;
+        across.y = 0f;
         bool ok = path.status == NavMeshPathStatus.PathComplete ||
-                  (Mathf.Abs(last.y - to.y) < 1f && Vector3.Distance(last, to) < 1.5f);
+                  (Mathf.Abs(last.y - to.y) < 1.5f && across.magnitude < 4f);
         if (report != null)
         {
             float len = 0f;
