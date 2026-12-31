@@ -290,7 +290,7 @@ MonoBehaviour:
     categories: []
     startsOwned: 0
     covers: 0
-    customerWeight: 1
+    customerWeight: 0.4
     useItemMaterial: 0
     trimMeshes: []
     extraMeshes: []
@@ -307,7 +307,7 @@ MonoBehaviour:
     categories: []
     startsOwned: 0
     covers: 0
-    customerWeight: 1
+    customerWeight: 0.4
     useItemMaterial: 0
     trimMeshes: []
     extraMeshes: []
@@ -324,7 +324,7 @@ MonoBehaviour:
     categories: []
     startsOwned: 0
     covers: 0
-    customerWeight: 1
+    customerWeight: 0.4
     useItemMaterial: 0
     trimMeshes: []
     extraMeshes: []
@@ -509,6 +509,7 @@ MonoBehaviour:
     hidesHair: 0
   customerHatChance: 0.45
   customerBaldWeight: 0.3
+  femaleBaldWeight: 0.02
   useMainHairColors: 1
   hairColors:
   - name: Bleached blonde

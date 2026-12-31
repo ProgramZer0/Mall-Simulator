@@ -21,6 +21,8 @@ public class ClothingSet : ScriptableObject
     [Tooltip("Bald: how often customers have no hair, weighed against the hairstyles' Customer Weights (a hairstyle " +
              "at weight 1 and Bald at 1: half are bald). 0: never bald.")]
     [Min(0f)] public float customerBaldWeight = 0f;
+    [Tooltip("Bald, for women (the female model): its own weight, usually much smaller.")]
+    [Min(0f)] public float femaleBaldWeight = 0.02f;
 
     [System.Serializable]
     public class WeightedColor

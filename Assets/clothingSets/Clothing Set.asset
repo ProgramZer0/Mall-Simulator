@@ -429,7 +429,7 @@ MonoBehaviour:
     categories: []
     startsOwned: 1
     covers: 0
-    customerWeight: 1
+    customerWeight: 0.4
     useItemMaterial: 0
     trimMeshes: []
     extraMeshes: []
@@ -446,7 +446,7 @@ MonoBehaviour:
     categories: []
     startsOwned: 1
     covers: 0
-    customerWeight: 1
+    customerWeight: 0.4
     useItemMaterial: 0
     trimMeshes: []
     extraMeshes: []
@@ -463,7 +463,7 @@ MonoBehaviour:
     categories: []
     startsOwned: 1
     covers: 0
-    customerWeight: 1
+    customerWeight: 0.4
     useItemMaterial: 0
     trimMeshes: []
     extraMeshes: []
@@ -648,5 +648,6 @@ MonoBehaviour:
     hidesHair: 0
   customerHatChance: 0.2
   customerBaldWeight: 0.3
+  femaleBaldWeight: 0.02
   useMainHairColors: 1
   hairColors: []

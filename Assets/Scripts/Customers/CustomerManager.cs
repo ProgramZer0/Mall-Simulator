@@ -3455,11 +3455,13 @@ public partial class CustomerManager : NetworkBehaviour
         var list = childModel ? childLooks : looks;
         var prefab = IsCourierLook(look) ? CourierLookPrefab(look) : index < list.Count ? list[index] : null;
         var wears = clothing;
+        bool female = false;
         if (UsesBodies && !childModel && !IsCourierLook(look))
         {
             // Male or female, wearing their personality's set.
             int b = look & 0x3F;
             prefab = (b & 1) == 1 ? (femaleCustomer != null ? femaleCustomer : maleCustomer) : (maleCustomer != null ? maleCustomer : femaleCustomer);
+            female = prefab != null && prefab == femaleCustomer;
             var all = Sets();
             int s = (b >> 1) & 0x1F;
             wears = s < all.Count && all[s] != null ? all[s] : clothing;
@@ -3480,7 +3482,7 @@ public partial class CustomerManager : NetworkBehaviour
             Color shoes = shoeColors != null && shoeColors.Length > 0 ? shoeColors[s % (uint)shoeColors.Length] : Color.gray;
             uint pick = PickOf(id); // which clothes (the same on every machine)
             views[id].SetOutfit(skin, clothes, Unpack565(outfit >> 16), Unpack565(outfit & 0xFFFF), shoes, skinParts, wears, pick,
-                                noDresses: child, hairColor: HairColorFor(id, wears)); // (children: no dresses)
+                                noDresses: child, hairColor: HairColorFor(id, wears), female: female); // (children: no dresses)
         }
         StrollerForNewView(id);
     }

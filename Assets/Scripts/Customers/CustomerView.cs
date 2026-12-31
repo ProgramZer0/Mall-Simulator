@@ -187,11 +187,11 @@ public class CustomerView : MonoBehaviour
     /// materials want a white or light base color. Meshes starting "Shoe" get the shoe color.
     /// </summary>
     public void SetOutfit(Color skin, bool clothes, Color shirt, Color pants, Color shoes, string[] skinParts,
-                          ClothingSet set = null, uint pick = 0, bool noDresses = false, Color? hairColor = null)
+                          ClothingSet set = null, uint pick = 0, bool noDresses = false, Color? hairColor = null, bool female = false)
     {
         if (plain) return;
         var renderers = GetComponentsInChildren<Renderer>(true);
-        if (set != null && set.garments.Count > 0 && DressFrom(set, pick, renderers, skin, clothes, shirt, pants, shoes, noDresses, hairColor)) return;
+        if (set != null && set.garments.Count > 0 && DressFrom(set, pick, renderers, skin, clothes, shirt, pants, shoes, noDresses, hairColor, female)) return;
         // Skin: the meshes named in Skin Parts; none named, ones called Body, Head or Skin; none of those either,
         // every mesh but the clothes.
         bool named = skinParts != null && skinParts.Length > 0;
@@ -232,7 +232,7 @@ public class CustomerView : MonoBehaviour
     /// dress takes over the slots it covers.
     /// </summary>
     public static System.Collections.Generic.HashSet<int> PickWorn(ClothingSet set, uint pick, System.Collections.Generic.IEnumerable<int> have,
-                                                                   bool noDresses = false)
+                                                                   bool noDresses = false, bool female = false)
     {
         var keys = new System.Collections.Generic.List<int>(have);
         // No dresses (children): pieces that take over other slots, or are called a dress, aren't picked.
@@ -252,7 +252,7 @@ public class CustomerView : MonoBehaviour
                 if ((int)set.garments[g].slot == slot) total += Mathf.Max(0f, set.garments[g].customerWeight);
             if (total <= 0f) continue;
             // Hair: Bald is one more choice, with its own weight (nothing worn).
-            if ((PlayerBody.Slot)slot == PlayerBody.Slot.Hair) total += Mathf.Max(0f, set.customerBaldWeight);
+            if ((PlayerBody.Slot)slot == PlayerBody.Slot.Hair) total += Mathf.Max(0f, female ? set.femaleBaldWeight : set.customerBaldWeight);
             float roll = ((h >> 10) % 10000u) / 10000f * total;
             foreach (var g in pickable)
             {
@@ -306,7 +306,7 @@ public class CustomerView : MonoBehaviour
     }
 
     private bool DressFrom(ClothingSet set, uint pick, Renderer[] renderers, Color skin, bool clothes, Color shirt, Color pants, Color shoes,
-                           bool noDresses = false, Color? hairColor = null)
+                           bool noDresses = false, Color? hairColor = null, bool female = false)
     {
         var have = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<(Renderer r, PlayerBody.MeshRole role)>>();
         foreach (var r in renderers)
@@ -323,7 +323,7 @@ public class CustomerView : MonoBehaviour
         foreach (var r in renderers)
             if (set.IndexOfMesh(r.gameObject.name) < 0 && IsAnyClothing(r.gameObject.name)) others.Add(r.gameObject);
 
-        var worn = PickWorn(set, pick, have.Keys, noDresses);
+        var worn = PickWorn(set, pick, have.Keys, noDresses, female);
         BodyPart covered = BodyPart.None; // (for an older look's skin parts)
         foreach (int g in worn) covered |= set.garments[g].covers;
         var wornRenderers = new System.Collections.Generic.List<Renderer>();
