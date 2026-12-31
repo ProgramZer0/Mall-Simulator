@@ -56,8 +56,8 @@ public class PlayerBody : NetworkBehaviour
         public BodyPart covers;
         [Tooltip("How often customers wear it, against the other pieces for the same slot on their look (0: never).")]
         [Min(0f)] public float customerWeight = 1f;
-        [Tooltip("A hat: the hair comes off while it's worn (a hat made to be worn without hair). Off: the hair " +
-                 "shows with it (a hat made to fit over hair).")]
+        [Tooltip("A hat: the hair comes off while it's worn. (A hat with a version that has hair, a piece named like " +
+                 "it + Hair, e.g. BaseBallCap and BaseBallCapHair, does this by itself: see HairVersionOf.)")]
         public bool hidesHair;
         [Tooltip("Worn, its main mesh takes the material of the store item it came from (the jeans' denim, a silk " +
                  "shirt's sheen). Off: it keeps the body model's own material.")]
@@ -155,9 +155,19 @@ public class PlayerBody : NetworkBehaviour
             if (p == None || p >= list.Count || list[p].takesSlots == null) continue;
             foreach (var taken in list[p].takesSlots) if (taken != slot) e.Set(taken, None, 0);
         }
-        // A hat made to be worn without hair: the hair comes off under it.
+        // A hat: with hair, its version with hair (if it has one, and this body has it) and the hairstyle off;
+        // bald, the plain one. A hat made to be worn without hair takes the hairstyle off either way.
         int hatOn = e.PieceIn(Slot.Hat);
-        if (hatOn != None && hatOn < list.Count && list[hatOn].hidesHair) e.Set(Slot.Hair, None, 0);
+        if (hatOn != None && hatOn < list.Count)
+        {
+            int withHair = HairVersionOf(list, hatOn);
+            if (e.PieceIn(Slot.Hair) != None && withHair >= 0 && Fits(model, list, withHair))
+            {
+                e.Set(Slot.Hat, (byte)withHair, e.ColorIn(Slot.Hat), e.ItemIn(Slot.Hat));
+                e.Set(Slot.Hair, None, 0);
+            }
+            else if (list[hatOn].hidesHair || withHair >= 0) e.Set(Slot.Hair, None, 0);
+        }
         return e;
     }
 
@@ -214,6 +224,35 @@ public class PlayerBody : NetworkBehaviour
     public enum MeshRole { Main, Trim, Extra }
 
     /// <summary>Which piece a mesh belongs to (its main mesh, trim or an extra part), or -1.</summary>
+    /// <summary>
+    /// A hat's version with hair (its own piece, named like it + Hair: BaseBallCap → BaseBallCapHair, Beenie →
+    /// BeenieHair), or -1. Worn by someone with hair, the hat shows as that version and their hairstyle comes off
+    /// (the hair under the hat is part of it); someone bald wears the plain one.
+    /// </summary>
+    public static int HairVersionOf(IReadOnlyList<Piece> list, int hat)
+    {
+        if (list == null || hat < 0 || hat >= list.Count || list[hat].slot != Slot.Hat) return -1;
+        string want = Squash(list[hat].mesh) + "hair";
+        for (int i = 0; i < list.Count; i++)
+            if (i != hat && list[i].slot == Slot.Hat && Squash(list[i].mesh) == want) return i;
+        return -1;
+    }
+
+    /// <summary>Is this one of the hat versions with hair (worn only in place of its plain hat)?</summary>
+    public static bool IsHairVersion(IReadOnlyList<Piece> list, int piece)
+    {
+        if (list == null || piece < 0 || piece >= list.Count || list[piece].slot != Slot.Hat) return false;
+        for (int i = 0; i < list.Count; i++) if (i != piece && HairVersionOf(list, i) == piece) return true;
+        return false;
+    }
+
+    /// <summary>A hairstyle or hat mesh on this body (hidden in your own first-person view).</summary>
+    public bool IsHeadPiece(Renderer r, Transform root)
+    {
+        int p = PieceOfRenderer(pieces, r, root, out _);
+        return p >= 0 && (pieces[p].slot == Slot.Hair || pieces[p].slot == Slot.Hat);
+    }
+
     public static int PieceOfMesh(IReadOnlyList<Piece> list, string meshName, out MeshRole role)
     {
         int i = PieceOfName(list, meshName, out role);

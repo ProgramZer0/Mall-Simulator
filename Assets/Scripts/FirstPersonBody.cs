@@ -20,8 +20,8 @@ public class FirstPersonBody : MonoBehaviour
     [SerializeField] private Transform headBone;
     [Tooltip("Meshes you shouldn't see on your own player (they still cast shadows).")]
     [SerializeField] private Renderer[] hide = new Renderer[0];
-    [Tooltip("Also hidden on your own player (shadows only): every mesh on the model whose name starts with one of " +
-             "these (all the hairstyles and hats, new ones too).")]
+    [Tooltip("Also hidden on your own player (shadows only): every mesh whose name starts with one of these. " +
+             "(Hairstyles and hats in the clothing set, Hair and Hat slots, are hidden whatever they're called.)")]
     [SerializeField] private string[] hideNamed = { "Hair", "Hat" };
     [Tooltip("Meshes only you see on your own player (a headless body): no shadow, and hidden for everyone else.")]
     [SerializeField] private Renderer[] firstPersonOnly = new Renderer[0];
@@ -59,9 +59,11 @@ public class FirstPersonBody : MonoBehaviour
             shown = mine ? 1 : 0;
             foreach (var r in hide)
                 if (r != null) r.shadowCastingMode = mine ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
-            if (hideNamed != null && hideNamed.Length > 0)
-                foreach (var r in GetComponentsInChildren<Renderer>(true))
-                    if (NamedToHide(r.gameObject.name)) r.shadowCastingMode = mine ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+            // Hairstyles and hats (by their slot in the clothing set, or by name): shadows only on your own player.
+            var wearer = GetComponentInParent<PlayerBody>();
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+                if (NamedToHide(r.gameObject.name) || (wearer != null && wearer.IsHeadPiece(r, transform)))
+                    r.shadowCastingMode = mine ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
             foreach (var r in firstPersonOnly)
                 if (r != null)
                 {
@@ -81,6 +83,7 @@ public class FirstPersonBody : MonoBehaviour
 
     private bool NamedToHide(string meshName)
     {
+        if (hideNamed == null) return false;
         foreach (var start in hideNamed)
             if (!string.IsNullOrEmpty(start) && meshName.StartsWith(start, System.StringComparison.OrdinalIgnoreCase)) return true;
         return false;
