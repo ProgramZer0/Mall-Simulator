@@ -186,6 +186,19 @@ public class DockGuide : MonoBehaviour
                 report?.Append($"  ...but it goes through locked door '{door}', which your team can't open\n");
                 found = false;
             }
+            // Through as few locked doors as possible (each one costs a lot): your own locked door still gets you out,
+            // but a way through another team's locked door is only taken if there's no other way.
+            if (!found)
+            {
+                var filter = new NavMeshQueryFilter { agentTypeID = 0, areaMask = NavMesh.AllAreas };
+                filter.SetAreaCost(CustomerNavMesh.LockedArea, 1000f);
+                found = TryPath(a.position, b, filter, "Around other locked doors", report, ref partial);
+                if (found && CrossesDoorYouCantOpen(id, out string door2))
+                {
+                    report?.Append($"  ...but it still goes through locked door '{door2}', which your team can't open\n");
+                    found = false;
+                }
+            }
             if (!found)
                 found = TryPath(a.position, b, NavMesh.AllAreas & ~(1 << CustomerNavMesh.LockedArea), "Not through locked doors", report, ref partial);
             if (found)
@@ -219,7 +232,13 @@ public class DockGuide : MonoBehaviour
     // A whole way to the dock's floor spot (a partial one counts only if it got there anyway).
     private bool TryPath(Vector3 from, Vector3 to, int mask, string what, System.Text.StringBuilder report, ref Vector3[] partial)
     {
-        bool calc = NavMesh.CalculatePath(from, to, mask, path);
+        var filter = new NavMeshQueryFilter { agentTypeID = 0, areaMask = mask };
+        return TryPath(from, to, filter, what, report, ref partial);
+    }
+
+    private bool TryPath(Vector3 from, Vector3 to, NavMeshQueryFilter filter, string what, System.Text.StringBuilder report, ref Vector3[] partial)
+    {
+        bool calc = NavMesh.CalculatePath(from, to, filter, path);
         if (!calc || path.status == NavMeshPathStatus.PathInvalid || path.corners.Length < 2)
         {
             report?.Append($"  {what}: no path at all (CalculatePath {calc}, {path.status}, {path.corners.Length} corners)\n");
