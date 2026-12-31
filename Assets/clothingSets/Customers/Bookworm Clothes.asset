@@ -307,7 +307,7 @@ MonoBehaviour:
     categories: []
     startsOwned: 0
     covers: 0
-    customerWeight: 1
+    customerWeight: 0.4
     useItemMaterial: 0
     trimMeshes: []
     extraMeshes: []
@@ -324,7 +324,7 @@ MonoBehaviour:
     categories: []
     startsOwned: 0
     covers: 0
-    customerWeight: 1.5
+    customerWeight: 0.6
     useItemMaterial: 0
     trimMeshes: []
     extraMeshes: []
@@ -341,7 +341,7 @@ MonoBehaviour:
     categories: []
     startsOwned: 0
     covers: 0
-    customerWeight: 1
+    customerWeight: 0.4
     useItemMaterial: 0
     trimMeshes: []
     extraMeshes: []
