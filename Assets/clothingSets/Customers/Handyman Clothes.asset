@@ -421,6 +421,7 @@ MonoBehaviour:
     hidesSkinBelow: 0
     coversInside: 0
     hidesHair: 0
+    hatsTakeItOff: 1
   - mesh: Bun
     slot: 4
     categories: []
@@ -525,3 +526,8 @@ MonoBehaviour:
     hidesHair: 0
   customerHatChance: 0.4
   customerBaldWeight: 1
+  useMainHairColors: 1
+  hairColors:
+  - name: Grey
+    color: {r: 0.55, g: 0.55, b: 0.55, a: 1}
+    weight: 1.5
