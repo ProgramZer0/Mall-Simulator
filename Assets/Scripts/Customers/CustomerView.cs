@@ -237,6 +237,9 @@ public class CustomerView : MonoBehaviour
         var keys = new System.Collections.Generic.List<int>(have);
         // No dresses (children): pieces that take over other slots, or are called a dress, aren't picked.
         if (noDresses) keys.RemoveAll(g => IsDress(set.garments[g]));
+        // Hats' versions with hair are only worn in place of their plain hat (below), never picked as hats.
+        var pickable = new System.Collections.Generic.List<int>(keys);
+        pickable.RemoveAll(g => PlayerBody.IsHairVersion(set.garments, g));
         var worn = new System.Collections.Generic.HashSet<int>();
         int slots = System.Enum.GetValues(typeof(PlayerBody.Slot)).Length;
         for (int slot = 0; slot < slots; slot++)
@@ -245,13 +248,13 @@ public class CustomerView : MonoBehaviour
             h ^= h >> 15;
             if ((PlayerBody.Slot)slot == PlayerBody.Slot.Hat && (h % 1000u) / 1000f >= set.customerHatChance) continue;
             float total = 0f;
-            foreach (var g in keys)
+            foreach (var g in pickable)
                 if ((int)set.garments[g].slot == slot) total += Mathf.Max(0f, set.garments[g].customerWeight);
             if (total <= 0f) continue;
             // Hair: Bald is one more choice, with its own weight (nothing worn).
             if ((PlayerBody.Slot)slot == PlayerBody.Slot.Hair) total += Mathf.Max(0f, set.customerBaldWeight);
             float roll = ((h >> 10) % 10000u) / 10000f * total;
-            foreach (var g in keys)
+            foreach (var g in pickable)
             {
                 var piece = set.garments[g];
                 if ((int)piece.slot != slot || piece.customerWeight <= 0f) continue;
@@ -265,10 +268,21 @@ public class CustomerView : MonoBehaviour
         foreach (int g in new System.Collections.Generic.List<int>(worn))
             if (set.garments[g].takesSlots != null && set.garments[g].takesSlots.Length > 0)
                 worn.RemoveWhere(o => o != g && set.garments[g].Takes(set.garments[o].slot));
-        // A hat made to be worn without hair: the hair comes off.
-        bool hatHidesHair = false;
-        foreach (int g in worn) if (set.garments[g].slot == PlayerBody.Slot.Hat && set.garments[g].hidesHair) hatHidesHair = true;
-        if (hatHidesHair) worn.RemoveWhere(o => set.garments[o].slot == PlayerBody.Slot.Hair);
+        // A hat: with hair, its version with hair (if their model has it) and the hairstyle off; bald, the plain
+        // one. A hat made to be worn without hair takes the hairstyle off either way.
+        int hat = -1;
+        bool hasHair = false;
+        foreach (int g in worn)
+        {
+            if (set.garments[g].slot == PlayerBody.Slot.Hat) hat = g;
+            if (set.garments[g].slot == PlayerBody.Slot.Hair) hasHair = true;
+        }
+        if (hat >= 0)
+        {
+            int withHair = PlayerBody.HairVersionOf(set.garments, hat);
+            if (hasHair && withHair >= 0 && keys.Contains(withHair)) { worn.Remove(hat); worn.Add(withHair); }
+            if (withHair >= 0 || set.garments[hat].hidesHair) worn.RemoveWhere(o => set.garments[o].slot == PlayerBody.Slot.Hair);
+        }
         return worn;
     }
 

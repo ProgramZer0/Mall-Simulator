@@ -217,7 +217,7 @@ MonoBehaviour:
     takesSlots: 
     hidesSkinBelow: 0
     coversInside: 0
-  - mesh: Hat
+  - mesh: BaseBallCap
     slot: 3
     categories: []
     nameHas: []
@@ -234,4 +234,294 @@ MonoBehaviour:
     takesSlots: 
     hidesSkinBelow: 0
     coversInside: 0
+  - mesh: BaseBallCapHair
+    slot: 3
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 0
+    useItemMaterial: 1
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
+    coversInside: 0
+    hidesHair: 0
+  - mesh: BeenieHair
+    slot: 3
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 0
+    useItemMaterial: 1
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
+    coversInside: 0
+    hidesHair: 0
+  - mesh: BobCut
+    slot: 4
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 1
+    useItemMaterial: 0
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
+    coversInside: 0
+    hidesHair: 0
+  - mesh: Buzzcut
+    slot: 4
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 2
+    useItemMaterial: 0
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
+    coversInside: 0
+    hidesHair: 0
+  - mesh: Legolous
+    slot: 4
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 1
+    useItemMaterial: 0
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
+    coversInside: 0
+    hidesHair: 0
+  - mesh: LongStrightBack
+    slot: 4
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 1
+    useItemMaterial: 0
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
+    coversInside: 0
+    hidesHair: 0
+  - mesh: ManBun
+    slot: 4
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 1
+    useItemMaterial: 0
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
+    coversInside: 0
+    hidesHair: 0
+  - mesh: Mohawk
+    slot: 4
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 0
+    useItemMaterial: 0
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
+    coversInside: 0
+    hidesHair: 0
+  - mesh: Pony
+    slot: 4
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 1
+    useItemMaterial: 0
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
+    coversInside: 0
+    hidesHair: 0
+  - mesh: SplitHair
+    slot: 4
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 2
+    useItemMaterial: 0
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
+    coversInside: 0
+    hidesHair: 0
+  - mesh: quiff
+    slot: 4
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 1
+    useItemMaterial: 0
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
+    coversInside: 0
+    hidesHair: 0
+  - mesh: Bun
+    slot: 4
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 2
+    useItemMaterial: 0
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
+    coversInside: 0
+    hidesHair: 0
+  - mesh: HairBob
+    slot: 4
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 2
+    useItemMaterial: 0
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
+    coversInside: 0
+    hidesHair: 0
+  - mesh: LongStrightHair
+    slot: 4
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 1
+    useItemMaterial: 0
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
+    coversInside: 0
+    hidesHair: 0
+  - mesh: StraightBack
+    slot: 4
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 1
+    useItemMaterial: 0
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
+    coversInside: 0
+    hidesHair: 0
+  - mesh: StraightSides
+    slot: 4
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 1
+    useItemMaterial: 0
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
+    coversInside: 0
+    hidesHair: 0
+  - mesh: ponytail
+    slot: 4
+    categories: []
+    startsOwned: 0
+    covers: 0
+    customerWeight: 2
+    useItemMaterial: 0
+    trimMeshes: []
+    extraMeshes: []
+    trim: 0
+    trimShade: -0.25
+    mainSlot: 0
+    trimSlots: 
+    takesSlots: 
+    hidesSkinBelow: 0
+    coversInside: 0
+    hidesHair: 0
   customerHatChance: 0.2
+  customerBaldWeight: 0.5
