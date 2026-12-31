@@ -182,6 +182,8 @@ public class DoorNet : NetworkBehaviour
                 ownerStore.Changed += OnStoreChanged;
             }
         }
+        // A door set up with its store (in the scene): the other leaves of it, and doors linked to it, get it too.
+        if (ownerStore != null) AssignStoreIfUnset(ownerStore);
         state.OnValueChanged += OnStateChanged;
         locked.OnValueChanged += OnLockedChanged;
         motion.SetOpen(state.Value != 0, state.Value, instant: true);
@@ -239,6 +241,18 @@ public class DoorNet : NetworkBehaviour
     /// Does nothing if the door already has an Owner Store.
     /// </summary>
     public void AssignStoreIfUnset(StorePlot plot)
+    {
+        if (plot == null) return;
+        // The whole door: every leaf on it (a double door) and the doors linked to it, so each one knows it's
+        // the store's (locked, its team can still open every leaf).
+        var root = GetComponentInParent<NetworkObject>();
+        var leaves = new HashSet<DoorNet>(root != null ? root.GetComponentsInChildren<DoorNet>(true) : new[] { this });
+        leaves.Add(this);
+        if (linkedDoors != null) foreach (var other in linkedDoors) if (other != null) leaves.Add(other);
+        foreach (var d in leaves) d.AssignOwnStoreIfUnset(plot);
+    }
+
+    private void AssignOwnStoreIfUnset(StorePlot plot)
     {
         if (ownerStore != null || plot == null) return;
         ownerStore = plot;
