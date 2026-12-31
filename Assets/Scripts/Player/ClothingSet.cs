@@ -18,6 +18,10 @@ public class ClothingSet : ScriptableObject
     [Tooltip("How many customers wear a hat (0-1), when their look has any.")]
     [Range(0f, 1f)] public float customerHatChance = 0.2f;
 
+    [Tooltip("Bald: how often customers have no hair, weighed against the hairstyles' Customer Weights (a hairstyle " +
+             "at weight 1 and Bald at 1: half are bald). 0: never bald.")]
+    [Min(0f)] public float customerBaldWeight = 0f;
+
     /// <summary>The garment a mesh belongs to (its main mesh, trim or an extra part), or -1.</summary>
     public int IndexOfMesh(string meshName) => PlayerBody.PieceOfMesh(garments, meshName, out _);
 

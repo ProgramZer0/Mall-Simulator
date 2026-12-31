@@ -13,18 +13,18 @@ public class WardrobeButton : MonoBehaviour, IPlayerUsable
 
     [SerializeField] private PlayerBody.Slot slot = PlayerBody.Slot.Top;
     [SerializeField] private Mode mode = Mode.Next;
-    [Tooltip("One more choice: nothing in this slot (no hat). Off for tops, bottoms and shoes.")]
+    [Tooltip("One more choice: nothing in this slot (no hat, bald). Off for tops, bottoms and shoes.")]
     [SerializeField] private bool canBeNone;
     [Tooltip("Optional: the prompt instead of the default.")]
     [SerializeField] private string promptOverride;
     [Tooltip("Played when it's used (a sound, a click animation...).")]
     [SerializeField] private UnityEvent onUsed;
 
-    private void Reset() => canBeNone = slot == PlayerBody.Slot.Hat;
+    private void Reset() => canBeNone = slot == PlayerBody.Slot.Hat || slot == PlayerBody.Slot.Hair;
 
     private void OnValidate()
     {
-        if (slot == PlayerBody.Slot.Hat && !canBeNone) canBeNone = true;
+        if ((slot == PlayerBody.Slot.Hat || slot == PlayerBody.Slot.Hair) && !canBeNone) canBeNone = true; // (no hat; bald)
     }
 
     public string Prompt(ulong clientId)
@@ -52,6 +52,7 @@ public class WardrobeButton : MonoBehaviour, IPlayerUsable
         PlayerBody.Slot.Top => "Top",
         PlayerBody.Slot.Bottom => "Bottoms",
         PlayerBody.Slot.Shoes => "Shoes",
+        PlayerBody.Slot.Hair => "Hairstyle",
         _ => "Hat",
     };
 }

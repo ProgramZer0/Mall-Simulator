@@ -248,6 +248,8 @@ public class CustomerView : MonoBehaviour
             foreach (var g in keys)
                 if ((int)set.garments[g].slot == slot) total += Mathf.Max(0f, set.garments[g].customerWeight);
             if (total <= 0f) continue;
+            // Hair: Bald is one more choice, with its own weight (nothing worn).
+            if ((PlayerBody.Slot)slot == PlayerBody.Slot.Hair) total += Mathf.Max(0f, set.customerBaldWeight);
             float roll = ((h >> 10) % 10000u) / 10000f * total;
             foreach (var g in keys)
             {
@@ -263,6 +265,10 @@ public class CustomerView : MonoBehaviour
         foreach (int g in new System.Collections.Generic.List<int>(worn))
             if (set.garments[g].takesSlots != null && set.garments[g].takesSlots.Length > 0)
                 worn.RemoveWhere(o => o != g && set.garments[g].Takes(set.garments[o].slot));
+        // A hat made to be worn without hair: the hair comes off.
+        bool hatHidesHair = false;
+        foreach (int g in worn) if (set.garments[g].slot == PlayerBody.Slot.Hat && set.garments[g].hidesHair) hatHidesHair = true;
+        if (hatHidesHair) worn.RemoveWhere(o => set.garments[o].slot == PlayerBody.Slot.Hair);
         return worn;
     }
 
