@@ -1979,9 +1979,9 @@ MonoBehaviour:
   lineWidth: 0.18
   lineHeight: 1
   arriveDistance: 5
-  showSeconds: 120
+  showSeconds: 30
   debugLog: 0
-  debugEvery: 3
+  debugEvery: 30
   debugDrawPartial: 0
 --- !u!1 &5383457620296598097
 GameObject:
