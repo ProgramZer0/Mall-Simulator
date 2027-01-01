@@ -52,26 +52,31 @@ public static class QuickBake
         if (ls == null)
         {
             ls = new LightingSettings { name = "MallLighting" };
-            ls.bakedGI = true;
-            ls.realtimeGI = false;
-            ls.mixedBakeMode = MixedLightingMode.Shadowmask;
-            ls.lightmapper = LightingSettings.Lightmapper.ProgressiveGPU;
-            ls.lightmapResolution = 6f;
-            ls.lightmapMaxSize = 2048;
-            ls.lightmapPadding = 2;
-            ls.ao = true;
-            ls.aoMaxDistance = 1.5f;
-            ls.directionalityMode = LightmapsMode.NonDirectional; // (half the lightmap files; flat low-poly doesn't need it)
-            ls.directSampleCount = 32;
-            ls.indirectSampleCount = 256;
-            ls.environmentSampleCount = 256;
-            ls.maxBounces = 2;
-            ls.indirectScale = 1.5f;
-            ls.albedoBoost = 1.25f;
-            ls.lightmapCompression = LightmapCompression.NormalQuality;
             AssetDatabase.CreateAsset(ls, SettingsPath);
-            AssetDatabase.SaveAssets();
         }
+        // The mall's settings, put on every time this menu is used (tune them here, or in the Lighting window after).
+        ls.bakedGI = true;
+        ls.realtimeGI = false;
+        ls.mixedBakeMode = MixedLightingMode.Shadowmask;
+        ls.lightmapper = LightingSettings.Lightmapper.ProgressiveGPU;
+        ls.lightmapResolution = 12f;          // sharper baked shadows (6 was soft)
+        ls.lightmapMaxSize = 2048;
+        ls.lightmapPadding = 2;
+        ls.ao = true;
+        ls.aoMaxDistance = 1.5f;
+        ls.directionalityMode = LightmapsMode.NonDirectional; // (half the lightmap files; flat low-poly doesn't need it)
+        ls.directSampleCount = 64;
+        ls.indirectSampleCount = 256;
+        ls.environmentSampleCount = 256;
+        ls.maxBounces = 3;                    // light reaches further into stores
+        ls.indirectScale = 2f;                // brighter bounce: lighter shade in stores
+        ls.albedoBoost = 1.25f;
+        ls.filteringMode = LightingSettings.FilterMode.Advanced;
+        ls.denoiserTypeDirect = LightingSettings.DenoiserType.None; // no blur on direct light and shadows: crisp edges
+        ls.filterTypeDirect = LightingSettings.FilterType.None;
+        ls.lightmapCompression = LightmapCompression.NormalQuality;
+        EditorUtility.SetDirty(ls);
+        AssetDatabase.SaveAssets();
         if (!Lightmapping.TryGetLightingSettings(out var now) || now != ls)
         {
             Lightmapping.lightingSettings = ls;
