@@ -762,6 +762,7 @@ public static class StoreWallPanelMaker
         var r = go.GetComponent<MeshRenderer>();
         if (material != null) r.sharedMaterial = material;
         else if (wallRenderer != null && wallRenderer.sharedMaterial != null) r.sharedMaterial = wallRenderer.sharedMaterial;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.TwoSided; // (blocks light from either side)
 
         var panel = go.AddComponent<StoreWallPanel>();
         panel.generated = true;
