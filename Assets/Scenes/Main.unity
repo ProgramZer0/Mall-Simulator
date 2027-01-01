@@ -22,7 +22,7 @@ RenderSettings:
   m_LinearFogEnd: 300
   m_AmbientSkyColor: {r: 1, g: 0.98, b: 0.95, a: 1}
   m_AmbientEquatorColor: {r: 0.86, g: 0.83, b: 0.78, a: 1}
-  m_AmbientGroundColor: {r: 0.58, g: 0.53, b: 0.48, a: 1}
+  m_AmbientGroundColor: {r: 0.64, g: 0.62, b: 0.59, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
@@ -143990,13 +143990,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1266019502}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.44999483, y: -0, z: -0, w: -0.8930312}
+  m_LocalRotation: {x: 0.620885, y: 0.198267, z: -0.166366, w: 0.739942}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4397812901313757866}
-  m_LocalEulerAnglesHint: {x: -306.513, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 80, y: 30, z: 0}
 --- !u!114 &1266019504
 MonoBehaviour:
   m_ObjectHideFlags: 0
