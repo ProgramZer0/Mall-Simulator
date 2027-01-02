@@ -8,7 +8,8 @@ using UnityEngine;
 public class NoCameraFallback : MonoBehaviour
 {
     private Camera cam;
-    private static readonly Camera[] All = new Camera[32];
+    private static Camera[] All = new Camera[64];
+    private int emptyFrames;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Create()
@@ -36,13 +37,23 @@ public class NoCameraFallback : MonoBehaviour
     private void LateUpdate()
     {
         bool other = false;
-        int n = Camera.GetAllCameras(All); // only the enabled ones
-        for (int i = 0; i < n && i < All.Length; i++)
+        var main = Camera.main;
+        if (main != null && main != cam && main.isActiveAndEnabled) other = true;
+        else
         {
-            var c = All[i];
-            if (c != null && c != cam && c.targetTexture == null && c.gameObject.activeInHierarchy) { other = true; break; }
+            if (Camera.allCamerasCount > All.Length) All = new Camera[Camera.allCamerasCount * 2];
+            int n = Camera.GetAllCameras(All); // only the enabled ones
+            for (int i = 0; i < n && i < All.Length; i++)
+            {
+                var c = All[i];
+                if (c != null && c != cam && c.targetTexture == null && c.isActiveAndEnabled) { other = true; break; }
+            }
+            System.Array.Clear(All, 0, All.Length);
         }
-        System.Array.Clear(All, 0, All.Length);
-        if (cam.enabled == other) cam.enabled = !other;
+        // On only after a few frames with nothing (a camera switched off for a frame, e.g. while the player's
+        // swapped, isn't worth a whole extra camera render), off straight away when there's one.
+        emptyFrames = other ? 0 : emptyFrames + 1;
+        bool want = emptyFrames >= 3;
+        if (cam.enabled != want) cam.enabled = want;
     }
 }
