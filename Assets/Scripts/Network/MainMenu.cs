@@ -234,25 +234,7 @@ public class MainMenu : MonoBehaviour
             case Page.Main:
                 nameField = mainNameField != null ? mainNameField : namePageField;
                 if (nameField != null) nameField.SetTextWithoutNotify(MallConnection.PlayerName);
-                var mode = Conn != null ? Conn.CurrentMode : MallConnection.Mode.Off;
-                SetActive(aloneGroup, mode == MallConnection.Mode.Solo);
-                SetActive(hostingGroup, mode == MallConnection.Mode.Hosting);
-                SetActive(inFriendsLobbyGroup, mode == MallConnection.Mode.Client);
-                // The code, address and player count: hosting or in a friend's lobby, wherever they sit.
-                bool connected = mode == MallConnection.Mode.Hosting || mode == MallConnection.Mode.Client;
-                if (joinInfoText != null) joinInfoText.gameObject.SetActive(connected);
-                if (playersText != null) playersText.gameObject.SetActive(connected);
-                if (copyCodeButton != null && !connected) copyCodeButton.gameObject.SetActive(false);
-                // The code (or address) and player count: hosting, and in a friend's lobby (to pass the code on).
-                if (mode == MallConnection.Mode.Hosting || mode == MallConnection.Mode.Client)
-                {
-                    string code = ShareCode();
-                    SetText(joinInfoText, !string.IsNullOrEmpty(code) ? $"Join code: <b>{code}</b>"
-                        : mode == MallConnection.Mode.Hosting ? $"Join at: <b>{MallConnection.LocalAddresses()} : {Conn.Port}</b>"
-                        : $"Joined at: <b>{Conn.JoinedAddress}</b>");
-                    if (copyCodeButton != null) copyCodeButton.gameObject.SetActive(!string.IsNullOrEmpty(code));
-                    RefreshPlayers();
-                }
+                RefreshJoinInfo();
                 if (quitButton != null) quitButton.gameObject.SetActive(computer == null);
                 break;
             case Page.Name:
@@ -284,6 +266,36 @@ public class MainMenu : MonoBehaviour
         }
         if (needName) SetStatus("Type your name first.", true);
     }
+
+    // The groups for how you're playing, and the code / address and player count. Also from Update: the host's
+    // online code comes a moment after the menu shows (the Relay spot is made once the lobby's loaded).
+    private string shownJoinInfo;
+
+    private void RefreshJoinInfo()
+    {
+        var mode = Conn != null ? Conn.CurrentMode : MallConnection.Mode.Off;
+        SetActive(aloneGroup, mode == MallConnection.Mode.Solo);
+        SetActive(hostingGroup, mode == MallConnection.Mode.Hosting);
+        SetActive(inFriendsLobbyGroup, mode == MallConnection.Mode.Client);
+        // The code, address and player count: hosting or in a friend's lobby, wherever they sit.
+        bool connected = mode == MallConnection.Mode.Hosting || mode == MallConnection.Mode.Client;
+        if (joinInfoText != null) joinInfoText.gameObject.SetActive(connected);
+        if (playersText != null) playersText.gameObject.SetActive(connected);
+        if (copyCodeButton != null && !connected) copyCodeButton.gameObject.SetActive(false);
+        // The code (or address) and player count: hosting, and in a friend's lobby (to pass the code on).
+        if (mode == MallConnection.Mode.Hosting || mode == MallConnection.Mode.Client)
+        {
+            string code = ShareCode();
+            SetText(joinInfoText, !string.IsNullOrEmpty(code) ? $"Join code: <b>{code}</b>"
+                : mode == MallConnection.Mode.Hosting ? $"Join at: <b>{MallConnection.LocalAddresses()} : {Conn.Port}</b>"
+                : $"Joined at: <b>{Conn.JoinedAddress}</b>");
+            if (copyCodeButton != null) copyCodeButton.gameObject.SetActive(!string.IsNullOrEmpty(code));
+            RefreshPlayers();
+        }
+        shownJoinInfo = JoinInfoKey();
+    }
+
+    private string JoinInfoKey() => Conn == null ? "" : $"{Conn.CurrentMode}|{ShareCode()}|{Conn.JoinedAddress}|{Conn.Port}";
 
     private void RefreshPlayers()
     {
@@ -333,6 +345,7 @@ public class MainMenu : MonoBehaviour
             }
         }
         if (!IsOpen) return;
+        if (Own && mainPage != null && mainPage.activeInHierarchy && JoinInfoKey() != shownJoinInfo) RefreshJoinInfo();
         if (Own && Time.unscaledTime >= nextPlayersRefresh &&
             ((hostingGroup != null && hostingGroup.activeInHierarchy) || (inFriendsLobbyGroup != null && inFriendsLobbyGroup.activeInHierarchy)))
         {
