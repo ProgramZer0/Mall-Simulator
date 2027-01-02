@@ -131,8 +131,35 @@ public class MallConnection : MonoBehaviour
     public string NameOf(ulong clientId) =>
         names.TryGetValue(clientId, out var n) && n.Length > 0 ? n : $"Player {clientId + 1}";
 
-    /// <summary>Host: a player changed their name.</summary>
-    public void SetName(ulong clientId, string name) => names[clientId] = CleanName(name);
+    /// <summary>Host: a player changed their name. Returns it as kept (with a number when it's taken).</summary>
+    public string SetName(ulong clientId, string name) => names[clientId] = Unique(clientId, CleanName(name));
+
+    /// <summary>
+    /// Host: the name, or the name with " 2", " 3"... when someone else here already has it (names tell players
+    /// apart: name tags, and getting your team, store and spot back from a save).
+    /// </summary>
+    public string Unique(ulong clientId, string name)
+    {
+        if (string.IsNullOrEmpty(name)) return name;
+        string wanted = name;
+        for (int k = 2; Taken(name, clientId) && k < 100; k++)
+        {
+            string tail = " " + k;
+            name = (wanted.Length + tail.Length > MaxNameLength ? wanted.Substring(0, MaxNameLength - tail.Length) : wanted) + tail;
+        }
+        return name;
+    }
+
+    private bool Taken(string name, ulong except)
+    {
+        foreach (var kv in names)
+        {
+            if (kv.Key == except) continue;
+            if (nm != null && nm.IsListening && kv.Key != NetworkManager.ServerClientId && !nm.ConnectedClients.ContainsKey(kv.Key)) continue; // (gone)
+            if (string.Equals(NameOf(kv.Key), name, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
 
     private NetworkManager nm;
     private bool leaving;
@@ -504,7 +531,7 @@ public class MallConnection : MonoBehaviour
             response.Reason = $"The mall is full ({MaxPlayers} players).";
             return;
         }
-        names[request.ClientNetworkId] = name;
+        names[request.ClientNetworkId] = Unique(request.ClientNetworkId, name);
         response.Approved = true;
     }
 

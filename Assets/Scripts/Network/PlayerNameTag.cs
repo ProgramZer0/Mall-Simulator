@@ -61,7 +61,7 @@ public class PlayerNameTag : NetworkBehaviour
         if (rpcParams.Receive.SenderClientId != OwnerClientId) return;
         string n = MallConnection.CleanName(name);
         if (n.Length == 0) return;
-        if (MallConnection.Instance != null) MallConnection.Instance.SetName(OwnerClientId, n);
+        if (MallConnection.Instance != null) n = MallConnection.Instance.SetName(OwnerClientId, n); // (a number added if it's taken)
         playerName.Value = new FixedString64Bytes(n.Length > 30 ? n.Substring(0, 30) : n);
     }
 
