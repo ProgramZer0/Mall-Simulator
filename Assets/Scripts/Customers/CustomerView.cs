@@ -619,6 +619,43 @@ public class CustomerView : MonoBehaviour
         }
     }
 
+    // Far away, cheaper (see CustomerManager's Distance Detail): the animator is run by hand every few frames
+    // (with the time since, so clips keep their pace), and no shadow.
+    private int tier; // 0 near, 1 middle, 2 far
+    private float animOwed;
+    private Renderer[] lodRenderers;
+
+    public void Detail(Vector3 cam, float midDistance, float farDistance, int midEvery, int farEvery, bool farShadows, int frame, float dt)
+    {
+        if (animator == null) return;
+        if (tr == null) tr = transform;
+        float d2 = (tr.position - cam).sqrMagnitude;
+        int want = d2 > farDistance * farDistance ? 2 : d2 > midDistance * midDistance ? 1 : 0;
+        if (want != tier)
+        {
+            lodRenderers ??= GetComponentsInChildren<Renderer>(true);
+            var cast = want == 2 && !farShadows ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
+            foreach (var r in lodRenderers) if (r != null && r is SkinnedMeshRenderer) r.shadowCastingMode = cast;
+            if (want == 0 && !animator.enabled) { animator.enabled = true; animOwed = 0f; }
+            else if (want != 0 && animator.enabled) { animator.enabled = false; animOwed = 0f; }
+            tier = want;
+        }
+        if (tier == 0) return;
+        animOwed += dt;
+        int every = Mathf.Max(1, tier == 2 ? farEvery : midEvery);
+        if ((frame + Id) % every != 0) return; // (spread over the frames)
+        if (!Seen()) { animOwed = Mathf.Min(animOwed, 1f); return; } // off screen: nothing to animate
+        animator.Update(animOwed);
+        animOwed = 0f;
+    }
+
+    private bool Seen()
+    {
+        lodRenderers ??= GetComponentsInChildren<Renderer>(true);
+        foreach (var r in lodRenderers) if (r != null && r.isVisible) return true;
+        return false;
+    }
+
     /// <summary>Where the customer is now (the view eases there).</summary>
     public void SetTarget(Vector3 position, float yaw, bool snap = false)
     {
