@@ -7,12 +7,12 @@ public static class IndoorFillLightsTool
 {
     private const string RootName = "Indoor Fill Lights";
 
-    [MenuItem("Tools/Mall Sim/Lighting/Add Indoor Fill Lights (stores and docks)")]
+    [MenuItem("Tools/Mall Sim/Lighting/Add Indoor Fill Lights (stores)")]
     private static void Add()
     {
         var old = GameObject.Find(RootName);
         var keep = old != null ? old.GetComponent<IndoorFillLights>() : null;
-        float strength = keep != null ? keep.strength : 3f;
+        float strength = keep != null ? keep.strength : 1.5f;
         Color color = keep != null ? keep.color : new Color(1f, 0.96f, 0.9f);
         if (old != null) Undo.DestroyObjectImmediate(old);
 
@@ -25,9 +25,6 @@ public static class IndoorFillLightsTool
         int made = 0;
         foreach (var store in Object.FindObjectsByType<StorePlot>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             foreach (var box in store.AllAreaBoxes) made += Place(root.transform, box, store.name);
-        foreach (var dock in Object.FindObjectsByType<LoadingDockZone>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            if (dock.Areas != null)
-                foreach (var box in dock.Areas) if (box != null) made += Place(root.transform, box, dock.DisplayName);
 
         fill.Apply();
         EditorSceneManager.MarkSceneDirty(root.scene);
