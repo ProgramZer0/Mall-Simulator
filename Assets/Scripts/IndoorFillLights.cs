@@ -10,7 +10,7 @@ using UnityEngine;
 public class IndoorFillLights : MonoBehaviour
 {
     [Tooltip("How bright the fill is in stores (after a bake).")]
-    [Min(0f)] public float strength = 1.5f;
+    [Min(0f)] public float strength = 0.8f;
     public Color color = new Color(1f, 0.96f, 0.9f);
 
     private void OnValidate() => Apply();

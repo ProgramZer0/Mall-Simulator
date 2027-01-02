@@ -12,7 +12,7 @@ public static class IndoorFillLightsTool
     {
         var old = GameObject.Find(RootName);
         var keep = old != null ? old.GetComponent<IndoorFillLights>() : null;
-        float strength = keep != null ? keep.strength : 1.5f;
+        float strength = keep != null ? keep.strength : 0.8f;
         Color color = keep != null ? keep.color : new Color(1f, 0.96f, 0.9f);
         if (old != null) Undo.DestroyObjectImmediate(old);
 

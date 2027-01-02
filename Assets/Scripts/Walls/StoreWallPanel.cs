@@ -72,6 +72,7 @@ public class StoreWallPanel : MonoBehaviour
         var verts = new System.Collections.Generic.List<Vector3>(24);
         var normals = new System.Collections.Generic.List<Vector3>(24);
         var uvs = new System.Collections.Generic.List<Vector2>(24);
+        var uv2 = new System.Collections.Generic.List<Vector2>(24); // lightmap UVs: the front face fills them (its shape kept)
         var tris = new System.Collections.Generic.List<int>(36);
         // Each face: its normal, and the two axes its texture runs along (u across, v up).
         void Face(Vector3 n, Vector3 u, Vector3 v)
@@ -85,6 +86,7 @@ public class StoreWallPanel : MonoBehaviour
                 normals.Add(n);
                 Vector3 m = Vector3.Scale(p, size); // meters
                 uvs.Add(new Vector2(Vector3.Dot(m, u), Vector3.Dot(m, v)) / tm);
+                uv2.Add(n == Vector3.forward ? LightmapUV(c, size) : Vector2.zero); // (other faces: a point, no texels)
             }
             bool facesOut = Vector3.Dot(Vector3.Cross(corners[1] - corners[0], corners[2] - corners[0]), n) > 0f;
             if (facesOut) tris.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
@@ -103,10 +105,21 @@ public class StoreWallPanel : MonoBehaviour
         mesh.SetVertices(verts);
         mesh.SetNormals(normals);
         mesh.SetUVs(0, uvs);
+        mesh.SetUVs(1, uv2);
         mesh.SetTriangles(tris, 0);
         mesh.RecalculateTangents();
         mesh.RecalculateBounds();
         return mesh;
+    }
+
+    // The front face's corner c (each axis -1 or 1) in the lightmap: the face's shape (length by height) in the
+    // 0-1 square with a margin, the same in the box (baked in the editor) and the face (drawn in game), so the bake fits.
+    private static Vector2 LightmapUV(Vector3 c, Vector3 size)
+    {
+        float w = Mathf.Max(0.01f, size.x), h = Mathf.Max(0.01f, size.y), big = Mathf.Max(w, h);
+        const float margin = 0.02f, span = 1f - 2f * margin;
+        float u = (-c.x * 0.5f + 0.5f) * (w / big), v = (c.y * 0.5f + 0.5f) * (h / big); // (front face: u runs along -x)
+        return new Vector2(margin + u * span, margin + v * span);
     }
 
     public StorePlot Plot { get; private set; }
