@@ -3078,6 +3078,16 @@ public partial class StorePlot : NetworkBehaviour, ISaveable
                 foreach (var box in segments[i].Areas) into.Add(BoxWorldBounds(box));
     }
 
+    /// <summary>Every space box of the store, bought or not (base areas and all segments).</summary>
+    public IEnumerable<BoxCollider> AllAreaBoxes
+    {
+        get
+        {
+            if (baseAreas != null) foreach (var box in baseAreas) if (box != null) yield return box;
+            if (segments != null) foreach (var seg in segments) if (seg != null) foreach (var box in seg.Areas) yield return box;
+        }
+    }
+
     /// <summary>Adds the store's space boxes (base areas plus purchased segments) to the list.</summary>
     public void GetAreaBoxes(List<BoxCollider> into)
     {

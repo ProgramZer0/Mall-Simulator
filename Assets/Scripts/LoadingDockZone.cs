@@ -20,6 +20,7 @@ public class LoadingDockZone : MonoBehaviour
     [SerializeField] private BoxCollider[] areas;
 
     public string DisplayName => displayName;
+    public BoxCollider[] Areas => areas;
 
     /// <summary>Every dock that's switched on.</summary>
     public static IReadOnlyList<LoadingDockZone> All => active;

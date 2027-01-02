@@ -748,7 +748,7 @@ public static class StoreWallPanelMaker
         go.transform.localScale = Vector3.one;
         var s = holder.lossyScale;
         go.transform.localScale = new Vector3(length / s.x, height / s.y, Thickness / s.z);
-        GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.ContributeGI |
+        GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | // (not Contribute GI: the panel's mesh has no lightmap UVs; lit by probes)
                                                    StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic |
                                                    StaticEditorFlags.ReflectionProbeStatic);
 
