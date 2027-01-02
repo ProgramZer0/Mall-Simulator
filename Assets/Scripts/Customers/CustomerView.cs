@@ -178,7 +178,6 @@ public class CustomerView : MonoBehaviour
     }
     private bool plain; // a stand-in capsule (no look): keeps its own color
 
-    private static MaterialPropertyBlock tint;
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), ColorId = Shader.PropertyToID("_Color");
 
     /// <summary>
@@ -426,13 +425,38 @@ public class CustomerView : MonoBehaviour
     private static bool LooksLikeSkin(string n) =>
         n == "Body" || n == "Head" || n == "Skin" || n.EndsWith("_Body") || n.EndsWith("_Head");
 
+    // Tinting with a MaterialPropertyBlock takes a renderer off the SRP Batcher (the slow draw path: with a few
+    // hundred customers, most of the frame). Instead, a shared copy of the material in that color: customers in
+    // the same color share it, and everything stays batched.
+    private static readonly System.Collections.Generic.Dictionary<(Material, Color32), Material> tinted = new();
+    private static readonly System.Collections.Generic.Dictionary<Material, Material> untinted = new(); // copy -> original
+
     private static void Tint(Renderer r, Color c, int slot = -1)
     {
-        tint ??= new MaterialPropertyBlock();
-        if (slot < 0) r.GetPropertyBlock(tint); else r.GetPropertyBlock(tint, slot);
-        tint.SetColor(BaseColorId, c);
-        tint.SetColor(ColorId, c);
-        if (slot < 0) r.SetPropertyBlock(tint); else r.SetPropertyBlock(tint, slot);
+        var mats = r.sharedMaterials;
+        if (mats == null || mats.Length == 0) return;
+        int from = slot < 0 ? 0 : slot, to = slot < 0 ? mats.Length : slot + 1;
+        if (from >= mats.Length) return;
+        Color32 key = c;
+        key = new Color32((byte)(key.r & ~3), (byte)(key.g & ~3), (byte)(key.b & ~3), key.a); // (near-identical colors share)
+        c = key;
+        bool changed = false;
+        for (int i = from; i < to && i < mats.Length; i++)
+        {
+            var m = mats[i];
+            if (m == null) continue;
+            if (untinted.TryGetValue(m, out var original)) m = original;
+            if (!tinted.TryGetValue((m, key), out var copy) || copy == null)
+            {
+                copy = new Material(m) { name = m.name + " (tint)" };
+                if (copy.HasProperty(BaseColorId)) copy.SetColor(BaseColorId, c);
+                if (copy.HasProperty(ColorId)) copy.SetColor(ColorId, c);
+                tinted[(m, key)] = copy;
+                untinted[copy] = m;
+            }
+            if (mats[i] != copy) { mats[i] = copy; changed = true; }
+        }
+        if (changed) r.sharedMaterials = mats;
     }
 
     /// <summary>
@@ -593,6 +617,43 @@ public class CustomerView : MonoBehaviour
                                          face * turn * own);
             }
         }
+    }
+
+    // Far away, cheaper (see CustomerManager's Distance Detail): the animator is run by hand every few frames
+    // (with the time since, so clips keep their pace), and no shadow.
+    private int tier; // 0 near, 1 middle, 2 far
+    private float animOwed;
+    private Renderer[] lodRenderers;
+
+    public void Detail(Vector3 cam, float midDistance, float farDistance, int midEvery, int farEvery, bool farShadows, int frame, float dt)
+    {
+        if (animator == null) return;
+        if (tr == null) tr = transform;
+        float d2 = (tr.position - cam).sqrMagnitude;
+        int want = d2 > farDistance * farDistance ? 2 : d2 > midDistance * midDistance ? 1 : 0;
+        if (want != tier)
+        {
+            lodRenderers ??= GetComponentsInChildren<Renderer>(true);
+            var cast = want == 2 && !farShadows ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
+            foreach (var r in lodRenderers) if (r != null && r is SkinnedMeshRenderer) r.shadowCastingMode = cast;
+            if (want == 0 && !animator.enabled) { animator.enabled = true; animOwed = 0f; }
+            else if (want != 0 && animator.enabled) { animator.enabled = false; animOwed = 0f; }
+            tier = want;
+        }
+        if (tier == 0) return;
+        animOwed += dt;
+        int every = Mathf.Max(1, tier == 2 ? farEvery : midEvery);
+        if ((frame + Id) % every != 0) return; // (spread over the frames)
+        if (!Seen()) { animOwed = Mathf.Min(animOwed, 1f); return; } // off screen: nothing to animate
+        animator.Update(animOwed);
+        animOwed = 0f;
+    }
+
+    private bool Seen()
+    {
+        lodRenderers ??= GetComponentsInChildren<Renderer>(true);
+        foreach (var r in lodRenderers) if (r != null && r.isVisible) return true;
+        return false;
     }
 
     /// <summary>Where the customer is now (the view eases there).</summary>

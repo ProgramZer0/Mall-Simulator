@@ -234,6 +234,17 @@ public partial class CustomerManager : NetworkBehaviour
     [Tooltip("Most milliseconds per frame spent on customer decisions; the rest wait for the next frame.")]
     [SerializeField] private float thinkBudgetMs = 2f;
 
+    [Header("Distance detail (cheaper far away)")]
+    [Tooltip("Past this far from the camera (m): animated every Middle Every frames.")]
+    [SerializeField] private float detailMiddle = 25f;
+    [Tooltip("Past this far (m): animated every Far Every frames, and no shadow (unless Far Shadows).")]
+    [SerializeField] private float detailFar = 45f;
+    [SerializeField, Min(1)] private int middleEvery = 2;
+    [SerializeField, Min(1)] private int farEvery = 4;
+    [SerializeField] private bool farShadows = false;
+    [Tooltip("Untick to animate everyone every frame (to compare).")]
+    [SerializeField] private bool distanceDetail = true;
+
     [Header("Bodies (one male and one female model with every piece of clothing, like the player)")]
     [Tooltip("The male customer model: Body (and Head) skin meshes and every clothing mesh of the Clothing Sets. " +
              "Set this and Female Customer to use them instead of Looks: each customer is one or the other by their " +
@@ -763,6 +774,12 @@ public partial class CustomerManager : NetworkBehaviour
         float dt = Time.deltaTime;
         float ease = 1f - Mathf.Exp(-dt * 10f), settle = 1f - Mathf.Exp(-dt * 8f);
         foreach (var v in views.Values) if (v != null) v.Tick(dt, ease, settle);
+        var cam = Camera.main;
+        if (cam == null) return;
+        Vector3 at = cam.transform.position;
+        int frame = Time.frameCount;
+        float mid = distanceDetail ? detailMiddle : float.MaxValue, far = distanceDetail ? detailFar : float.MaxValue;
+        foreach (var v in views.Values) if (v != null) v.Detail(at, mid, far, middleEvery, farEvery, farShadows, frame, dt);
     }
 
     private void Update()
