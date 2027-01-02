@@ -226,9 +226,14 @@ public class AnimCues : MonoBehaviour
         if (a != null) a.Fire(cue, state);
     }
 
-    private void Update()
+    private void Update() => Step(Time.deltaTime);
+
+    /// <summary>
+    /// This frame's movement into the Animator (and a player's states). Its own Update calls it; a customer's is
+    /// switched off and the CustomerManager calls this in its one loop instead (hundreds of Updates cost more).
+    /// </summary>
+    public void Step(float dt)
     {
-        float dt = Time.deltaTime;
         if (hasSpeed && dt > 0f)
         {
             Vector3 d = transform.position - lastPos;

@@ -16,6 +16,7 @@ public class CustomerView : MonoBehaviour
     private Vector3 target;
     private float targetYaw;
     private Animator animator;
+    private AnimCues cues;
     private bool hasSpeed;
     private float shownSpeed;
     private float lift; // the plain capsule's pivot is its middle; a look prefab's is its feet
@@ -53,6 +54,8 @@ public class CustomerView : MonoBehaviour
         view.targetYaw = yaw;
         view.shown = position + Vector3.up * lift;
         view.animator = go.GetComponentInChildren<Animator>();
+        view.cues = go.GetComponentInChildren<AnimCues>();
+        if (view.cues != null) view.cues.enabled = false; // stepped in Tick (one loop for all, not an Update each)
         // (Hands on a stroller's handle: added only to those given one, in SetPush.)
         if (view.animator != null)
         {
@@ -660,6 +663,7 @@ public class CustomerView : MonoBehaviour
 
     public void Tick(float dt, float ease, float settle)
     {
+        if (cues != null) cues.Step(dt);
         if (bubble != null) UpdateBubble();
         if (tr == null) tr = transform;
         Vector3 goal = target + Vector3.up * lift;
