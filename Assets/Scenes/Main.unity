@@ -794,7 +794,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &10523249
 MonoBehaviour:
@@ -2181,7 +2181,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &24702770
 Transform:
@@ -3093,7 +3093,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &38270014
 MonoBehaviour:
@@ -3634,7 +3634,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &42542518
 MonoBehaviour:
@@ -4190,7 +4190,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &50569803
 MonoBehaviour:
@@ -6291,7 +6291,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &75818102
 MonoBehaviour:
@@ -7047,7 +7047,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &85801920
 Transform:
@@ -7721,7 +7721,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &90427020
 Transform:
@@ -8031,7 +8031,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &92754631
 Transform:
@@ -9562,7 +9562,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &120737669
 MonoBehaviour:
@@ -9965,7 +9965,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &127273637
 MonoBehaviour:
@@ -10097,7 +10097,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &127959702
 Transform:
@@ -10951,7 +10951,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &141348340
 MonoBehaviour:
@@ -14772,7 +14772,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &179736975
 MonoBehaviour:
@@ -15568,7 +15568,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &189790229
 Transform:
@@ -16256,7 +16256,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &196910500
 MonoBehaviour:
@@ -16526,7 +16526,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &197229806
 MonoBehaviour:
@@ -17372,7 +17372,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &205635338
 MonoBehaviour:
@@ -17504,7 +17504,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &209507255
 MonoBehaviour:
@@ -18102,7 +18102,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &223173004
 Transform:
@@ -18234,7 +18234,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &223933124
 Transform:
@@ -18366,7 +18366,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &225890289
 Transform:
@@ -18641,7 +18641,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &227060612
 Transform:
@@ -18773,7 +18773,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &228149648
 MonoBehaviour:
@@ -18905,7 +18905,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &229628825
 Transform:
@@ -19758,7 +19758,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &239419314
 MonoBehaviour:
@@ -20715,7 +20715,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &247538632
 Transform:
@@ -21025,7 +21025,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &249091042
 MonoBehaviour:
@@ -21457,7 +21457,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &254816338
 MonoBehaviour:
@@ -21831,7 +21831,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &260662423
 Transform:
@@ -22572,7 +22572,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &267969186
 MonoBehaviour:
@@ -23360,7 +23360,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &273614134
 MonoBehaviour:
@@ -23912,7 +23912,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &275732304
 MonoBehaviour:
@@ -24044,7 +24044,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &280113423
 MonoBehaviour:
@@ -24514,7 +24514,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &283715536
 MonoBehaviour:
@@ -24646,7 +24646,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &285028687
 MonoBehaviour:
@@ -25150,7 +25150,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &289453652
 MonoBehaviour:
@@ -25353,7 +25353,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &290519275
 Transform:
@@ -25968,7 +25968,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &293288970
 MonoBehaviour:
@@ -26260,7 +26260,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &295435461
 MonoBehaviour:
@@ -29147,7 +29147,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &356487374
 MonoBehaviour:
@@ -30277,7 +30277,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &366817142
 MonoBehaviour:
@@ -30787,7 +30787,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &374024824
 Transform:
@@ -30973,7 +30973,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &374808444
 MonoBehaviour:
@@ -31170,7 +31170,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &375021713
 MonoBehaviour:
@@ -31302,7 +31302,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &377388650
 MonoBehaviour:
@@ -31795,7 +31795,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &382268867
 Transform:
@@ -31927,7 +31927,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &382420220
 MonoBehaviour:
@@ -32796,7 +32796,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &389840426
 Transform:
@@ -33284,7 +33284,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &391436644
 MonoBehaviour:
@@ -34334,7 +34334,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &408705485
 Transform:
@@ -35026,7 +35026,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &420912803
 Transform:
@@ -76891,7 +76891,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &443808029
 MonoBehaviour:
@@ -77300,7 +77300,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &447469836
 MonoBehaviour:
@@ -77463,7 +77463,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &450564769
 MonoBehaviour:
@@ -79234,7 +79234,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &453075985
 MonoBehaviour:
@@ -79366,7 +79366,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &453550674
 Transform:
@@ -79498,7 +79498,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &454151401
 MonoBehaviour:
@@ -79822,7 +79822,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &456663670
 MonoBehaviour:
@@ -80164,7 +80164,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &457426799
 MonoBehaviour:
@@ -80524,7 +80524,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &463053277
 Transform:
@@ -81098,7 +81098,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &469348323
 Transform:
@@ -82869,7 +82869,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &481560353
 MonoBehaviour:
@@ -84448,7 +84448,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &496984798
 MonoBehaviour:
@@ -84949,7 +84949,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &504263671
 MonoBehaviour:
@@ -86023,7 +86023,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &511638960
 Transform:
@@ -87994,7 +87994,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &546839861
 MonoBehaviour:
@@ -88157,7 +88157,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &550032877
 Transform:
@@ -88851,7 +88851,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &555287850
 MonoBehaviour:
@@ -89359,7 +89359,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &558862720
 MonoBehaviour:
@@ -90473,7 +90473,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &581640600
 Transform:
@@ -90605,7 +90605,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &582822380
 Transform:
@@ -91910,7 +91910,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &591787024
 MonoBehaviour:
@@ -92891,7 +92891,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &606325813
 MonoBehaviour:
@@ -93023,7 +93023,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &606819463
 Transform:
@@ -93155,7 +93155,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &608796658
 Transform:
@@ -93879,7 +93879,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &621936017
 MonoBehaviour:
@@ -94011,7 +94011,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &625610679
 MonoBehaviour:
@@ -94236,7 +94236,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &631048065
 MonoBehaviour:
@@ -94815,7 +94815,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &634266968
 MonoBehaviour:
@@ -94984,7 +94984,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &635776229
 MonoBehaviour:
@@ -96235,7 +96235,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &656975433
 MonoBehaviour:
@@ -96807,7 +96807,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &664244606
 MonoBehaviour:
@@ -97001,7 +97001,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &666659170
 Transform:
@@ -97734,7 +97734,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &671882531
 MonoBehaviour:
@@ -98602,7 +98602,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &682633313
 MonoBehaviour:
@@ -98951,7 +98951,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &687042683
 Transform:
@@ -99967,7 +99967,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &696458913
 MonoBehaviour:
@@ -101216,7 +101216,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &715448957
 MonoBehaviour:
@@ -102032,7 +102032,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &725867667
 MonoBehaviour:
@@ -103007,7 +103007,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &731782877
 MonoBehaviour:
@@ -105679,7 +105679,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &772311087
 MonoBehaviour:
@@ -106155,7 +106155,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &779333623
 MonoBehaviour:
@@ -108082,7 +108082,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &790039494
 MonoBehaviour:
@@ -108288,7 +108288,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &792898394
 MonoBehaviour:
@@ -108420,7 +108420,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &797604995
 MonoBehaviour:
@@ -108650,7 +108650,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &799225677
 MonoBehaviour:
@@ -109629,7 +109629,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &815027135
 MonoBehaviour:
@@ -109761,7 +109761,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &817044862
 MonoBehaviour:
@@ -110023,7 +110023,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &819704229
 MonoBehaviour:
@@ -110515,7 +110515,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &822819941
 Transform:
@@ -112258,7 +112258,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &837028179
 MonoBehaviour:
@@ -112496,7 +112496,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &837919470
 MonoBehaviour:
@@ -112936,7 +112936,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &842114605
 Transform:
@@ -113121,7 +113121,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &843164503
 Transform:
@@ -113365,7 +113365,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &844536560
 MonoBehaviour:
@@ -115893,7 +115893,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &864311034
 MonoBehaviour:
@@ -117312,7 +117312,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &877291271
 MonoBehaviour:
@@ -117688,7 +117688,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &881540435
 MonoBehaviour:
@@ -118140,7 +118140,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &886371317
 Transform:
@@ -118399,7 +118399,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &888576149
 MonoBehaviour:
@@ -118692,7 +118692,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &891171228
 MonoBehaviour:
@@ -119151,7 +119151,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &897979455
 MonoBehaviour:
@@ -121938,7 +121938,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &932015177
 MonoBehaviour:
@@ -122454,7 +122454,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &934787037
 MonoBehaviour:
@@ -123249,7 +123249,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &944768287
 MonoBehaviour:
@@ -125073,7 +125073,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &960170783
 Transform:
@@ -126011,7 +126011,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &976740338
 MonoBehaviour:
@@ -128322,7 +128322,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1013357378
 MonoBehaviour:
@@ -128635,7 +128635,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1018941760
 Transform:
@@ -131045,7 +131045,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1048971374
 MonoBehaviour:
@@ -131920,7 +131920,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1061428875
 MonoBehaviour:
@@ -132052,7 +132052,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1062133096
 MonoBehaviour:
@@ -134157,7 +134157,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1082938255
 MonoBehaviour:
@@ -134467,7 +134467,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1083147563
 Transform:
@@ -134881,7 +134881,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1086337295
 MonoBehaviour:
@@ -135950,7 +135950,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1095624873
 Transform:
@@ -136628,7 +136628,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1105724688
 Transform:
@@ -137437,7 +137437,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1111150719
 Transform:
@@ -138677,7 +138677,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1126871811
 MonoBehaviour:
@@ -139793,7 +139793,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1136843105
 MonoBehaviour:
@@ -140495,7 +140495,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1146971707
 Transform:
@@ -141172,7 +141172,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1150729370
 MonoBehaviour:
@@ -141304,7 +141304,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1151644433
 MonoBehaviour:
@@ -142560,7 +142560,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1175801096
 Transform:
@@ -143309,7 +143309,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1189832442
 Transform:
@@ -143619,7 +143619,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1193483793
 MonoBehaviour:
@@ -143813,7 +143813,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1194785448
 MonoBehaviour:
@@ -143945,7 +143945,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1195745261
 Transform:
@@ -144077,7 +144077,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1196023930
 Transform:
@@ -144752,7 +144752,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1208340606
 Transform:
@@ -145062,7 +145062,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1210878133
 MonoBehaviour:
@@ -145581,7 +145581,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1220346081
 Transform:
@@ -146052,7 +146052,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1222624135
 MonoBehaviour:
@@ -147152,7 +147152,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1234051931
 MonoBehaviour:
@@ -147979,7 +147979,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1246383565
 MonoBehaviour:
@@ -148349,7 +148349,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1252351345
 MonoBehaviour:
@@ -150420,7 +150420,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1269763619
 MonoBehaviour:
@@ -150552,7 +150552,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1270399279
 MonoBehaviour:
@@ -150746,7 +150746,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1272037519
 Transform:
@@ -152971,7 +152971,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1287967888
 MonoBehaviour:
@@ -153178,7 +153178,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1299678264
 MonoBehaviour:
@@ -153776,7 +153776,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1309380493
 MonoBehaviour:
@@ -155127,7 +155127,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1317815168
 Transform:
@@ -155788,7 +155788,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1320945069
 Transform:
@@ -156454,7 +156454,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1323725919
 Transform:
@@ -157743,7 +157743,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1340211934
 MonoBehaviour:
@@ -157945,7 +157945,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1343149130
 Transform:
@@ -158258,7 +158258,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1346702044
 MonoBehaviour:
@@ -158527,7 +158527,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1348633291
 Transform:
@@ -158659,7 +158659,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1348922518
 Transform:
@@ -159176,7 +159176,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1357286635
 MonoBehaviour:
@@ -159308,7 +159308,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1357804752
 Transform:
@@ -159473,7 +159473,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1358507729
 MonoBehaviour:
@@ -159865,7 +159865,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1360510196
 Transform:
@@ -159997,7 +159997,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1361532982
 MonoBehaviour:
@@ -160349,7 +160349,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1367979318
 Transform:
@@ -161616,7 +161616,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1378556513
 MonoBehaviour:
@@ -162658,7 +162658,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1389947591
 MonoBehaviour:
@@ -163240,7 +163240,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1396221705
 MonoBehaviour:
@@ -163652,7 +163652,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1401470700
 Transform:
@@ -164530,7 +164530,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1409555496
 Transform:
@@ -166017,7 +166017,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1428062959
 MonoBehaviour:
@@ -169495,7 +169495,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1464167039
 MonoBehaviour:
@@ -170108,7 +170108,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1473714718
 Transform:
@@ -170377,7 +170377,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1479512484
 MonoBehaviour:
@@ -170681,7 +170681,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1482349416
 MonoBehaviour:
@@ -171059,7 +171059,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1483614465
 Transform:
@@ -171774,7 +171774,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1489205390
 MonoBehaviour:
@@ -172577,7 +172577,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1494145935
 MonoBehaviour:
@@ -172896,7 +172896,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1494844058
 MonoBehaviour:
@@ -173687,7 +173687,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1504922034
 MonoBehaviour:
@@ -174832,7 +174832,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1516375546
 MonoBehaviour:
@@ -175642,7 +175642,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1524176473
 Transform:
@@ -176484,7 +176484,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1533137108
 MonoBehaviour:
@@ -177678,7 +177678,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1556087898
 Transform:
@@ -178152,7 +178152,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1558878881
 MonoBehaviour:
@@ -178620,7 +178620,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1563918650
 MonoBehaviour:
@@ -178970,7 +178970,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1572703423
 MonoBehaviour:
@@ -179466,7 +179466,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1575275367
 MonoBehaviour:
@@ -179663,7 +179663,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1579033936
 MonoBehaviour:
@@ -179860,7 +179860,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1580405945
 MonoBehaviour:
@@ -179992,7 +179992,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1581271523
 Transform:
@@ -180758,7 +180758,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1592853607
 MonoBehaviour:
@@ -180952,7 +180952,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1593362186
 MonoBehaviour:
@@ -181387,7 +181387,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1597368543
 MonoBehaviour:
@@ -182124,7 +182124,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1604459900
 MonoBehaviour:
@@ -185653,7 +185653,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1634814481
 MonoBehaviour:
@@ -185951,7 +185951,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1639988902
 MonoBehaviour:
@@ -186387,7 +186387,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1643631175
 MonoBehaviour:
@@ -186519,7 +186519,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1643720321
 MonoBehaviour:
@@ -187702,7 +187702,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1656796959
 Transform:
@@ -188308,7 +188308,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1667338418
 Transform:
@@ -190393,7 +190393,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1693691201
 MonoBehaviour:
@@ -191498,7 +191498,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1703264401
 MonoBehaviour:
@@ -192987,7 +192987,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1729563327
 MonoBehaviour:
@@ -194875,7 +194875,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1752626133
 MonoBehaviour:
@@ -195007,7 +195007,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1754610019
 MonoBehaviour:
@@ -195452,7 +195452,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1763991668
 MonoBehaviour:
@@ -196026,7 +196026,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1768710093
 MonoBehaviour:
@@ -196552,7 +196552,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1775542922
 MonoBehaviour:
@@ -196962,7 +196962,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1787558625
 MonoBehaviour:
@@ -197094,7 +197094,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1787644466
 MonoBehaviour:
@@ -198051,7 +198051,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1798322370
 Transform:
@@ -198877,7 +198877,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1808640084
 MonoBehaviour:
@@ -199485,7 +199485,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1812683538
 MonoBehaviour:
@@ -200678,7 +200678,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1832453163
 MonoBehaviour:
@@ -201492,7 +201492,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1846845624
 Transform:
@@ -202575,7 +202575,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1855222802
 MonoBehaviour:
@@ -203406,7 +203406,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1861889789
 MonoBehaviour:
@@ -204466,7 +204466,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1874552530
 MonoBehaviour:
@@ -204598,7 +204598,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1875541372
 Transform:
@@ -204986,7 +204986,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1881880435
 MonoBehaviour:
@@ -205971,7 +205971,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1892032661
 Transform:
@@ -206436,7 +206436,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1897787922
 Transform:
@@ -207176,7 +207176,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1900125165
 MonoBehaviour:
@@ -207871,7 +207871,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1910695129
 MonoBehaviour:
@@ -209147,7 +209147,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1918197514
 MonoBehaviour:
@@ -209279,7 +209279,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1918746445
 MonoBehaviour:
@@ -210739,7 +210739,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1929305096
 MonoBehaviour:
@@ -210871,7 +210871,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1929400443
 MonoBehaviour:
@@ -211072,7 +211072,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1939121380
 Transform:
@@ -211525,7 +211525,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1943287911
 MonoBehaviour:
@@ -211831,7 +211831,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1946529580
 MonoBehaviour:
@@ -213470,7 +213470,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1957973190
 MonoBehaviour:
@@ -214468,7 +214468,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1966829361
 Transform:
@@ -214845,7 +214845,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1976377514
 MonoBehaviour:
@@ -215055,7 +215055,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1979457863
 MonoBehaviour:
@@ -215398,7 +215398,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &1982381334
 MonoBehaviour:
@@ -215916,7 +215916,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &1987367060
 Transform:
@@ -217369,7 +217369,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &2003205380
 MonoBehaviour:
@@ -218583,7 +218583,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &2017787193
 MonoBehaviour:
@@ -219940,7 +219940,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &2031869377
 MonoBehaviour:
@@ -220072,7 +220072,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &2032306464
 MonoBehaviour:
@@ -220597,7 +220597,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &2045375127
 Transform:
@@ -222925,7 +222925,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &2059837426
 MonoBehaviour:
@@ -223833,7 +223833,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &2063430065
 Transform:
@@ -224032,7 +224032,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &2070550734
 MonoBehaviour:
@@ -225585,7 +225585,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &2100455313
 MonoBehaviour:
@@ -227340,7 +227340,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!4 &2125275984
 Transform:
@@ -228313,7 +228313,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &2130958835
 MonoBehaviour:
@@ -229082,7 +229082,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 86
+  m_StaticEditorFlags: 87
   m_IsActive: 1
 --- !u!114 &2145329759
 MonoBehaviour:

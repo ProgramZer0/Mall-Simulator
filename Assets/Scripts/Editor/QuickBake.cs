@@ -92,6 +92,9 @@ public static class QuickBake
     {
         ls = null;
         if (Lightmapping.isRunning) { Debug.LogWarning("A bake is already running."); return false; }
+        // Wall panels' meshes with lightmap UVs (older saved ones have none).
+        foreach (var panel in Object.FindObjectsByType<StoreWallPanel>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            panel.RebuildTiledMesh();
         if (!Lightmapping.TryGetLightingSettings(out ls) || ls == null || AssetDatabase.GetAssetPath(ls) == "")
         {
             UseMallSettings();
