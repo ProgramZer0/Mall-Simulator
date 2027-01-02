@@ -623,6 +623,7 @@ public class CustomerView : MonoBehaviour
     // (with the time since, so clips keep their pace), and no shadow.
     private int tier; // 0 near, 1 middle, 2 far
     private float animOwed;
+    private bool handUpdated; // its animator graph is updated by hand (see Detail)
     private Renderer[] lodRenderers;
 
     public void Detail(Vector3 cam, float midDistance, float farDistance, int midEvery, int farEvery, bool farShadows, int frame, float dt)
@@ -636,27 +637,16 @@ public class CustomerView : MonoBehaviour
             lodRenderers ??= GetComponentsInChildren<Renderer>(true);
             var cast = want == 2 && !farShadows ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
             foreach (var r in lodRenderers) if (r != null && r is SkinnedMeshRenderer) r.shadowCastingMode = cast;
-            // Far: the animator's graph is updated by hand (a disabled animator doesn't pose the body). Back near:
-            // the animator is switched off and on, which gives it a fresh graph running on game time again
-            // (setting the old one back to game time left it frozen), keeping where its clips were.
-            var graph = animator.playableGraph;
-            if (want != 0)
-            {
-                if (graph.IsValid()) graph.SetTimeUpdateMode(UnityEngine.Playables.DirectorUpdateMode.Manual);
-            }
-            else if (tier != 0)
-            {
-                animator.keepAnimatorStateOnDisable = true;
-                animator.writeDefaultValuesOnDisable = false;
-                animator.enabled = false;
-                animator.enabled = true;
-            }
+            // Once it's been far, the animator's graph stays updated by hand for good: the Animator doesn't take a
+            // graph back onto game time (switching back, or off and on, left them frozen up close). Near, it's
+            // then updated by hand every frame.
+            if (want != 0) handUpdated = true;
             animOwed = 0f;
             tier = want;
         }
-        if (tier == 0) return;
+        if (tier == 0 && !handUpdated) return; // (never been far: the Animator runs it as usual)
         animOwed += dt;
-        int every = Mathf.Max(1, tier == 2 ? farEvery : midEvery);
+        int every = tier == 0 ? 1 : Mathf.Max(1, tier == 2 ? farEvery : midEvery);
         if ((frame + Id) % every != 0) return; // (spread over the frames)
         if (!Seen()) { animOwed = Mathf.Min(animOwed, 1f); return; } // off screen: nothing to animate
         var g = animator.playableGraph;
