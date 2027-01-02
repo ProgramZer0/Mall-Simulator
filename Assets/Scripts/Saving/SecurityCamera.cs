@@ -73,6 +73,36 @@ public class SecurityCamera : MonoBehaviour
         return names;
     }
 
+    /// <summary>CaptureAll one camera per frame (a coroutine step), filling names and views.</summary>
+    public static System.Collections.IEnumerator CaptureSpread(string slot, Vector2Int size, int count, List<string> names, List<float> views)
+    {
+        var cams = new List<SecurityCamera>(all);
+        cams.RemoveAll(c => c == null);
+        cams.Sort((a, b) => a.order != b.order ? a.order.CompareTo(b.order) : string.CompareOrdinal(a.CameraName, b.CameraName));
+        int i = 0;
+        for (; i < cams.Count && i < count; i++)
+        {
+            yield return null; // (one a frame)
+            float view = 1f;
+            var camera = cams[i];
+            if (camera == null) { names.Add(""); views.Add(1f); continue; }
+            try
+            {
+                var pic = camera.panAngle > 0.5f ? camera.CaptureStrip(size, out view) : camera.Capture(size);
+                File.WriteAllBytes(SaveFiles.CameraFile(slot, i), pic.EncodeToJPG(80));
+                if (pic != shot) Destroy(pic);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning($"[SecurityCamera] '{camera.name}' couldn't take its picture: {e.Message}", camera);
+            }
+            names.Add(camera.CameraName);
+            views.Add(view);
+        }
+        for (; i < count; i++)
+            if (File.Exists(SaveFiles.CameraFile(slot, i))) File.Delete(SaveFiles.CameraFile(slot, i));
+    }
+
     /// <summary>The old way (one still picture): CaptureAll with every view 1.</summary>
     public static List<string> CaptureAll(string slot, Vector2Int size, int count) => CaptureAll(slot, size, count, out _);
 

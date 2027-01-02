@@ -46,6 +46,8 @@ public class SaveSystem : MonoBehaviour
 
     private float nextAutosave, playMinutesBefore, sessionStart;
     private bool saving, savedOnLeave;
+    private bool spreading;                                  // a spread save (SaveSpread) under way
+    private System.Threading.Tasks.Task spreadWrite;         // its file being written
     // Teams and the names of players who've been on them (this session and from the save).
     private readonly Dictionary<ulong, HashSet<string>> teamNames = new();
     private readonly HashSet<ulong> claimed = new(); // loaded teams someone has come back to
@@ -94,8 +96,8 @@ public class SaveSystem : MonoBehaviour
     private void Update()
     {
         if (!Ready || !IsHost) return;
-        if (saveKey != KeyCode.None && Input.GetKeyDown(saveKey)) SaveNow("F5");
-        else if (autosaveMinutes > 0f && Time.realtimeSinceStartup >= nextAutosave) SaveNow("autosave");
+        if (saveKey != KeyCode.None && Input.GetKeyDown(saveKey)) SaveSpread("F5");
+        else if (autosaveMinutes > 0f && Time.realtimeSinceStartup >= nextAutosave) SaveSpread("autosave");
     }
 
     /* ========================= LOADING ========================= */
@@ -217,33 +219,12 @@ public class SaveSystem : MonoBehaviour
     public bool SaveNow(string why = "saved")
     {
         if (!Ready || !IsHost || saving || string.IsNullOrEmpty(Slot)) return false;
+        // A spread save still writing: let it finish first (this one writes the same files right after).
+        if (spreadWrite != null && !spreadWrite.IsCompleted) { try { spreadWrite.Wait(); } catch { } }
         saving = true;
         try
         {
-            RememberTeams();
-            var teams = new SaveTeams();
-            var data = new SaveData
-            {
-                version = SaveData.CurrentVersion,
-                savedAt = DateTime.Now.ToString("o"),
-                playMinutes = PlayMinutes,
-                gameVersion = Application.version,
-            };
-            foreach (var s in Saveables())
-            {
-                try { data.sections.Add(new SaveData.Section { key = s.SaveKey, json = s.CaptureSave(teams) }); }
-                catch (Exception e) { Debug.LogException(e, s as UnityEngine.Object); }
-            }
-            // Every team the save mentions, and every team someone's been on, with the names.
-            var ids = new HashSet<ulong>(teams.Used);
-            foreach (var kv in teamNames) if (kv.Value.Count > 0) ids.Add(kv.Key);
-            foreach (var id in ids)
-                data.teams.Add(new SaveData.TeamRecord
-                {
-                    id = id,
-                    names = teamNames.TryGetValue(id, out var n) ? n.OrderBy(x => x).ToList() : new List<string>()
-                });
-
+            var data = Gather();
             Directory.CreateDirectory(SaveFiles.Dir(Slot));
             WriteWithBackups(Slot, JsonUtility.ToJson(data, true));
             var meta = BuildMeta(data);
@@ -265,6 +246,98 @@ public class SaveSystem : MonoBehaviour
             return false;
         }
         finally { saving = false; }
+    }
+
+    // What's saved, from everything that saves (main thread: it reads the game).
+    private SaveData Gather()
+    {
+        RememberTeams();
+        var teams = new SaveTeams();
+        var data = new SaveData
+        {
+            version = SaveData.CurrentVersion,
+            savedAt = DateTime.Now.ToString("o"),
+            playMinutes = PlayMinutes,
+            gameVersion = Application.version,
+        };
+        foreach (var s in Saveables())
+        {
+            try { data.sections.Add(new SaveData.Section { key = s.SaveKey, json = s.CaptureSave(teams) }); }
+            catch (Exception e) { Debug.LogException(e, s as UnityEngine.Object); }
+        }
+        // Every team the save mentions, and every team someone's been on, with the names.
+        var ids = new HashSet<ulong>(teams.Used);
+        foreach (var kv in teamNames) if (kv.Value.Count > 0) ids.Add(kv.Key);
+        foreach (var id in ids)
+            data.teams.Add(new SaveData.TeamRecord
+            {
+                id = id,
+                names = teamNames.TryGetValue(id, out var n) ? n.OrderBy(x => x).ToList() : new List<string>()
+            });
+
+        return data;
+    }
+
+    /// <summary>
+    /// Host: save without a hitch (autosave, F5). The game is read in one frame, the file is written on another
+    /// thread, and the security cameras take their pictures one per frame. Leaving and quitting still save all
+    /// at once (SaveNow), since there's no next frame.
+    /// </summary>
+    public void SaveSpread(string why)
+    {
+        if (!Ready || !IsHost || saving || spreading || string.IsNullOrEmpty(Slot)) return;
+        StartCoroutine(SavingSpread(why));
+    }
+
+    private IEnumerator SavingSpread(string why)
+    {
+        spreading = true;
+        string slot = Slot;
+        nextAutosave = Time.realtimeSinceStartup + autosaveMinutes * 60f;
+        SaveData data;
+        SaveFiles.Meta meta;
+        System.Threading.Tasks.Task write;
+        try
+        {
+            data = Gather();
+            meta = BuildMeta(data);
+            spreadWrite = write = System.Threading.Tasks.Task.Run(() =>
+            {
+                Directory.CreateDirectory(SaveFiles.Dir(slot));
+                WriteWithBackups(slot, JsonUtility.ToJson(data, true)); // (JsonUtility works off the main thread)
+            });
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"[Saves] Saving slot {slot} failed: {e.Message}", this);
+            Debug.LogException(e, this);
+            spreading = false;
+            yield break;
+        }
+
+        var names = new List<string>();
+        var views = new List<float>();
+        yield return SecurityCamera.CaptureSpread(slot, cameraSize, SaveFiles.CameraCount, names, views);
+        while (!write.IsCompleted) yield return null;
+
+        try
+        {
+            if (write.IsFaulted) throw write.Exception?.GetBaseException() ?? new Exception("write failed");
+            meta.cameras = names;
+            meta.cameraViews = views;
+            File.WriteAllText(SaveFiles.MetaFile(slot), JsonUtility.ToJson(meta, true));
+            SaveFiles.LastPlayed = slot;
+            if (logSaves) Debug.Log($"[Saves] Saved slot {slot} ({why}, spread): {data.sections.Count} part(s), {data.teams.Count} team(s).", this);
+            Saved?.Invoke(slot);
+            if (why == "F5" && NotificationManager.Instance != null)
+                NotificationManager.Instance.ServerNotifyClientText(NetworkManager.ServerClientId, "Saved", $"The mall is saved (slot {slot}).");
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"[Saves] Saving slot {slot} failed: {e.Message}", this);
+            Debug.LogException(e, this);
+        }
+        finally { spreading = false; }
     }
 
     private float PlayMinutes => playMinutesBefore + (Time.realtimeSinceStartup - sessionStart) / 60f;
