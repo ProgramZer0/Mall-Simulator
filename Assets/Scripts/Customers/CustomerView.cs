@@ -619,59 +619,26 @@ public class CustomerView : MonoBehaviour
         }
     }
 
-    // Far away, cheaper (see CustomerManager's Distance Detail): the animator's graph is run by hand every few frames
-    // (with the time since, so clips keep their pace), and no shadow.
-    private int tier; // 0 near, 1 middle, 2 far
-    private float animOwed;
+    // Far away, cheaper (see CustomerManager's Distance Detail): no shadow, and skinned with 1 bone per vertex.
+    // Their animation is left to the Animator as usual (taking it over by hand got stuck: the Animator never
+    // took it back).
+    private bool far;
     private Renderer[] lodRenderers;
 
-    public void Detail(Vector3 cam, float midDistance, float farDistance, int midEvery, int farEvery, bool farShadows, int frame, float dt)
+    public void Detail(Vector3 cam, float farDistance, bool farShadows)
     {
-        if (animator == null) return;
         if (tr == null) tr = transform;
-        float d2 = (tr.position - cam).sqrMagnitude;
-        int want = d2 > farDistance * farDistance ? 2 : d2 > midDistance * midDistance ? 1 : 0;
-        if (want != tier)
-        {
-            lodRenderers ??= GetComponentsInChildren<Renderer>(true);
-            var cast = want == 2 && !farShadows ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
-            foreach (var r in lodRenderers) if (r != null && r is SkinnedMeshRenderer) r.shadowCastingMode = cast;
-            // Far: the animator's graph is updated by hand (a disabled animator doesn't pose the body). Back near:
-            // the animator is switched off and on, which gives it a fresh graph running on game time again
-            // (setting the old one back to game time left it frozen), keeping where its clips were.
-            var graph = animator.playableGraph;
-            if (want != 0)
-            {
-                if (graph.IsValid()) graph.SetTimeUpdateMode(UnityEngine.Playables.DirectorUpdateMode.Manual);
-            }
-            else if (tier != 0)
-            {
-                animator.keepAnimatorStateOnDisable = true;
-                animator.writeDefaultValuesOnDisable = false;
-                animator.enabled = false;
-                animator.enabled = true;
-            }
-            animOwed = 0f;
-            tier = want;
-        }
-        if (tier == 0) return;
-        animOwed += dt;
-        int every = Mathf.Max(1, tier == 2 ? farEvery : midEvery);
-        if ((frame + Id) % every != 0) return; // (spread over the frames)
-        if (!Seen()) { animOwed = Mathf.Min(animOwed, 1f); return; } // off screen: nothing to animate
-        var g = animator.playableGraph;
-        if (!g.IsValid()) return;
-        if (g.GetTimeUpdateMode() != UnityEngine.Playables.DirectorUpdateMode.Manual)
-            g.SetTimeUpdateMode(UnityEngine.Playables.DirectorUpdateMode.Manual); // (a graph made again since)
-        g.Evaluate(animOwed);
-        animOwed = 0f;
-    }
-
-    private bool Seen()
-    {
+        bool want = (tr.position - cam).sqrMagnitude > farDistance * farDistance;
+        if (want == far) return;
+        far = want;
         lodRenderers ??= GetComponentsInChildren<Renderer>(true);
-        foreach (var r in lodRenderers) if (r != null && r.isVisible) return true;
-        return false;
+        var cast = far && !farShadows ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
+        foreach (var r in lodRenderers)
+            if (r is SkinnedMeshRenderer skin)
+            {
+                skin.shadowCastingMode = cast;
+                skin.quality = far ? SkinQuality.Bone1 : SkinQuality.Auto;
+            }
     }
 
     /// <summary>Where the customer is now (the view eases there).</summary>
