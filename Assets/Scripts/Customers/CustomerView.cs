@@ -619,7 +619,7 @@ public class CustomerView : MonoBehaviour
         }
     }
 
-    // Far away, cheaper (see CustomerManager's Distance Detail): the animator is run by hand every few frames
+    // Far away, cheaper (see CustomerManager's Distance Detail): the animator's graph is run by hand every few frames
     // (with the time since, so clips keep their pace), and no shadow.
     private int tier; // 0 near, 1 middle, 2 far
     private float animOwed;
@@ -636,8 +636,13 @@ public class CustomerView : MonoBehaviour
             lodRenderers ??= GetComponentsInChildren<Renderer>(true);
             var cast = want == 2 && !farShadows ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
             foreach (var r in lodRenderers) if (r != null && r is SkinnedMeshRenderer) r.shadowCastingMode = cast;
-            if (want == 0 && !animator.enabled) { animator.enabled = true; animOwed = 0f; }
-            else if (want != 0 && animator.enabled) { animator.enabled = false; animOwed = 0f; }
+            // The animator stays on; its graph goes from game time to updated by hand (a disabled animator
+            // doesn't pose the body, which froze them).
+            var graph = animator.playableGraph;
+            if (graph.IsValid())
+                graph.SetTimeUpdateMode(want == 0 ? UnityEngine.Playables.DirectorUpdateMode.GameTime
+                                                  : UnityEngine.Playables.DirectorUpdateMode.Manual);
+            animOwed = 0f;
             tier = want;
         }
         if (tier == 0) return;
@@ -645,7 +650,11 @@ public class CustomerView : MonoBehaviour
         int every = Mathf.Max(1, tier == 2 ? farEvery : midEvery);
         if ((frame + Id) % every != 0) return; // (spread over the frames)
         if (!Seen()) { animOwed = Mathf.Min(animOwed, 1f); return; } // off screen: nothing to animate
-        animator.Update(animOwed);
+        var g = animator.playableGraph;
+        if (!g.IsValid()) return;
+        if (g.GetTimeUpdateMode() != UnityEngine.Playables.DirectorUpdateMode.Manual)
+            g.SetTimeUpdateMode(UnityEngine.Playables.DirectorUpdateMode.Manual); // (a graph made again since)
+        g.Evaluate(animOwed);
         animOwed = 0f;
     }
 
