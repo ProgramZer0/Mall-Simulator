@@ -636,12 +636,21 @@ public class CustomerView : MonoBehaviour
             lodRenderers ??= GetComponentsInChildren<Renderer>(true);
             var cast = want == 2 && !farShadows ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
             foreach (var r in lodRenderers) if (r != null && r is SkinnedMeshRenderer) r.shadowCastingMode = cast;
-            // The animator stays on; its graph goes from game time to updated by hand (a disabled animator
-            // doesn't pose the body, which froze them).
+            // Far: the animator's graph is updated by hand (a disabled animator doesn't pose the body). Back near:
+            // the animator is switched off and on, which gives it a fresh graph running on game time again
+            // (setting the old one back to game time left it frozen), keeping where its clips were.
             var graph = animator.playableGraph;
-            if (graph.IsValid())
-                graph.SetTimeUpdateMode(want == 0 ? UnityEngine.Playables.DirectorUpdateMode.GameTime
-                                                  : UnityEngine.Playables.DirectorUpdateMode.Manual);
+            if (want != 0)
+            {
+                if (graph.IsValid()) graph.SetTimeUpdateMode(UnityEngine.Playables.DirectorUpdateMode.Manual);
+            }
+            else if (tier != 0)
+            {
+                animator.keepAnimatorStateOnDisable = true;
+                animator.writeDefaultValuesOnDisable = false;
+                animator.enabled = false;
+                animator.enabled = true;
+            }
             animOwed = 0f;
             tier = want;
         }
